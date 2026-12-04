@@ -5,7 +5,7 @@ Each case is a person using the app, start to finish. Automated cases run as UI 
 
 How they run:
 - Every push: unit tests, store tests and the smoke tests (`SmokeTests.swift`).
-- The full UAT suite: the UAT workflow, run at each milestone and before Alvin tests on device. It takes about 20 minutes of macOS time, so it isn't run on every push.
+- The full UAT suite: push main to the `uat` branch (or run the UAT workflow by hand), at each milestone and before Alvin tests on device. It takes about 20 minutes of macOS time, so it isn't run on every push.
 
 When a case fails, the fix goes in the app (or the test, if the test was wrong), and the case number goes in the commit message.
 

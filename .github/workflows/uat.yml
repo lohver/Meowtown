@@ -3,6 +3,8 @@ name: UAT
 # The full user acceptance suite (docs/UAT.md). Run on request, at milestones, to save macOS minutes.
 on:
   workflow_dispatch:
+  push:
+    branches: [uat]   # push main to the uat branch to run the suite
 
 permissions:
   contents: read
