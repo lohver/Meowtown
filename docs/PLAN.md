@@ -35,6 +35,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 
 ### Stage 5: Duo and polish
 - [ ] Open Duo layouts (two rooms, list and detail, side panels)
+- [ ] Duo screenshots: the CI runner (Xcode 26.6) has no iPhone Duo simulator, so render each Duo layout at the open-screen size with the fold marked (ImageRenderer in tests) and push them with the screenshots
 - [ ] Postures: seated, book, standing, split view, Mochi in the fold, stepping out
 - [ ] Dynamic Type, VoiceOver, empty and error states, offline
 - [ ] App Store page text and screenshots

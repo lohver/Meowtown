@@ -6,28 +6,37 @@ import MeowtownCore
 /// Keeps the widgets and the walk Live Activity in step with the game.
 @MainActor
 enum WidgetSync {
-    static func update(from game: GameStore) {
-        guard let player = game.player else { return }
+    static func snapshot(from game: GameStore) -> WidgetSnapshot? {
+        guard let player = game.player else { return nil }
         let next = game.nextFind
-        let snapshot = WidgetSnapshot(catName: player.catName, coatRaw: player.coatRaw, roomRaw: game.mochiRoom.rawValue,
-                                      isEvening: game.isEvening, steps: game.today.total, goal: game.goal.target,
-                                      nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
-                                      visitorName: nil, updated: Date())
+        return WidgetSnapshot(catName: player.catName, coatRaw: player.coatRaw, roomRaw: game.mochiRoom.rawValue,
+                              isEvening: game.isEvening, steps: game.today.total, goal: game.goal.target,
+                              nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
+                              visitorName: nil, updated: Date())
+    }
+
+    static func activityState(from game: GameStore) -> WalkActivityAttributes.ContentState {
+        let next = game.nextFind
+        return WalkActivityAttributes.ContentState(steps: game.today.total, goal: game.goal.target,
+                                                   nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
+                                                   isRunning: game.isRunningNow)
+    }
+
+    static func update(from game: GameStore) {
+        guard let player = game.player, let snapshot = snapshot(from: game) else { return }
         if SnapshotStore.load() != snapshot {
             SnapshotStore.save(snapshot)
             WidgetCenter.shared.reloadAllTimelines()
         }
-        updateActivity(game: game, player: player, next: next)
+        updateActivity(game: game, player: player)
     }
 
-    private static func updateActivity(game: GameStore, player: Player, next: FindThreshold?) {
+    private static func updateActivity(game: GameStore, player: Player) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled, player.walkActivityEnabled else {
             endAll()
             return
         }
-        let state = WalkActivityAttributes.ContentState(steps: game.today.total, goal: game.goal.target,
-                                                         nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
-                                                         isRunning: game.isRunningNow)
+        let state = activityState(from: game)
         let content = ActivityContent(state: state, staleDate: Calendar.current.date(byAdding: .hour, value: 2, to: Date()))
         let reachedGoal = game.today.total >= game.goal.target
 

@@ -83,7 +83,11 @@ struct AppRoot: View {
     var body: some View {
         Group {
             if game.player?.hasFinishedOnboarding == true {
-                RootView()
+                if DemoOptions.screen == "widgets" {
+                    WidgetGalleryView()
+                } else {
+                    RootView()
+                }
             } else {
                 OnboardingView()
             }

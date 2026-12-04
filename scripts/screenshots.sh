@@ -33,3 +33,4 @@ shot diary -demoPlayer -screen diary
 shot me -demoPlayer -screen me
 shot cosy -demoPlayer -demoHour 20 -screen cosy
 shot town -demoPlayer -screen town
+shot widgets -demoPlayer -demoHour 14 -screen widgets
