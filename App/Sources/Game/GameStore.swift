@@ -260,6 +260,7 @@ final class GameStore {
         guard player == nil else { return }
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
         demo.hasFinishedOnboarding = true
+        demo.createdAt = calendar.date(byAdding: .day, value: -61, to: now()) ?? now()
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
         demo.catsMetRaw = "biscuit,duchess,kopi,you"
