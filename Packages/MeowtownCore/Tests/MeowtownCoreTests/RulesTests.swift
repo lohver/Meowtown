@@ -471,3 +471,40 @@ final class ProjectTests: XCTestCase {
         XCTAssertEqual(cafe.percentDone, 100)
     }
 }
+
+final class TreatTests: XCTestCase {
+    func testCookingUsesSparesOnly() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 2)
+        XCTAssertFalse(Treat.fishBiscuit.cook(from: &shelf), "Only one spare fish")
+        XCTAssertEqual(shelf.count(of: .fish), 2)
+        shelf.add(.fish)
+        XCTAssertTrue(Treat.fishBiscuit.cook(from: &shelf))
+        XCTAssertEqual(shelf.count(of: .fish), 1, "The last fish stays on the shelf")
+    }
+
+    func testMixedRecipe() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 2); shelf.add(.leaf, count: 1)
+        XCTAssertFalse(Treat.seaweedRoll.canCook(from: shelf))
+        shelf.add(.leaf)
+        XCTAssertTrue(Treat.seaweedRoll.cook(from: &shelf))
+        XCTAssertEqual(shelf.count(of: .fish), 1); XCTAssertEqual(shelf.count(of: .leaf), 1)
+    }
+
+    func testJar() {
+        var jar = TreatJar()
+        XCTAssertNil(jar.first)
+        XCTAssertFalse(jar.take(.fishBiscuit))
+        jar.add(.seaweedRoll); jar.add(.seaweedRoll); jar.add(.fishBiscuit)
+        XCTAssertEqual(jar.first, .seaweedRoll)
+        XCTAssertTrue(jar.take(.seaweedRoll))
+        XCTAssertEqual(jar.total, 2)
+    }
+
+    func testOldMailWithoutATreatStillReads() throws {
+        let json = #"{"id":"a","kind":"gift","fromFriendID":"jamie","find":"fish","created":0}"#
+        let mail = try JSONDecoder().decode(Mail.self, from: Data(json.utf8))
+        XCTAssertNil(mail.treat)
+    }
+}

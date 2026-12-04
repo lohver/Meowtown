@@ -40,6 +40,7 @@ shot town -demoPlayer -screen town
 shot new-land -demoPlayer -screen town -newLand
 shot friend-town -demoPlayer -screen friendTown -allExplored
 shot town-postcard -demoPlayer -screen townPostcard
+shot kitchen -demoPlayer -screen kitchen
 shot widgets -demoPlayer -demoHour 14 -screen widgets
 shot notification-settings -demoPlayer -screen notificationSettings
 shot wake-alarm -demoPlayer -screen wakeAlarm

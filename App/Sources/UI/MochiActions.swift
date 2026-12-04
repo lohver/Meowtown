@@ -22,10 +22,14 @@ struct ActionBar: View {
                 }
                 action(String(localized: "Play"), "wand.and.stars") { onPlay() }
                 action(String(localized: "Treat"), "fish") {
-                    if game.treat() {
+                    switch game.giveTreat() {
+                    case .treat(let treat):
+                        message = String(localized: "Crunch crunch. \(game.catName) loved the \(treat.localizedName.lowercased()).")
+                        Haptics.tap()
+                    case .fish:
                         message = String(localized: "Crunch crunch. \(game.catName) loved that fish.")
                         Haptics.tap()
-                    } else {
+                    case nil:
                         message = String(localized: "No spare fish yet. Walk a little and \(game.catName) will find one.")
                     }
                 }

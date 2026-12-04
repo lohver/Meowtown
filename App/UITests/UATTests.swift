@@ -332,6 +332,17 @@ final class UATTests: XCTestCase {
         wait(button("Share postcard"))
     }
 
+    func testUAT50_kitchenTreats() {
+        launch("-demoPlayer", "-screen", "kitchen")
+        wait(text("Fish biscuit"))
+        wait(text("1 in the jar"))
+        let cook = button("Cook a seaweed roll")
+        wait(cook)
+        XCTAssertTrue(cook.isEnabled)
+        cook.tap()
+        wait(text("Seaweed roll is in the jar."))
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {

@@ -36,6 +36,18 @@ final class FriendsStoreTests: XCTestCase {
         XCTAssertEqual(game.town.areasCleared, before + 2)
     }
 
+    func testGivingATreat() async throws {
+        let (store, game, service) = try await make()
+        let none = await store.leave(find: nil, treat: .fishBiscuit, note: "", for: "jamie")
+        XCTAssertNotNil(none, "The jar is empty")
+        game.receiveTreat(.fishBiscuit)
+        let ok = await store.leave(find: nil, treat: .fishBiscuit, note: "", for: "jamie")
+        XCTAssertNil(ok)
+        XCTAssertEqual(game.treats.total, 0)
+        XCTAssertEqual(service.sent.last?.0.treat, .fishBiscuit)
+        XCTAssertEqual(service.sent.last?.0.kind, .gift)
+    }
+
     func testInboxFillsTheGuestBookAndShelf() async throws {
         let (store, game, _) = try await make()
         await store.refresh()

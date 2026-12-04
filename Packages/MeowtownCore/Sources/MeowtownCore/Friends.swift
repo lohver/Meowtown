@@ -113,9 +113,12 @@ public struct Mail: Codable, Equatable, Identifiable, Sendable {
     public var project: Project?
     public var projectID: String?
     public var count: Int?
+    /// A treat cooked in the kitchen, given in place of a find.
+    public var treat: Treat?
 
     public init(id: String = UUID().uuidString, kind: Kind, fromFriendID: String, find: FindKind? = nil,
-                note: String? = nil, created: Date = Date(), project: Project? = nil, projectID: String? = nil, count: Int? = nil) {
+                note: String? = nil, created: Date = Date(), project: Project? = nil, projectID: String? = nil, count: Int? = nil,
+                treat: Treat? = nil) {
         self.id = id
         self.kind = kind
         self.fromFriendID = fromFriendID
@@ -123,6 +126,7 @@ public struct Mail: Codable, Equatable, Identifiable, Sendable {
         self.project = project
         self.projectID = projectID
         self.count = count
+        self.treat = treat
         self.note = note.map(FriendRules.cleanNote).flatMap { $0.isEmpty ? nil : $0 }
         self.created = created
     }

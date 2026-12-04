@@ -110,7 +110,7 @@ struct ActivityView: View {
         let name = friends.friend(mail.fromFriendID)?.name ?? String(localized: "A friend")
         let cat = friends.friend(mail.fromFriendID)?.catName ?? String(localized: "their cat")
         switch mail.kind {
-        case .gift: return String(localized: "\(name) left \(mail.find?.withArticle ?? "a gift") at your door")
+        case .gift: return String(localized: "\(name) left \(mail.treat.map { $0.withArticle } ?? mail.find?.withArticle ?? "a gift") at your door")
         case .note: return String(localized: "\(name) left a note on your corkboard")
         case .visit: return String(localized: "\(name) and \(cat) dropped by")
         case .groupPhoto: return String(localized: "\(name) took a group photo with your cat")
@@ -432,6 +432,7 @@ struct LeaveGiftView: View {
     @Environment(\.dismiss) private var dismiss
     let friend: Friend
     @State private var gift: FindKind?
+    @State private var treat: Treat?
     @State private var note = ""
     @State private var error: String?
     @State private var isSending = false
@@ -446,7 +447,7 @@ struct LeaveGiftView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                         ForEach(choices, id: \.self) { kind in
                             let spare = shelf.spares(of: kind)
-                            Button { gift = gift == kind ? nil : kind } label: {
+                            Button { gift = gift == kind ? nil : kind; treat = nil } label: {
                                 VStack(spacing: 4) {
                                     FindIcon(kind: kind).frame(width: 28, height: 28)
                                     Text(kind.localizedName).font(.caption.weight(.semibold))
@@ -460,6 +461,26 @@ struct LeaveGiftView: View {
                             .buttonStyle(.plain)
                             .disabled(spare == 0)
                             .accessibilityValue(Text(gift == kind ? "Chosen" : ""))
+                        }
+                    }
+                    let jar = game.treats
+                    let treats = Treat.allCases.filter { jar.count(of: $0) > 0 }
+                    if !treats.isEmpty {
+                        Text("Or a treat from your kitchen").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2)
+                        ForEach(treats, id: \.self) { item in
+                            Button { treat = treat == item ? nil : item; gift = nil } label: {
+                                HStack {
+                                    Text(item.localizedName).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Text("\(jar.count(of: item)) in the jar").font(.footnote).foregroundStyle(Theme.ink2)
+                                }
+                                .foregroundStyle(Theme.ink)
+                                .padding(12).frame(minHeight: Theme.touch)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(treat == item ? Theme.ink : .clear, lineWidth: 2))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityValue(Text(treat == item ? "Chosen" : ""))
                         }
                     }
                     VStack(alignment: .leading, spacing: 6) {
@@ -477,7 +498,8 @@ struct LeaveGiftView: View {
                         Task { await send() }
                     } label: {
                         if isSending { ProgressView().tint(Theme.cream) } else {
-                            Text(gift.map { String(localized: "Leave \($0.withArticle)") } ?? String(localized: "Just the note"))
+                            Text(treat.map { String(localized: "Leave \($0.withArticle)") }
+                                 ?? gift.map { String(localized: "Leave \($0.withArticle)") } ?? String(localized: "Just the note"))
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
@@ -495,7 +517,7 @@ struct LeaveGiftView: View {
     private func send() async {
         isSending = true
         defer { isSending = false }
-        error = await friends.leave(find: gift, note: note, for: friend.id)
+        error = await friends.leave(find: gift, treat: treat, note: note, for: friend.id)
         if error == nil { dismiss() }
     }
 }

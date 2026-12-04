@@ -182,5 +182,26 @@ final class GameStoreTests: XCTestCase {
         await store.refresh()
         XCTAssertTrue(store.catsMet.contains("biscuit"))
     }
-}
 
+    func testCookingNeedsTheKitchenAndSpares() async throws {
+        let (game, _) = try makeStore()
+        await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        game.addFindsForTesting([.fish: 3])
+        XCTAssertFalse(game.cook(.fishBiscuit), "No kitchen yet")
+        game.player?.builtRooms = [.livingRoom, .kitchen]
+        XCTAssertTrue(game.cook(.fishBiscuit))
+        XCTAssertEqual(game.treats.count(of: .fishBiscuit), 1)
+        XCTAssertEqual(game.shelf.count(of: .fish), 1, "The last fish stays")
+        XCTAssertFalse(game.cook(.fishBiscuit))
+    }
+
+    func testTreatButtonUsesTheJarFirst() async throws {
+        let (game, _) = try makeStore()
+        await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        game.addFindsForTesting([.fish: 2])
+        game.receiveTreat(.seaweedRoll)
+        XCTAssertEqual(game.giveTreat(), .treat(.seaweedRoll))
+        XCTAssertEqual(game.giveTreat(), .fish)
+        XCTAssertNil(game.giveTreat(), "Only the last fish is left")
+    }
+}

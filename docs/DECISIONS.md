@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: Kitchen treats, as promised on the build screen: a fish biscuit (2 fish), seaweed roll (1 fish, 1 leaf) and flower cookie (1 flower, 1 twig), cooked from spares only once the kitchen is built. They go in a jar. Treat on your cat uses the jar first (a bit more bond than a plain fish), then a spare fish. A treat can be left for a friend in place of a find. Nothing paid can make treats.
 - 2026-12-05: The town postcard shows friends' houses without names at launch. PRODUCT.md allows names when a friend agrees; that needs a setting on their side, so it's left for later rather than asking at launch.
 - 2026-12-05: Friends see each other's towns as areas explored, never steps. Helping a friend explore only unlocks once your own town has no new land, so it never slows your own map. Your walks then go to one friend you pick, sent in whole areas; part-areas wait until the next one is complete. They keep what's uncovered.
 - 2026-12-05: The room bar no longer says "1 of 3"; the dots show the position and the line says where your cat is (Alvin). VoiceOver still hears "Room 1 of 3".

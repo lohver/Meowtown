@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var showingCosy = DemoOptions.screen == "cosy"
     @State private var showingDiary = DemoOptions.screen == "diary"
     @State private var showingDecorate = DemoOptions.screen == "decorate"
+    @State private var showingKitchen = DemoOptions.screen == "kitchen"
     @State private var showingGuestBook = DemoOptions.screen == "guestBook"
     @State private var showingPostcard = DemoOptions.screen == "postcard"
     @State private var showingActivity = DemoOptions.screen == "activity"
@@ -66,6 +67,17 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel(Text("Decorate"))
                     }
+                    if current == .kitchen {
+                        Button { showingKitchen = true } label: {
+                            Image(systemName: "frying.pan")
+                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                                .frame(width: Theme.touch, height: Theme.touch)
+                                .background(Color.white.opacity(0.88), in: Circle())
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(Text("Cook treats"))
+                    }
                 }
                 RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
                         mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
@@ -115,6 +127,7 @@ struct HomeView: View {
         .sheet(isPresented: $showingDecorate) {
             DecorateView()
         }
+        .sheet(isPresented: $showingKitchen) { KitchenView() }
         .sheet(isPresented: $showingHouse) {
             HouseView(current: current) { viewing = $0 }
         }

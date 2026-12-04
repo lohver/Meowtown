@@ -333,6 +333,9 @@ final class GameStore {
         demo.openedProjectsRaw = "demo-cafe"
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
+        var jar = TreatJar()
+        jar.add(.fishBiscuit)
+        demo.treats = jar
         demo.catsMetRaw = "biscuit,duchess,kopi,you"
         let perch = OwnedItem(itemID: Furniture.windowPerch.rawValue, category: .furniture, source: .earned)
         perch.roomRaw = RoomKind.livingRoom.rawValue
@@ -598,6 +601,61 @@ final class GameStore {
         player.bond = bond
         save()
         return true
+    }
+
+    // MARK: - Kitchen
+
+    var treats: TreatJar { player?.treats ?? TreatJar() }
+    var hasKitchen: Bool { rooms.contains(.kitchen) }
+
+    /// Cooks one treat from spare finds. Needs the kitchen.
+    @discardableResult
+    func cook(_ treat: Treat) -> Bool {
+        guard let player, hasKitchen else { return false }
+        var shelf = self.shelf
+        guard treat.cook(from: &shelf) else { return false }
+        for (find, amount) in treat.recipe { removeFinds(find, amount) }
+        var jar = player.treats
+        jar.add(treat)
+        player.treats = jar
+        save()
+        return true
+    }
+
+    /// Takes a treat out of the jar to give to a friend.
+    func giveAway(_ treat: Treat) -> Bool {
+        guard let player else { return false }
+        var jar = player.treats
+        guard jar.take(treat) else { return false }
+        player.treats = jar
+        save()
+        return true
+    }
+
+    func receiveTreat(_ treat: Treat) {
+        guard let player else { return }
+        var jar = player.treats
+        jar.add(treat)
+        player.treats = jar
+        save()
+    }
+
+    /// What your cat got from the Treat button, if anything.
+    enum TreatGiven: Equatable { case treat(Treat), fish }
+
+    /// Gives your cat a treat from the jar, or a spare fish if the jar is empty.
+    func giveTreat() -> TreatGiven? {
+        guard let player else { return nil }
+        var jar = player.treats
+        if let first = jar.first, jar.take(first) {
+            player.treats = jar
+            var bond = player.bond
+            bond.add(Treat.bond)
+            player.bond = bond
+            save()
+            return .treat(first)
+        }
+        return treat() ? .fish : nil
     }
 
     /// Gives Mochi a treat: one spare fish. Returns false when there's no spare fish.

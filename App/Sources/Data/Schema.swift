@@ -47,6 +47,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var helpStepsToSend: Int = 0
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
+        var treatsData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -216,6 +217,11 @@ extension Player {
     var roomBuilds: [RoomBuild] {
         get { (try? JSONDecoder().decode([RoomBuild].self, from: roomBuildsData)) ?? [] }
         set { roomBuildsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    var treats: TreatJar {
+        get { (try? JSONDecoder().decode(TreatJar.self, from: treatsData)) ?? TreatJar() }
+        set { treatsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
 
     var wakeAlarm: WakeAlarm {

@@ -90,6 +90,7 @@ final class FriendsStore {
               let data = try? JSONEncoder().encode(mail) else { return }
         context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: false))
         if mail.kind == .gift, let find = mail.find { game.receiveGift(find) }
+        if mail.kind == .gift, let treat = mail.treat { game.receiveTreat(treat) }
         if mail.kind == .projectInvite || mail.kind == .chipIn { receiveProjectMail(mail) }
         if mail.kind == .helpExplore, let areas = mail.count { game.receiveExploreHelp(areas: areas) }
         if let friend = friend(mail.fromFriendID) {
@@ -235,13 +236,17 @@ final class FriendsStore {
     /// Leaves a gift (a spare find) and a note, or just a note. Saved now, sent when online.
     /// Returns a message for the screen if it couldn't be left.
     @discardableResult
-    func leave(find: FindKind?, note: String, for friendID: String) async -> String? {
+    func leave(find: FindKind?, treat: Treat? = nil, note: String, for friendID: String) async -> String? {
         let cleaned = FriendRules.cleanNote(note)
-        guard find != nil || !cleaned.isEmpty else { return String(localized: "Write a note or pick a gift first.") }
+        guard find != nil || treat != nil || !cleaned.isEmpty else { return String(localized: "Write a note or pick a gift first.") }
         if let find, !game.giveAway(find) {
             return String(localized: "You need a spare \(find.localizedName.lowercased()) to give. Your shelf keeps one of each.")
         }
-        let mail = Mail(kind: find == nil ? .note : .gift, fromFriendID: "me", find: find, note: cleaned)
+        if let treat, !game.giveAway(treat) {
+            return String(localized: "There's no \(treat.localizedName.lowercased()) in the jar.")
+        }
+        let isGift = find != nil || treat != nil
+        let mail = Mail(kind: isGift ? .gift : .note, fromFriendID: "me", find: find, note: cleaned, treat: treat)
         guard let data = try? JSONEncoder().encode(mail) else { return FriendsError.unavailable.errorDescription }
         context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: true, toFriendID: friendID))
         save()
