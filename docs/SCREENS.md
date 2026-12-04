@@ -68,12 +68,13 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 
 - 1. Visiting. Mochi comes along. The cats react to each other, and you can look at Pepper's shelf.
 - 2. Visiting. The cats play together. Each cat has a personality: shy Pepper wants a slow blink before a head rub. Her owner sees what you did.
-- 3. Leave a gift. Pick something Mochi found and add a short note.
+- 3. Leave a gift. Pick something Mochi found and add a short note, or send just the note. Notes pin to the friend's corkboard.
 - 4. Group photo. A keepsake for both rooms, and a natural thing to share.
-- 5. Jamie's view. Next time she opens the app, the gift and note are waiting, with a nudge to visit back.
+- 5. Jamie's view. Next time she opens the app, the gift and note are waiting, with a nudge to visit back. The note is pinned to the corkboard on her wall.
 - 6. A friend's cat wanders in on her own.
 - 7. What Sam sees when Mochi is out. Alvin never sees an empty room.
 - 8. Mochi wandered to Sam's while you were away. She's always home when you open the app, with a souvenir.
+- 9. Guest book. Friends' notes pin to a corkboard on the living room wall, which appears once the first note arrives. Tap it, or open Guest book from Me, to see every note with the friend's cat, the date and any gift. Swipe to delete. Blocking a friend removes their notes.
 
 ## 8. Cat parties
 
