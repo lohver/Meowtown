@@ -21,6 +21,20 @@ There is no Mac in the cloud session. Everything compiles on GitHub Actions macO
 - `project.yml` - XcodeGen spec. CI runs `xcodegen generate`, then builds and tests for the iOS Simulator.
 - CI minutes on a private repo are limited (macOS minutes count 10x). Batch changes; don't push for every small edit.
 
+## Production bar
+
+Alvin wants this production ready, not a prototype. Every change should meet this bar:
+
+- Architecture: game rules in `MeowtownCore` (pure, tested). App state in observable stores; views stay thin. No logic hidden in views.
+- Robustness: no force unwraps or `try!` in app code. Every async call handles failure with a friendly message and a way to retry. Works offline; syncs when back.
+- Data: SwiftData for local state, versioned schema with migrations. CloudKit for friends. Health data never synced.
+- Privacy and App Store: `PrivacyInfo.xcprivacy` privacy manifest, clear purpose strings, account and data deletion in the app, no tracking, no third-party analytics.
+- Accessibility: Dynamic Type at every size, VoiceOver labels on every sprite and control, Reduce Motion respected, 44 point targets, sufficient contrast.
+- Text: all user-facing strings in a String Catalog (`Localizable.xcstrings`) so other languages can follow.
+- Performance: sprites drawn once and cached; scenes animate at a low frame rate when idle; no work on the main thread that can block scrolling.
+- Logging with `os.Logger`, never `print`. No secrets in the repo.
+- Tests: unit tests for every rule in Core, view-model tests for app stores, UI smoke tests for the main flows. CI must stay green.
+
 ## Rules for working here
 
 - Plain, friendly language in the app. Sentence case. No all-caps labels, no letter-spacing, no middle dots, no pill badges, no shouty caps. Hyphens, not en dashes.
