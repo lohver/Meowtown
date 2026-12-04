@@ -11,10 +11,15 @@ permissions:
 
 jobs:
   uat:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # arm64 Macs were at capacity on 4 Dec; Intel has Xcode 26 too
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
       - name: Generate project
         run: |
           brew install xcodegen
