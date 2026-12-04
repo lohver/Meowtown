@@ -242,10 +242,13 @@ struct TownPostcardCard: View {
 
     private var caption: String {
         let places = town.foundLandmarks.count
-        if town.isAllExplored {
-            return String(localized: "Every bit of land explored, with \(places) places found.")
+        let explored = town.isAllExplored ? String(localized: "Every bit of land explored")
+            : String(localized: "\(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored")
+        switch places {
+        case 0: return explored + "."
+        case 1: return String(localized: "\(explored), with 1 place found.")
+        default: return String(localized: "\(explored), with \(places) places found.")
         }
-        return String(localized: "\(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored, with \(places) places found.")
     }
 
     private func roof(at spot: TownMap.Tile, tile: CGFloat, colour: Color) -> some View {

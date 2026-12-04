@@ -327,7 +327,7 @@ final class UATTests: XCTestCase {
         wait(share)
         share.tap()
         wait(text("Friends' names are left off."))
-        wait(text("places found"))
+        wait(text("explored"))
         XCTAssertFalse(text("Jamie").exists, "No friend is named on the postcard")
         wait(button("Share postcard"))
     }
