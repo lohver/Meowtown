@@ -22,11 +22,16 @@ final class DuoTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
-    private var root: XCUIElement { app.descendants(matching: .any)["duoRoot"] }
+    /// The simulated Duo screen: the open Duo's size, centred in the window (see FoldReader).
+    private var rootFrame: CGRect {
+        let window = app.windows.firstMatch.frame
+        let size = CGSize(width: min(window.width, 890), height: min(window.height, 626))
+        return CGRect(x: window.midX - size.width / 2, y: window.midY - size.height / 2, width: size.width, height: size.height)
+    }
 
     /// The fold strip in screen coordinates.
     private func foldStrip() -> CGRect {
-        let frame = root.frame
+        let frame = rootFrame
         return CGRect(x: frame.midX - 24, y: frame.minY, width: 48, height: frame.height)
     }
 
@@ -38,7 +43,7 @@ final class DuoTests: XCTestCase {
         for type in [XCUIElement.ElementType.button, .switch, .slider, .stepper, .textField, .link] {
             for element in app.descendants(matching: type).allElementsBoundByIndex where element.exists && element.isHittable {
                 let frame = element.frame
-                if frame.isEmpty || frame.intersects(tabBar) || !frame.intersects(root.frame) { continue }
+                if frame.isEmpty || frame.intersects(tabBar) || !frame.intersects(rootFrame) { continue }
                 if frame.intersects(strip) { found.append("\(element.label.isEmpty ? element.identifier : element.label) at \(Int(frame.minX))-\(Int(frame.maxX))") }
             }
         }
@@ -46,7 +51,8 @@ final class DuoTests: XCTestCase {
     }
 
     private func check(_ name: String) {
-        XCTAssertTrue(root.waitForExistence(timeout: 15), "The simulated Duo should be on screen")
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height, "Held open, wide")
         sleep(1)
         save(name)
         let onFold = controlsOnTheFold()
@@ -61,8 +67,17 @@ final class DuoTests: XCTestCase {
         add(attachment)
         if let dir = ProcessInfo.processInfo.environment["DUO_SHOTS_DIR"], !dir.isEmpty {
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+            try? Self.upright(shot.image).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
         }
+    }
+
+    /// Screenshots come back in the screen's portrait pixels; draw them the way the user holds the Duo.
+    private static func upright(_ image: UIImage) -> UIImage {
+        guard image.size.height > image.size.width, let cg = image.cgImage else { return image }
+        let rotated = UIImage(cgImage: cg, scale: image.scale, orientation: .left)
+        let renderer = UIGraphicsImageRenderer(size: rotated.size, format: {
+            let f = UIGraphicsImageRendererFormat(); f.scale = image.scale; return f }())
+        return renderer.image { _ in rotated.draw(in: CGRect(origin: .zero, size: rotated.size)) }
     }
 
     // DUO-01

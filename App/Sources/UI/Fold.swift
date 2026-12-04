@@ -53,7 +53,6 @@ struct FoldReader<Content: View>: View {
                     .environment(\.horizontalSizeClass, .compact)
                     .frame(width: size.width, height: size.height)
                     .overlay { DuoOutline(fold: .simulated(in: size)) }
-                    .accessibilityIdentifier("duoRoot")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.black)
             }
@@ -86,9 +85,12 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
 
     var body: some View {
         if fold.isOpen {
+            // Each half keeps its width even when one side is empty.
             HStack(alignment: alignment, spacing: fold.foldWidth) {
-                leading.frame(maxWidth: .infinity, alignment: .topLeading)
-                trailing.frame(maxWidth: .infinity, alignment: .topLeading)
+                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); leading }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); trailing }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
