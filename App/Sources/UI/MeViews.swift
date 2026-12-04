@@ -101,7 +101,7 @@ struct HistoryView: View {
                     }
                 }
                 .card()
-                Text("Rest days never break anything. Streaks pause for a day and carry on.")
+                Text("A rest day won't break your streak.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
             .padding(16)
@@ -164,7 +164,7 @@ struct PrivacySettingsView: View {
         let p = game.player
         Form {
             Section(String(localized: "Your room")) {
-                toggle(String(localized: "Friends can visit"), String(localized: "Only people you've added. Never strangers."),
+                toggle(String(localized: "Friends can visit"), String(localized: "Only friends you've added."),
                        p?.friendsCanVisit ?? true) { game.setPrivacy(friendsCanVisit: $0) }
                 toggle(String(localized: "\(game.catName) can wander to friends"),
                        String(localized: "Goes while you're away and is always home when you open the app."),
@@ -211,7 +211,7 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(get: { game.player?.walkActivityEnabled ?? true }, set: { game.setWalkActivity($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Walk on the Lock Screen")
-                        Text("Shows today's walk on the Lock Screen and in the Dynamic Island until you reach your goal.")
+                        Text("Shows today's walk until you reach your goal.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 }
@@ -253,7 +253,7 @@ struct NotificationSettingsView: View {
             } header: {
                 Text("At most per day")
             } footer: {
-                Text("Never more than this, and nothing between 10 pm and 7 am.")
+                Text("Nothing between 10 pm and 7 am.")
             }
 
             Section {
@@ -307,7 +307,7 @@ struct WakeAlarmView: View {
             Section {
                 Toggle(String(localized: "Wake-up alarm"), isOn: $alarm.isOn)
             } footer: {
-                Text("\(game.catName) wakes you up. It rings like any alarm, even on silent, with Stop and Snooze only.")
+                Text("Rings even on silent. Stop and Snooze only.")
             }
 
             if alarm.isOn {

@@ -50,3 +50,9 @@ Coats (outline o, body b, stripe s, chest c, pink p, eye e):
 - Buttons: 50 points tall, 16 point corners. Primary: ink fill, cream text. Secondary: white with a #E6D3BF border.
 - Touch targets at least 44 x 44 points.
 - iPhone Duo open: two halves; nothing tappable in the middle 48 points.
+
+## Hint and helper text
+- One short sentence. Say what to do or what happens, then stop.
+- Don't restate the rules behind it (no "Never strangers", "Looks only", "Only spare finds are used, so...").
+- No reassurance stacked on top ("No worries", "They aren't told, and anything you built together stays").
+- If a rule matters, the design should show it, not a paragraph explain it.

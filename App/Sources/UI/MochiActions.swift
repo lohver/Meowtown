@@ -127,7 +127,7 @@ struct PlayView: View {
         .alert(Text("\(game.catName) is tired"), isPresented: $outOfEnergy) {
             Button("OK") { dismiss() }
         } message: {
-            Text("Every 1,000 steps refills one play. Go for a little walk together.")
+            Text("Every 1,000 steps refills one play.")
         }
     }
 
@@ -189,7 +189,7 @@ struct DressUpView: View {
                             }
                         }
                     }
-                    Text("Every outfit is earned by walking. Looks only: they never change steps or finds.")
+                    Text("Outfits are earned by walking.")
                         .font(.footnote).foregroundStyle(Theme.ink2)
                 }
                 .padding(16)

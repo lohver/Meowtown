@@ -28,7 +28,7 @@ struct HouseView: View {
                         .frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(roomsLine).font(.headline).foregroundStyle(Theme.ink)
-                        Text("Every room is built from finds you walk for. Each one adds seats for visiting cats.")
+                        Text("Each room adds seats for visiting cats.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                     .card()
@@ -178,14 +178,14 @@ struct BuildRoomView: View {
                 }
 
                 if !built {
-                    Text("Your own project. No rush, it waits for you. Only spare finds are used, so your shelf always keeps one of each.")
+                    Text("Your own project. No rush, it waits for you.")
                         .font(.footnote).foregroundStyle(Theme.ink2)
                     Button("Chip in some finds") { chipIn() }
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(!canGive)
                         .opacity(canGive ? 1 : 0.5)
                     if !canGive {
-                        Text("No spare finds this room needs yet. Keep walking.")
+                        Text("Nothing spare to chip in yet.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 }

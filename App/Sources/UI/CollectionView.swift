@@ -68,7 +68,7 @@ struct CollectionView: View {
                 Text("\(game.catName)'s shelf is empty for now. Every walk brings something back.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             } else {
-                Text("Your shelf always keeps one of each. Spares can go to projects or friends.")
+                Text("Your shelf keeps one of each. Spares can go to friends or new rooms.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
         }
@@ -196,7 +196,7 @@ struct SouvenirDetailView: View {
                     row(String(localized: "On your shelf"), String(localized: "\(shelf.count(of: kind)), \(shelf.spares(of: kind)) spare"))
                 }
                 .card()
-                Text("Spares can go to rooms you're building. Gifts for friends arrive with visits.")
+                Text("Spares can go to friends or new rooms.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
             .padding(16)

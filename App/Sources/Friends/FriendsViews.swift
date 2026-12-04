@@ -12,7 +12,7 @@ struct GuestBookView: View {
         List {
             Section {
                 if friends.guestBook.isEmpty {
-                    Text("No notes yet. When friends visit and leave a note, it's pinned to the corkboard in your living room and kept here.")
+                    Text("Notes from friends will show up here.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                 }
                 ForEach(friends.guestBook) { mail in
@@ -24,7 +24,7 @@ struct GuestBookView: View {
                         }
                 }
             } footer: {
-                Text("Notes stay until you remove them. Swipe left on a note to delete it. Notes from anyone you block are removed too.")
+                Text("Swipe left to delete a note.")
             }
         }
         .scrollContentBackground(.hidden)
@@ -86,7 +86,7 @@ struct ActivityView: View {
     var body: some View {
         List {
             if friends.inbox.isEmpty {
-                Text("Nothing new yet. Visits, gifts and notes from friends show up here.")
+                Text("Visits, gifts and notes from friends show up here.")
                     .font(.subheadline).foregroundStyle(Theme.ink2)
             }
             ForEach(friends.inbox) { mail in
@@ -136,7 +136,7 @@ struct FriendsListView: View {
             }
             Section {
                 if friends.friends.isEmpty {
-                    Text("No friends yet. Add someone you know with a link or a QR code. Never strangers.")
+                    Text("No friends yet. Add someone with a link or a QR code.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                 }
                 ForEach(friends.friends) { friend in
@@ -192,7 +192,7 @@ struct AddFriendView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Send this link to someone you know, or let them scan the code. Only people you add can visit. Friends see your cat, never your steps.")
+                    Text("Send this link, or let them scan the code. Friends see your cat, never your steps.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                     if let link {
                         if let qr = QRCode.image(for: link.absoluteString) {
@@ -286,13 +286,13 @@ struct FriendProfileView: View {
                 Button("Remove friend") { Task { await friends.remove(friendID); dismiss() } }
                 Button("Block", role: .destructive) { confirmBlock = true }
             } message: {
-                Text("Removing or blocking is quiet. \(friend.name) isn't told, and anything you built together stays.")
+                Text("\(friend.name) won't be told.")
             }
             .alert(Text("Block \(friend.name)?"), isPresented: $confirmBlock) {
                 Button("Block", role: .destructive) { Task { await friends.block(friendID); dismiss() } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Their house leaves your town and their notes are removed. They aren't told.")
+                Text("Their house and notes will go. They won't be told.")
             }
             .navigationDestination(isPresented: $visiting) { VisitView(friendID: friendID) }
         } else {
@@ -425,7 +425,7 @@ struct LeaveGiftView: View {
                             .padding(12)
                             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                             .onChange(of: note) { _, new in if new.count > Mail.maxNoteLength { note = String(new.prefix(Mail.maxNoteLength)) } }
-                        Text("It goes on \(friend.catName)'s corkboard. \(friend.name) sees it next time they open the app.")
+                        Text("Pinned to \(friend.catName)'s corkboard.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                     if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }

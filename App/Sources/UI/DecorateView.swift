@@ -22,7 +22,7 @@ struct DecorateView: View {
                             tile(item, isEarned: earned.contains(item), isPlaced: placed.contains(item))
                         }
                     }
-                    Text("Tap an item to put it in the room or put it away. Everything here is earned by walking.")
+                    Text("Tap an item to put it out or away.")
                         .font(.footnote).foregroundStyle(Theme.ink2)
                 }
                 .padding(16)
