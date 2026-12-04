@@ -169,3 +169,23 @@ final class OutfitTests: XCTestCase {
         }
     }
 }
+
+final class DiaryTests: XCTestCase {
+    func testQuietDay() {
+        let lines = DiaryWriter.lines(for: .init(steps: 0, goal: 7_000, finds: []))
+        XCTAssertEqual(lines.count, 1)
+    }
+
+    func testBusyDay() {
+        let lines = DiaryWriter.lines(for: .init(steps: 7_240, goal: 7_000, finds: [.fish, .yarn], visitors: ["Pepper"]))
+        XCTAssertTrue(lines[0].contains("a fish"))
+        XCTAssertTrue(lines.contains { $0.contains("yarn") })
+        XCTAssertTrue(lines.contains { $0.contains("Pepper") })
+        XCTAssertTrue(lines.last?.contains("oal") == true)
+    }
+
+    func testArticles() {
+        let lines = DiaryWriter.lines(for: .init(steps: 100, goal: 7_000, finds: [.goldenBell]))
+        XCTAssertTrue(lines[0].contains("a golden bell"))
+    }
+}

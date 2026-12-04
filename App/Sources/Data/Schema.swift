@@ -96,6 +96,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var findSteps: Int
         var goalTarget: Int
         var findsAwardedRaw: String
+        var findKindsRaw: String
 
         init(day: Date, goalTarget: Int) {
             self.day = day
@@ -103,6 +104,7 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.findSteps = 0
             self.goalTarget = goalTarget
             self.findsAwardedRaw = ""
+            self.findKindsRaw = ""
         }
 
         var metGoal: Bool { steps >= goalTarget }
@@ -144,6 +146,10 @@ extension Player {
 }
 
 extension DayRecord {
+    var findKinds: [FindKind] {
+        get { findKindsRaw.split(separator: ",").compactMap { FindKind(rawValue: String($0)) } }
+        set { findKindsRaw = newValue.map(\.rawValue).joined(separator: ",") }
+    }
     var findsAwarded: [Int] {
         get { findsAwardedRaw.split(separator: ",").compactMap { Int($0) } }
         set { findsAwardedRaw = newValue.map(String.init).joined(separator: ",") }

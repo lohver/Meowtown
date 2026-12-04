@@ -33,6 +33,7 @@ struct MeView: View {
                 }
             }
             Section {
+                NavigationLink { DiaryView() } label: { row(String(localized: "\(game.catName)'s diary"), String(localized: "Today")) }
                 NavigationLink { HistoryView() } label: { row(String(localized: "History"), String(localized: "This week")) }
                 NavigationLink { GoalSettingsView() } label: { row(String(localized: "Daily goal"), "\(game.goal.target.formatted()) steps") }
                 NavigationLink { PrivacySettingsView() } label: { row(String(localized: "Privacy and sharing"), "") }

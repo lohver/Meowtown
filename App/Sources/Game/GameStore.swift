@@ -100,6 +100,17 @@ final class GameStore {
         for (kind, count) in [(FindKind.fish, 4), (.yarn, 3), (.leaf, 6), (.flower, 3), (.wood, 12), (.stone, 5), (.shell, 4), (.twig, 7), (.goldenBell, 1)] {
             context.insert(FindStock(kind: kind, count: count))
         }
+        let today = calendar.startOfDay(for: now())
+        let week: [(Int, [FindKind])] = [(8_200, [.fish, .yarn, .flower]), (7_400, [.fish, .yarn, .leaf]), (9_100, [.fish, .yarn, .shell]),
+                                         (4_300, [.fish]), (7_240, [.fish, .yarn, .twig]), (11_800, [.fish, .yarn, .goldenBell])]
+        for (i, entry) in week.enumerated() {
+            guard let day = calendar.date(byAdding: .day, value: -(week.count - i), to: today) else { continue }
+            let record = DayRecord(day: day, goalTarget: 7_000)
+            record.steps = entry.0
+            record.findSteps = entry.0
+            record.findKinds = entry.1
+            context.insert(record)
+        }
         save()
         player = demo
     }
@@ -151,6 +162,7 @@ final class GameStore {
             awarded.append(threshold.steps)
             let kind = threshold.reward ?? surprise(for: record.day)
             addFind(kind)
+            record.findKinds.append(kind)
             pendingFinds.append(NewFind(kind: threshold.reward, atSteps: threshold.steps))
             Log.game.info("Find at \(threshold.steps): \(kind.rawValue, privacy: .public)")
         }

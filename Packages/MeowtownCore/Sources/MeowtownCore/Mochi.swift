@@ -6,6 +6,7 @@ public enum CatSex: String, Codable, CaseIterable, Sendable {
     public var subject: String { self == .girl ? "she" : self == .boy ? "he" : "they" }
     public var object: String { self == .girl ? "her" : self == .boy ? "him" : "them" }
     public var possessive: String { self == .girl ? "her" : self == .boy ? "his" : "their" }
+    public var reflexive: String { self == .girl ? "herself" : self == .boy ? "himself" : "themselves" }
 }
 
 public enum Coat: String, Codable, CaseIterable, Sendable {

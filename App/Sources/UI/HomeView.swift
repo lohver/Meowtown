@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showingPhoto = false
     @State private var showingMe = DemoOptions.screen == "me"
     @State private var showingCosy = DemoOptions.screen == "cosy"
+    @State private var showingDiary = DemoOptions.screen == "diary"
     @State private var bubble = ""
 
     var body: some View {
@@ -79,6 +80,7 @@ struct HomeView: View {
         .sheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
         .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
         .navigationDestination(isPresented: $showingMe) { MeView() }
+        .navigationDestination(isPresented: $showingDiary) { DiaryView() }
         .onAppear { if actionsOpen && bubble.isEmpty { bubble = greeting } }
     }
 
