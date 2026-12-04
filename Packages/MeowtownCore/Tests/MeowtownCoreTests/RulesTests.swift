@@ -273,3 +273,26 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(RoomRecipes.guestSeats(for: .attic), 2)
     }
 }
+
+final class FurnitureTests: XCTestCase {
+    func testFurnitureIsEarnedByWalking() {
+        let new = WalkingRecord(dailySteps: [1_200], bestStreak: 0, walkedInDecember: false, rainyWalks: 0)
+        XCTAssertTrue(FurnitureRules.earned(by: new).isEmpty)
+        let busy = WalkingRecord(dailySteps: Array(repeating: 10_000, count: 6), bestStreak: 6, walkedInDecember: false, rainyWalks: 0)
+        XCTAssertEqual(FurnitureRules.earned(by: busy), Set(Furniture.allCases))
+    }
+
+    func testSeats() {
+        XCTAssertEqual(Furniture.windowPerch.seats, 1)
+        XCTAssertEqual(Furniture.catTree.seats, 2)
+        XCTAssertFalse(Furniture.lantern.isCatFurniture)
+    }
+
+    func testArtFitsTheRoom() {
+        for item in Furniture.allCases {
+            for r in item.pixels {
+                XCTAssertTrue(r.x >= 0 && r.y >= 0 && r.x + r.w <= 320 && r.y + r.h <= 240, "\(item) art leaves the room")
+            }
+        }
+    }
+}

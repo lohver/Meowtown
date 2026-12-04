@@ -27,6 +27,7 @@ struct CollectionView: View {
             ForEach(CatCatalogue.entries) { entry in
                 let met = game.catsMet.contains(entry.id)
                 let isYours = entry.id == "you"
+                NavigationLink { CatDetailView(entry: entry) } label: {
                 VStack(spacing: 6) {
                     PixelSprite(grid: SpriteGrids.head, coat: isYours ? (game.player?.coat ?? .calico) : (met ? entry.coat : .white), scale: 5)
                         .opacity(met ? 1 : 0.25)
@@ -38,6 +39,9 @@ struct CollectionView: View {
                 .padding(6)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
                 .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+                .disabled(!met || isYours)
             }
         }
     }
@@ -47,6 +51,7 @@ struct CollectionView: View {
         return VStack(alignment: .leading, spacing: 10) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(FindKind.allCases.filter { shelf.count(of: $0) > 0 }, id: \.self) { kind in
+                    NavigationLink { SouvenirDetailView(kind: kind) } label: {
                     VStack(spacing: 6) {
                         FindIcon(kind: kind).frame(width: 40, height: 40)
                         Text(kind.displayName).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
@@ -55,6 +60,8 @@ struct CollectionView: View {
                     .frame(maxWidth: .infinity, minHeight: 100)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
                     .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             if shelf.counts.isEmpty {
@@ -106,16 +113,125 @@ enum CatCatalogue {
         let coat: Coat
         let note: String
         let hint: String
+        var story: String = ""
+        var gift: String?
     }
 
     static let total = 40
 
     static let entries: [Entry] = [
         Entry(id: "you", name: String(localized: "Your cat"), coat: .calico, note: String(localized: "Your cat"), hint: ""),
-        Entry(id: "biscuit", name: "Biscuit", coat: .tuxedo, note: String(localized: "Followed you home"), hint: String(localized: "Sometimes follows Mochi home")),
-        Entry(id: "drizzle", name: "Drizzle", coat: .grey, note: String(localized: "Rainy-day visitor"), hint: String(localized: "Shows up on rainy walks")),
-        Entry(id: "duchess", name: "Duchess", coat: .white, note: String(localized: "Cat parties only"), hint: String(localized: "Appears after 15k steps")),
-        Entry(id: "kopi", name: "Kopi", coat: .brown, note: String(localized: "Community cat"), hint: String(localized: "Lives somewhere in your estate")),
+        Entry(id: "biscuit", name: "Biscuit", coat: .tuxedo, note: String(localized: "Followed you home"), hint: String(localized: "Sometimes follows your cat home"),
+              story: String(localized: "A stray tuxedo with a big appetite. Follows your cat home on good days and always finds the warmest seat.")),
+        Entry(id: "drizzle", name: "Drizzle", coat: .grey, note: String(localized: "Rainy-day visitor"), hint: String(localized: "Shows up on rainy walks"),
+              story: String(localized: "A grey tabby who only comes out when it rains. She loves puddles and the windowsill."),
+              gift: String(localized: "Rain hat")),
+        Entry(id: "duchess", name: "Duchess", coat: .white, note: String(localized: "Cat parties only"), hint: String(localized: "Appears after 15k steps"),
+              story: String(localized: "Very grand and very fluffy. She only drops in on cat parties, and everyone there gets her in their collection.")),
+        Entry(id: "kopi", name: "Kopi", coat: .brown, note: String(localized: "Community cat"), hint: String(localized: "Lives somewhere in your estate"),
+              story: String(localized: "A community cat from your estate. The flat tip on his ear means he has been sterilised, so he can live safely in the neighbourhood.")),
         Entry(id: "night", name: "???", coat: .black, note: "", hint: String(localized: "Shows up on night walks")),
     ]
+}
+
+/// A cat you've met: their story and how to meet them.
+struct CatDetailView: View {
+    let entry: CatCatalogue.Entry
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                PixelSprite(grid: SpriteGrids.sit, coat: entry.coat, scale: 8)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityLabel(Text(entry.name))
+                Text(entry.story).font(.body).foregroundStyle(Theme.ink)
+                VStack(spacing: 0) {
+                    row(String(localized: "Known for"), entry.note)
+                    row(String(localized: "How to meet"), entry.hint)
+                    if let gift = entry.gift { row(String(localized: "Gift to you"), gift) }
+                }
+                .card()
+            }
+            .padding(16)
+        }
+        .background(Theme.cream)
+        .navigationTitle(Text(entry.name))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(Theme.ink2)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One souvenir: when it was first found, where, and how rare it is.
+struct SouvenirDetailView: View {
+    @Environment(GameStore.self) private var game
+    let kind: FindKind
+
+    var body: some View {
+        let shelf = game.shelf
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                FindIcon(kind: kind).frame(width: 120, height: 120)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    if let first = game.firstFound(kind) {
+                        row(String(localized: "First found"), first.formatted(date: .long, time: .omitted))
+                    }
+                    row(String(localized: "Where \(game.catName) says"), kind.whereFound)
+                    row(String(localized: "Rarity"), kind.isRare ? String(localized: "Rare") : String(localized: "Common"))
+                    row(String(localized: "On your shelf"), String(localized: "\(shelf.count(of: kind)), \(shelf.spares(of: kind)) spare"))
+                }
+                .card()
+                Text("Spares can go to rooms you're building. Gifts for friends arrive with visits.")
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            .padding(16)
+        }
+        .background(Theme.cream)
+        .navigationTitle(Text(kind.localizedName))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(Theme.ink2)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension FindKind {
+    /// Where the cat says it came from, in the cat's voice.
+    var whereFound: String {
+        switch self {
+        case .fish: return String(localized: "By the pond near the playground")
+        case .yarn: return String(localized: "Under a bench at the bus stop")
+        case .leaf: return String(localized: "Drifting down from the big rain tree")
+        case .flower: return String(localized: "Next to the community garden")
+        case .wood: return String(localized: "From the pile behind the carpentry shop")
+        case .stone: return String(localized: "Smooth, from the canal path")
+        case .shell: return String(localized: "Washed up by the reservoir")
+        case .twig: return String(localized: "Perfect for chewing, from the park")
+        case .lantern: return String(localized: "Left over from the lantern festival")
+        case .goldenBell: return String(localized: "Nobody knows. It just appeared")
+        }
+    }
 }

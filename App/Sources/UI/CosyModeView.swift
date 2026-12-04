@@ -21,6 +21,7 @@ struct CosyModeView: View {
                 RoomScene(room: game.mochiRoom, evening: game.isEvening, shelf: game.shelfKinds,
                           coat: game.player?.coat ?? .calico, pose: game.mochiPose,
                           outfits: game.player?.outfitsWorn ?? [],
+                          furniture: game.mochiRoom == .livingRoom ? game.placedFurniture : [],
                           accessibilityText: Text("\(game.catName) in the \(game.mochiRoom.displayName.lowercased())"))
                     .frame(width: min(geo.size.width, geo.size.height * 4 / 3))
                     .offset(shift)

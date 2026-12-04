@@ -31,6 +31,18 @@ struct MeowtownApp: App {
 }
 
 /// Builds the saved-data container and the game store. Fails gently if the store can't open.
+extension DemoOptions {
+    /// Today's pretend steps for each demo state.
+    static func demoToday(_ args: [String]) -> DaySteps {
+        if args.contains("-dayOne") { return DaySteps(walking: 820, running: 0) }
+        if args.contains("-noSteps") { return DaySteps(walking: 0, running: 0) }
+        if args.contains("-restDay") { return DaySteps(walking: 2_140, running: 0) }
+        if args.contains("-goalReached") { return DaySteps(walking: 7_240, running: 0) }
+        if args.contains("-zoomies") { return DaySteps(walking: 880, running: 2_140) }
+        return DaySteps(walking: 5_180, running: 0)
+    }
+}
+
 enum AppLaunch {
     case ready(ModelContainer, GameStore)
     case failed(String)
@@ -42,7 +54,7 @@ enum AppLaunch {
         do {
             let container = try Persistence.makeContainer(inMemory: args.contains("-inMemory"))
             let source: StepSource = useDemo
-                ? DemoStepSource(today: DaySteps(walking: args.contains("-dayOne") ? 820 : 5_180, running: 0))
+                ? DemoStepSource(today: DemoOptions.demoToday(args))
                 : HealthKitStepSource()
             let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock(),
                                  notifier: LocalNotifier())
@@ -50,6 +62,9 @@ enum AppLaunch {
             game.isInForeground = UIApplication.shared.applicationState != .background
             if args.contains("-demoPlayer") { game.seedDemoPlayerIfNeeded() }
             if args.contains("-dayOne") { game.seedDayOneIfNeeded() }
+            #if DEBUG
+            if args.contains("-zoomies") { game.pretendRunningNow() }
+            #endif
             return .ready(container, game)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")

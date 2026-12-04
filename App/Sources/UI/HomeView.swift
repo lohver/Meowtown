@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var showingMe = DemoOptions.screen == "me"
     @State private var showingCosy = DemoOptions.screen == "cosy"
     @State private var showingDiary = DemoOptions.screen == "diary"
+    @State private var showingDecorate = DemoOptions.screen == "decorate"
     @State private var bubble = ""
 
     var body: some View {
@@ -28,6 +29,7 @@ struct HomeView: View {
                               coat: game.player?.coat ?? .calico,
                               pose: current == mochiRoom ? game.mochiPose : .sitting,
                               outfits: game.player?.outfitsWorn ?? [],
+                              furniture: current == .livingRoom ? game.placedFurniture : [],
                               showsCat: current == mochiRoom,
                               accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
                         .onTapGesture { if current == mochiRoom { openActions() } }
@@ -44,6 +46,17 @@ struct HomeView: View {
                     }
                     .padding(10)
                     .accessibilityLabel(Text("Cosy mode, full screen"))
+                    if current == .livingRoom {
+                        Button { showingDecorate = true } label: {
+                            Image(systemName: "sofa")
+                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                                .frame(width: Theme.touch, height: Theme.touch)
+                                .background(Color.white.opacity(0.88), in: Circle())
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(Text("Decorate"))
+                    }
                 }
                 RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
                         mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
@@ -55,7 +68,14 @@ struct HomeView: View {
                               onPhoto: { showingPhoto = true }, onClose: { withAnimation { actionsOpen = false } })
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
-                    WalkCard()
+                    switch game.dayState {
+                    case .noSteps: NoStepsCard()
+                    case .zoomies: ZoomiesCard()
+                    case .restDay(let streakSafe):
+                        WalkCard()
+                        RestDayCard(streakSafe: streakSafe)
+                    case .normal, .goalReached: WalkCard()
+                    }
                     if game.isDayOne {
                         ColinWelcome()
                     } else if current == mochiRoom {
@@ -73,6 +93,9 @@ struct HomeView: View {
                 game.pendingFinds = []
             }
             .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showingDecorate) {
+            DecorateView()
         }
         .sheet(isPresented: $showingHouse) {
             HouseView(current: current) { viewing = $0 }
@@ -121,7 +144,7 @@ struct WalkCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Today's walk").font(.headline).foregroundStyle(Theme.ink)
+                Text(game.dayState == .goalReached ? "Goal reached" : "Today's walk").font(.headline).foregroundStyle(Theme.ink)
                 Spacer()
                 Text("\(game.today.total.formatted()) of \(game.goal.target.formatted())")
                     .font(.subheadline).foregroundStyle(Theme.ink2)
@@ -130,6 +153,9 @@ struct WalkCard: View {
                 .tint(Theme.walk)
                 .accessibilityLabel(Text("Progress to today's goal"))
             Text(nextLine).font(.footnote).foregroundStyle(Theme.ink2)
+            if case .restDay = game.dayState {
+                Text("A quieter day. That's fine.").font(.footnote).foregroundStyle(Theme.ink2)
+            }
             if game.isDayOne {
                 Text("We set a gentle first goal from your recent walking. You can change it any time in Me.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
@@ -239,5 +265,70 @@ struct ColinWelcome: View {
         .card()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Colin says: Welcome home, \(game.catName). Every find you walk for goes on the shelf."))
+    }
+}
+
+/// Nothing has come through from Health by late morning. Apple doesn't say if access was refused, so this helps either way.
+struct NoStepsCard: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("We can't see any steps yet").font(.headline).foregroundStyle(Theme.ink)
+            Text("If you've walked today, Meowtown may not have access to Apple Health.")
+                .font(.subheadline).foregroundStyle(Theme.ink2)
+            Text("Open the Health app, tap your picture, then Apps, then Meowtown, and turn on Steps.")
+                .font(.subheadline).foregroundStyle(Theme.ink2)
+            Button("Open the Health app") {
+                if let url = URL(string: "x-apple-health://") { openURL(url) }
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
+        .card()
+    }
+}
+
+/// Running right now: the zoomies. Running steps count double for finds.
+struct ZoomiesCard: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Zoomies! Running steps count double for \(game.catName)'s finds.")
+                .font(.pixel(17, relativeTo: .headline)).foregroundStyle(Theme.ink)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Running today").font(.caption).foregroundStyle(Theme.ink2)
+                    Text("\(game.today.running.formatted()) steps").font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Today").font(.caption).foregroundStyle(Theme.ink2)
+                    Text("\(game.today.total.formatted()) of \(game.goal.target.formatted())").font(.subheadline).foregroundStyle(Theme.ink)
+                }
+            }
+            ProgressView(value: game.goalProgress).tint(Theme.walk)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A quiet day, without guilt.
+struct RestDayCard: View {
+    @Environment(GameStore.self) private var game
+    let streakSafe: Bool
+
+    var body: some View {
+        let possessive = (game.player?.sex ?? .ratherNotSay).possessive
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(game.catName) is having a lazy day too").font(.headline).foregroundStyle(Theme.ink)
+            Text(streakSafe
+                 ? String(localized: "Your streak is safe. Rest days don't break it, and nothing in \(possessive) room goes away. Tomorrow is a fresh start.")
+                 : String(localized: "Nothing in \(possessive) room goes away. Tomorrow is a fresh start."))
+                .font(.subheadline).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 }

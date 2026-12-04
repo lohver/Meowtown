@@ -29,6 +29,7 @@ shot home-afternoon -demoPlayer -demoHour 14
 shot home-evening -demoPlayer -demoHour 20
 shot house -demoPlayer -demoHour 9 -screen house
 shot build-room -demoPlayer -demoHour 9 -screen buildRoom
+shot decorate -demoPlayer -demoHour 20 -screen decorate
 shot tap-mochi -demoPlayer -demoHour 20 -screen tapMochi
 shot dress-up -demoPlayer -screen dressUp
 shot collection -demoPlayer -screen collection
@@ -39,3 +40,7 @@ shot town -demoPlayer -screen town
 shot widgets -demoPlayer -demoHour 14 -screen widgets
 shot notification-settings -demoPlayer -screen notificationSettings
 shot wake-alarm -demoPlayer -screen wakeAlarm
+shot state-no-steps -dayOne -noSteps -demoHour 13
+shot state-zoomies -demoPlayer -zoomies -demoHour 9
+shot state-goal-reached -demoPlayer -goalReached -demoHour 20
+shot state-rest-day -demoPlayer -restDay -demoHour 19

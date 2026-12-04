@@ -19,6 +19,8 @@ final class GameStore {
     private(set) var today = DaySteps(walking: 0, running: 0)
     private(set) var isLoading = false
     private(set) var loadError: String?
+    /// Bumped when furniture moves, so views reading saved items redraw.
+    private(set) var furnitureVersion = 0
     var pendingFinds: [NewFind] = []
 
     @ObservationIgnored let steps: StepSource
@@ -48,14 +50,65 @@ final class GameStore {
     var stepsForFinds: Int { findSteps(walking: today.walking, running: today.running) }
     var nextFind: FindThreshold? { findSchedule.next(after: stepsForFinds) }
     var goalProgress: Double { goal.target > 0 ? min(1, Double(today.total) / Double(goal.target)) : 0 }
-    var isRunningNow: Bool { today.running > 0 }
+    /// Running in the last ten minutes: the zoomies.
+    var isRunningNow: Bool {
+        guard let lastRunAt else { return false }
+        return now().timeIntervalSince(lastRunAt) < 10 * 60
+    }
+    @ObservationIgnored private var lastRunAt: Date?
+
+    /// What Home shows under the room, besides the walk.
+    enum DayState: Equatable { case normal, noSteps, zoomies, goalReached, restDay(streakSafe: Bool) }
+
+    var dayState: DayState {
+        guard player != nil else { return .normal }
+        if isRunningNow { return .zoomies }
+        if today.total >= goal.target { return .goalReached }
+        if today.total == 0 && hour >= 11 && loadError == nil { return .noSteps }
+        if hour >= 18 && Double(today.total) < Double(goal.target) * 0.4 {
+            // A single quiet day never breaks the streak; two in a row does.
+            let yesterday = recentDays(2).first { !calendar.isDate($0.day, inSameDayAs: now()) }
+            return .restDay(streakSafe: yesterday?.metGoal ?? true)
+        }
+        return .normal
+    }
 
     var catName: String { player?.catName ?? String(localized: "Mochi") }
 
     /// The rooms built so far. Every house starts with the living room; the rest are built from finds.
     var rooms: [RoomKind] { player?.builtRooms ?? [.livingRoom] }
 
-    var totalGuestSeats: Int { rooms.reduce(0) { $0 + RoomRecipes.guestSeats(for: $1) } }
+    var totalGuestSeats: Int {
+        rooms.reduce(0) { $0 + RoomRecipes.guestSeats(for: $1) } + placedFurniture.reduce(0) { $0 + $1.seats }
+    }
+
+    // MARK: - Furniture
+
+    var earnedFurniture: Set<Furniture> { FurnitureRules.earned(by: walkingRecord) }
+
+    /// Furniture in the living room, in a fixed drawing order.
+    var placedFurniture: [Furniture] {
+        let descriptor = FetchDescriptor<OwnedItem>(predicate: #Predicate { $0.categoryRaw == "furniture" })
+        _ = furnitureVersion
+        let placed = Set(((try? context.fetch(descriptor)) ?? []).filter { $0.roomRaw != nil }.compactMap { Furniture(rawValue: $0.itemID) })
+        return Furniture.allCases.filter { placed.contains($0) }
+    }
+
+    /// Puts an earned item in the living room, or puts it away.
+    func toggle(_ item: Furniture) {
+        guard earnedFurniture.contains(item) else { return }
+        let id = item.rawValue
+        let descriptor = FetchDescriptor<OwnedItem>(predicate: #Predicate { $0.itemID == id })
+        if let owned = try? context.fetch(descriptor).first {
+            owned.roomRaw = owned.roomRaw == nil ? RoomKind.livingRoom.rawValue : nil
+        } else {
+            let owned = OwnedItem(itemID: id, category: .furniture, source: .earned)
+            owned.roomRaw = RoomKind.livingRoom.rawValue
+            context.insert(owned)
+        }
+        save()
+        furnitureVersion += 1
+    }
 
     /// Rooms that can still be built, in house order.
     var unbuiltRooms: [RoomKind] { RoomKind.allCases.filter { !rooms.contains($0) } }
@@ -150,6 +203,11 @@ final class GameStore {
 
     /// Creates a ready-made player for screenshots and simulator testing (`-demoPlayer`).
     /// A brand-new player for screenshots of day one.
+    #if DEBUG
+    /// For screenshots of the zoomies.
+    func pretendRunningNow() { lastRunAt = now() }
+    #endif
+
     func seedDayOneIfNeeded() {
         guard player == nil else { return }
         let fresh = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 5_000))
@@ -166,6 +224,9 @@ final class GameStore {
         demo.hasFinishedOnboarding = true
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
+        let perch = OwnedItem(itemID: Furniture.windowPerch.rawValue, category: .furniture, source: .earned)
+        perch.roomRaw = RoomKind.livingRoom.rawValue
+        context.insert(perch)
         demo.roomBuilds = [RoomBuild(kind: .bathroom, given: [.wood: 3, .stone: 2, .shell: 1])]
         context.insert(demo)
         for (kind, count) in [(FindKind.fish, 4), (.yarn, 3), (.leaf, 6), (.flower, 3), (.wood, 12), (.stone, 5), (.shell, 4), (.twig, 7), (.goldenBell, 1)] {
@@ -186,7 +247,8 @@ final class GameStore {
         let todayRecord = DayRecord(day: today, goalTarget: 7_000)
         todayRecord.steps = 5_180
         todayRecord.findSteps = 5_180
-        todayRecord.findsAwarded = [2_000, 5_000]
+        // Screenshots of later states shouldn't open with a celebration.
+        todayRecord.findsAwarded = ProcessInfo.processInfo.arguments.contains("-goalReached") ? [2_000, 5_000, 7_000] : [2_000, 5_000]
         todayRecord.findKinds = [.fish, .yarn]
         context.insert(todayRecord)
         save()
@@ -222,6 +284,7 @@ final class GameStore {
         let record = todayRecord(goalTarget: player.goalTarget)
         let oldFindSteps = record.findSteps
         let newFindSteps = findSteps(walking: latest.walking, running: latest.running)
+        if latest.running > today.running && today.total > 0 { lastRunAt = now() }
         today = latest
 
         guard newFindSteps > oldFindSteps || latest.total > record.steps else { return }
@@ -360,6 +423,12 @@ final class GameStore {
         let record = DayRecord(day: day, goalTarget: goalTarget)
         context.insert(record)
         return record
+    }
+
+    /// The first day a find of this kind came home, if it's in the saved days.
+    func firstFound(_ kind: FindKind) -> Date? {
+        let descriptor = FetchDescriptor<DayRecord>(sortBy: [SortDescriptor(\.day)])
+        return ((try? context.fetch(descriptor)) ?? []).first { $0.findKinds.contains(kind) }?.day
     }
 
     /// Recent days, newest last, for history and streaks.

@@ -41,6 +41,7 @@ struct RoomScene: View {
     var coat: Coat
     var pose: CatPose
     var outfits: [Outfit] = []
+    var furniture: [Furniture] = []
     var showsCat = true
     var accessibilityText: Text
 
@@ -77,6 +78,7 @@ struct RoomScene: View {
             for kind in [FindKind.fish, .yarn, .leaf] where shelf.contains(kind) {
                 base += SceneArt.shelfItems[kind] ?? []
             }
+            for item in furniture { base += item.pixels }
             return base
         }
     }
