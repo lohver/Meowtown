@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-04: Rooms are built from finds, as on the board: a new player starts with the living room only (3 visitor seats). Proposed costs, waiting for Alvin's OK, sized to the find rate in the rules (about a fish and a yarn most days, plus one surprise on goal days): kitchen 6 fish, 2 wood, 1 stone; bedroom 6 yarn, 3 wood, 2 flowers; bathroom 4 wood, 3 stone, 3 shells; attic 6 wood, 4 twigs, 3 leaves. Kitchen, bedroom and bathroom add 1 seat each, the attic 2. The board's numbers (kitchen 40 wood, 20 stone, 10 fish; bathroom 30 wood, 20 stone; attic 40 wood) would take months at that find rate. Only spare finds are used, chipped in over time.
 - 2026-12-04: Guest book is in the launch (Alvin agreed). Notes from visits pin to a small corkboard on the living room wall, showing the latest few. Tapping it opens the guest book: every note with the friend's cat, date and any gift. Also reached from Me. A note can come with or without a gift. Notes are short and from friends only. You can delete any note; blocking a friend removes theirs. Built in Stage 3. On the board as section 7, screen 9; the corkboard is in every living room scene once friends have left notes.
 - 2026-12-04: Phase 1 launches with three tabs (Home, Town, Collection). The Shop tab arrives with Phase 2 so there is no empty shop at launch.
 - 2026-12-04: The app uses a light appearance only for now; the pixel scenes are designed for light. Dark mode can be revisited after launch.

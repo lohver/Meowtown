@@ -152,5 +152,25 @@ final class GameStoreTests: XCTestCase {
         await store.noticeTask?.value
         XCTAssertEqual(notifier.sent.map(\.title), ["Nearly there"])
     }
+
+    // MARK: - Rooms
+
+    func testNewPlayerStartsWithTheLivingRoom() async throws {
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        XCTAssertEqual(store.rooms, [.livingRoom])
+        XCTAssertEqual(store.totalGuestSeats, 3)
+        XCTAssertEqual(store.mochiRoom, .livingRoom)
+    }
+
+    func testChippingInBuildsTheKitchen() async throws {
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.addFindsForTesting([.fish: 7, .wood: 3, .stone: 2])
+        store.chipIn(to: .kitchen)
+        XCTAssertTrue(store.rooms.contains(.kitchen))
+        XCTAssertEqual(store.shelf.count(of: .fish), 1, "The shelf keeps one of each")
+        XCTAssertEqual(store.totalGuestSeats, 4)
+    }
 }
 

@@ -233,3 +233,43 @@ final class NoticeTests: XCTestCase {
         XCTAssertEqual(alarm.weekdays, [2])
     }
 }
+
+final class RoomTests: XCTestCase {
+    func testEveryRoomButTheLivingRoomHasARecipe() {
+        for kind in RoomKind.allCases where kind != .livingRoom {
+            XCTAssertNotNil(RoomRecipes.recipe(for: kind), "\(kind) needs a recipe")
+        }
+        XCTAssertNil(RoomRecipes.recipe(for: .livingRoom))
+    }
+
+    func testChipInUsesOnlySpares() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 4)   // 3 spares
+        shelf.add(.wood, count: 1)   // no spares
+        var build = RoomBuild(kind: .kitchen)
+        let used = build.chipIn(from: &shelf)
+        XCTAssertEqual(used[.fish], 3)
+        XCTAssertNil(used[.wood])
+        XCTAssertEqual(shelf.count(of: .fish), 1, "The shelf keeps one of each")
+        XCTAssertFalse(build.isComplete)
+        XCTAssertEqual(build.stillNeeded(.fish), 3)
+    }
+
+    func testChipInNeverOverfills() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 20)
+        shelf.add(.wood, count: 5)
+        shelf.add(.stone, count: 5)
+        var build = RoomBuild(kind: .kitchen)
+        build.chipIn(from: &shelf)
+        XCTAssertTrue(build.isComplete)
+        XCTAssertEqual(build.progress, 1)
+        XCTAssertEqual(shelf.count(of: .fish), 14)
+        XCTAssertEqual(shelf.count(of: .wood), 3)
+    }
+
+    func testSeats() {
+        XCTAssertEqual(RoomRecipes.guestSeats(for: .livingRoom), 3)
+        XCTAssertEqual(RoomRecipes.guestSeats(for: .attic), 2)
+    }
+}

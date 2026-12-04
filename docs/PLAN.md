@@ -17,6 +17,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Room view, room bar, house view, Mochi's daily rhythm
 - [ ] Walk card, finds, shelf, souvenirs, rest days, Zoomies
 - [x] Tap Mochi: pet, play, treat, dress up, photo with Mochi
+- [x] Build rooms from finds (house plots, build screen, bathroom and attic scenes)
 - [ ] Decorate and room themes (earned items only)
 - [x] Collection, diary, Mochi cam, history, goal settings, Me, privacy, settings, delete account
 - [x] Cosy mode

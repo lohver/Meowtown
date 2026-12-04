@@ -70,7 +70,9 @@ struct RoomScene: View {
         switch room {
         case .kitchen: return SceneArt.kitchen
         case .bedroom: return SceneArt.bedroom
-        default:
+        case .bathroom: return SceneArt.bathroom
+        case .attic: return SceneArt.attic
+        case .livingRoom:
             var base = evening ? SceneArt.livingRoomEvening : SceneArt.livingRoomDay
             for kind in [FindKind.fish, .yarn, .leaf] where shelf.contains(kind) {
                 base += SceneArt.shelfItems[kind] ?? []
@@ -94,6 +96,9 @@ struct RoomScene: View {
         case (.bedroom, _): return CGPoint(x: 120, y: 160)
         case (.kitchen, .walking): return CGPoint(x: 150, y: 156)
         case (.kitchen, _): return CGPoint(x: 150, y: 152)
+        case (.attic, .sleeping): return CGPoint(x: 210, y: 158)
+        case (.bathroom, _): return CGPoint(x: 90, y: 156)
+        case (.attic, _): return CGPoint(x: 120, y: 156)
         case (_, .sleeping): return CGPoint(x: 120, y: 190)
         default: return CGPoint(x: 112, y: 152)
         }

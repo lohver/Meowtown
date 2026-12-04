@@ -37,6 +37,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var purrHaptics: Bool = true
         var wakeAlarmData: Data = Data()
         var wakeAlarmID: String?
+        var builtRoomsRaw: String = "livingRoom"
+        var roomBuildsData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -64,6 +66,8 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.purrHaptics = true
             self.wakeAlarmData = Data()
             self.wakeAlarmID = nil
+            self.builtRoomsRaw = RoomKind.livingRoom.rawValue
+            self.roomBuildsData = Data()
         }
     }
 
@@ -144,6 +148,22 @@ enum MeowtownMigrationPlan: SchemaMigrationPlan {
 }
 
 extension Player {
+    /// Rooms built so far, in house order. Every house starts with the living room.
+    var builtRooms: [RoomKind] {
+        get {
+            let raw = Set(builtRoomsRaw.split(separator: ",").map(String.init))
+            let rooms = RoomKind.allCases.filter { raw.contains($0.rawValue) }
+            return rooms.contains(.livingRoom) ? rooms : [.livingRoom] + rooms
+        }
+        set { builtRoomsRaw = newValue.map(\.rawValue).joined(separator: ",") }
+    }
+
+    /// Rooms in progress, with what has been chipped in so far.
+    var roomBuilds: [RoomBuild] {
+        get { (try? JSONDecoder().decode([RoomBuild].self, from: roomBuildsData)) ?? [] }
+        set { roomBuildsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
     var wakeAlarm: WakeAlarm {
         get { (try? JSONDecoder().decode(WakeAlarm.self, from: wakeAlarmData)) ?? WakeAlarm() }
         set { wakeAlarmData = (try? JSONEncoder().encode(newValue)) ?? Data() }

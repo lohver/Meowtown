@@ -1,0 +1,71 @@
+import Foundation
+
+/// What a room costs to build and what it adds. Rooms are built from spare finds; the shelf always keeps one of each.
+public struct RoomRecipe: Equatable, Sendable {
+    public var kind: RoomKind
+    public var needs: [FindKind: Int]
+    public var guestSeats: Int
+
+    public var totalNeeded: Int { needs.values.reduce(0, +) }
+}
+
+public enum RoomRecipes {
+    /// Every house starts with the living room. Room for Mochi and 3 visitors.
+    public static let livingRoomSeats = 3
+
+    /// Proposed costs, sized for about one to three weeks of walking each (see DECISIONS.md).
+    public static let all: [RoomRecipe] = [
+        RoomRecipe(kind: .kitchen, needs: [.fish: 6, .wood: 2, .stone: 1], guestSeats: 1),
+        RoomRecipe(kind: .bedroom, needs: [.yarn: 6, .wood: 3, .flower: 2], guestSeats: 1),
+        RoomRecipe(kind: .bathroom, needs: [.wood: 4, .stone: 3, .shell: 3], guestSeats: 1),
+        RoomRecipe(kind: .attic, needs: [.wood: 6, .twig: 4, .leaf: 3], guestSeats: 2),
+    ]
+
+    public static func recipe(for kind: RoomKind) -> RoomRecipe? { all.first { $0.kind == kind } }
+
+    public static func guestSeats(for kind: RoomKind) -> Int {
+        kind == .livingRoom ? livingRoomSeats : (recipe(for: kind)?.guestSeats ?? 0)
+    }
+}
+
+/// A room being built. Finds are chipped in a few at a time; nothing is lost if you stop.
+public struct RoomBuild: Codable, Equatable, Sendable {
+    public var kind: RoomKind
+    public private(set) var given: [FindKind: Int]
+
+    public init(kind: RoomKind, given: [FindKind: Int] = [:]) {
+        self.kind = kind
+        self.given = given
+    }
+
+    public var recipe: RoomRecipe? { RoomRecipes.recipe(for: kind) }
+
+    public func stillNeeded(_ find: FindKind) -> Int {
+        max(0, (recipe?.needs[find] ?? 0) - (given[find] ?? 0))
+    }
+
+    public var isComplete: Bool {
+        guard let recipe else { return true }
+        return recipe.needs.allSatisfy { given[$0.key, default: 0] >= $0.value }
+    }
+
+    public var progress: Double {
+        guard let recipe, recipe.totalNeeded > 0 else { return 1 }
+        let done = recipe.needs.reduce(0) { $0 + min($1.value, given[$1.key, default: 0]) }
+        return Double(done) / Double(recipe.totalNeeded)
+    }
+
+    /// Chips in every spare that's still needed. Returns what was used.
+    @discardableResult
+    public mutating func chipIn(from shelf: inout Shelf) -> [FindKind: Int] {
+        guard let recipe else { return [:] }
+        var used: [FindKind: Int] = [:]
+        for find in recipe.needs.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            let amount = min(stillNeeded(find), shelf.spares(of: find))
+            guard amount > 0, shelf.giveSpares(find, count: amount) else { continue }
+            given[find, default: 0] += amount
+            used[find] = amount
+        }
+        return used
+    }
+}

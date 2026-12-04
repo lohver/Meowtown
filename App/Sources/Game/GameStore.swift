@@ -52,10 +52,53 @@ final class GameStore {
 
     var catName: String { player?.catName ?? String(localized: "Mochi") }
 
-    /// The rooms in the house. More are built with finds in Stage 2.
-    var rooms: [RoomKind] { [.livingRoom, .kitchen, .bedroom] }
+    /// The rooms built so far. Every house starts with the living room; the rest are built from finds.
+    var rooms: [RoomKind] { player?.builtRooms ?? [.livingRoom] }
 
-    var totalGuestSeats: Int { Room.startingHouse.reduce(0) { $0 + $1.guestSeats } }
+    var totalGuestSeats: Int { rooms.reduce(0) { $0 + RoomRecipes.guestSeats(for: $1) } }
+
+    /// Rooms that can still be built, in house order.
+    var unbuiltRooms: [RoomKind] { RoomKind.allCases.filter { !rooms.contains($0) } }
+
+    func roomBuild(for kind: RoomKind) -> RoomBuild {
+        player?.roomBuilds.first { $0.kind == kind } ?? RoomBuild(kind: kind)
+    }
+
+    /// Chips in every spare find the room still needs. Builds the room when it's complete.
+    /// Returns what was used, so the screen can say so.
+    @discardableResult
+    func chipIn(to kind: RoomKind) -> [FindKind: Int] {
+        guard let player, !rooms.contains(kind) else { return [:] }
+        var shelf = self.shelf
+        var build = roomBuild(for: kind)
+        let used = build.chipIn(from: &shelf)
+        for (find, amount) in used { removeFinds(find, amount) }
+        var builds = player.roomBuilds.filter { $0.kind != kind }
+        if build.isComplete {
+            player.builtRooms = player.builtRooms + [kind]
+            Log.game.info("Built the \(kind.rawValue, privacy: .public)")
+        } else {
+            builds.append(build)
+        }
+        player.roomBuilds = builds
+        save()
+        return used
+    }
+
+    #if DEBUG
+    func addFindsForTesting(_ finds: [FindKind: Int]) {
+        for (kind, count) in finds { for _ in 0..<count { addFind(kind) } }
+        save()
+    }
+    #endif
+
+    private func removeFinds(_ kind: FindKind, _ amount: Int) {
+        let raw = kind.rawValue
+        let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
+        if let stock = try? context.fetch(descriptor).first {
+            stock.count = max(1, stock.count - amount)
+        }
+    }
 
     private var hour: Int { calendar.component(.hour, from: now()) }
     var isEvening: Bool { hour >= 19 || hour < 6 }
@@ -122,6 +165,8 @@ final class GameStore {
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
         demo.hasFinishedOnboarding = true
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
+        demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
+        demo.roomBuilds = [RoomBuild(kind: .bathroom, given: [.wood: 3, .stone: 2, .shell: 1])]
         context.insert(demo)
         for (kind, count) in [(FindKind.fish, 4), (.yarn, 3), (.leaf, 6), (.flower, 3), (.wood, 12), (.stone, 5), (.shell, 4), (.twig, 7), (.goldenBell, 1)] {
             context.insert(FindStock(kind: kind, count: count))

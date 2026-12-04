@@ -1,31 +1,21 @@
 import SwiftUI
 import MeowtownCore
 
-/// The whole house as a dollhouse cutaway. Tap a room to go in; tap an empty plot to see what it needs.
+/// The whole house as a dollhouse cutaway. Tap a room to go in; tap an empty plot to build it from finds.
 struct HouseView: View {
     @Environment(GameStore.self) private var game
     @Environment(\.dismiss) private var dismiss
     var current: RoomKind
     var onPick: (RoomKind) -> Void
-    @State private var plotInfo: PlotInfo?
-
-    struct PlotInfo: Identifiable {
-        let id: String
-        let title: String
-        let needs: String
-    }
+    @State private var building: RoomKind? = DemoOptions.screen == "buildRoom" ? .bathroom : nil
 
     /// Room boxes on the 320 x 330 dollhouse grid.
-    private let boxes: [(RoomKind, CGRect)] = [
-        (.bedroom, CGRect(x: 20, y: 98, width: 140, height: 86)),
-        (.livingRoom, CGRect(x: 20, y: 188, width: 140, height: 86)),
-        (.kitchen, CGRect(x: 162, y: 188, width: 140, height: 86)),
-    ]
-    private let plots: [(PlotInfo, CGRect)] = [
-        (PlotInfo(id: "bathroom", title: String(localized: "Build a bathroom"), needs: String(localized: "Needs 30 wood and 20 stone. Adds 1 seat for visiting cats.")),
-         CGRect(x: 162, y: 98, width: 140, height: 86)),
-        (PlotInfo(id: "attic", title: String(localized: "Attic"), needs: String(localized: "Needs 40 wood. A cosy spot for napping guests.")),
-         CGRect(x: 110, y: 54, width: 100, height: 36)),
+    static let boxes: [RoomKind: CGRect] = [
+        .bedroom: CGRect(x: 20, y: 98, width: 140, height: 86),
+        .bathroom: CGRect(x: 162, y: 98, width: 140, height: 86),
+        .livingRoom: CGRect(x: 20, y: 188, width: 140, height: 86),
+        .kitchen: CGRect(x: 162, y: 188, width: 140, height: 86),
+        .attic: CGRect(x: 110, y: 54, width: 100, height: 36),
     ]
 
     var body: some View {
@@ -37,8 +27,7 @@ struct HouseView: View {
                         .font(.footnote).foregroundStyle(Theme.ink2)
                         .frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(game.rooms.count) rooms, \(game.totalGuestSeats) seats for visitors")
-                            .font(.headline).foregroundStyle(Theme.ink)
+                        Text(roomsLine).font(.headline).foregroundStyle(Theme.ink)
                         Text("Every room is built from finds you walk for. Each one adds seats for visiting cats.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
@@ -54,10 +43,17 @@ struct HouseView: View {
                     Button("Room") { dismiss() }
                 }
             }
-            .alert(item: $plotInfo) { info in
-                Alert(title: Text(info.title), message: Text(info.needs), dismissButton: .default(Text("OK")))
+            .navigationDestination(item: $building) { kind in
+                BuildRoomView(kind: kind)
             }
         }
+    }
+
+    private var roomsLine: String {
+        let count = game.rooms.count
+        return count == 1
+            ? String(localized: "1 room, \(game.totalGuestSeats) seats for visitors")
+            : String(localized: "\(count) rooms, \(game.totalGuestSeats) seats for visitors")
     }
 
     private var house: some View {
@@ -68,45 +64,191 @@ struct HouseView: View {
                     Image(decorative: image, scale: 1).interpolation(.none).resizable()
                         .frame(width: geo.size.width, height: geo.size.width * 330 / 320)
                 }
-                ForEach(boxes.indices, id: \.self) { i in
-                    let (kind, box) = boxes[i]
-                    Button { onPick(kind); dismiss() } label: {
-                        ZStack(alignment: .topLeading) {
-                            Rectangle().fill(Color.clear).contentShape(Rectangle())
-                            Text(kind.displayName)
-                                .font(.pixel(11, relativeTo: .caption2))
-                                .foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 4).padding(.vertical, 1)
-                                .background(Color.white)
-                                .padding(3)
+                ForEach(RoomKind.allCases, id: \.self) { kind in
+                    if let box = Self.boxes[kind] {
+                        if game.rooms.contains(kind) {
+                            roomButton(kind, box, s)
+                        } else {
+                            plotButton(kind, box, s)
                         }
-                        .frame(width: box.width * s, height: box.height * s)
-                        .overlay(Rectangle().strokeBorder(kind == current ? Theme.highlight : .clear, lineWidth: 3))
                     }
-                    .offset(x: box.minX * s, y: box.minY * s)
-                    .accessibilityLabel(Text(kind == game.mochiRoom ? "\(kind.displayName), \(game.catName) is here" : kind.displayName))
                 }
-                ForEach(plots.indices, id: \.self) { i in
-                    let (info, box) = plots[i]
-                    Button { plotInfo = info } label: {
-                        VStack(spacing: 2) {
-                            Text(info.title).font(.pixel(11, relativeTo: .caption2)).foregroundStyle(Theme.ink2)
-                        }
-                        .frame(width: box.width * s, height: box.height * s)
-                        .overlay(Rectangle().strokeBorder(Theme.ink2, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
-                    }
-                    .offset(x: box.minX * s, y: box.minY * s)
-                }
-                if let box = boxes.first(where: { $0.0 == game.mochiRoom })?.1 {
+                if let box = Self.boxes[game.mochiRoom] {
                     PixelSprite(grid: game.mochiPose == .sleeping ? SpriteGrids.sleep : SpriteGrids.sit,
                                 coat: game.player?.coat ?? .calico, scale: max(1, (1.6 * s).rounded(.down)),
                                 outfits: game.mochiPose == .sleeping ? [] : (game.player?.outfitsWorn ?? []))
-                        .offset(x: (box.minX + 56) * s, y: (box.maxY - 40) * s)
+                        .offset(x: (box.minX + (game.mochiRoom == .attic ? 34 : 56)) * s,
+                                y: (box.maxY - (game.mochiRoom == .attic ? 24 : 40)) * s)
                         .allowsHitTesting(false)
                 }
             }
         }
         .aspectRatio(320 / 330, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func roomButton(_ kind: RoomKind, _ box: CGRect, _ s: CGFloat) -> some View {
+        Button { onPick(kind); dismiss() } label: {
+            ZStack(alignment: .topLeading) {
+                // Rooms with no furniture drawn in the dollhouse art get their wall colour.
+                if kind == .bathroom { Rectangle().fill(Color(hex: 0xDFF1EE)) }
+                if kind == .attic { Rectangle().fill(Color(hex: 0xE9D2B0)) }
+                Rectangle().fill(Color.clear).contentShape(Rectangle())
+                Text(kind.localizedName)
+                    .font(.pixel(11, relativeTo: .caption2))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 4).padding(.vertical, 1)
+                    .background(Color.white)
+                    .padding(3)
+            }
+            .frame(width: box.width * s, height: box.height * s)
+            .overlay(Rectangle().strokeBorder(kind == current ? Theme.highlight : .clear, lineWidth: 3))
+        }
+        .offset(x: box.minX * s, y: box.minY * s)
+        .accessibilityLabel(Text(kind == game.mochiRoom ? "\(kind.localizedName), \(game.catName) is here" : kind.localizedName))
+    }
+
+    private func plotButton(_ kind: RoomKind, _ box: CGRect, _ s: CGFloat) -> some View {
+        let build = game.roomBuild(for: kind)
+        return Button { building = kind } label: {
+            VStack(spacing: 4) {
+                Text("Build \(kind.localizedName.lowercased())")
+                    .font(.pixel(11, relativeTo: .caption2)).foregroundStyle(Theme.ink2)
+                if build.progress > 0 && kind != .attic {
+                    Text("\(Int(build.progress * 100))% done").font(.caption2).foregroundStyle(Theme.ink2)
+                }
+            }
+            .frame(width: box.width * s, height: box.height * s)
+            .background(Color(hex: 0xFFF8EE))
+            .overlay(Rectangle().strokeBorder(Theme.ink2, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+        }
+        .offset(x: box.minX * s, y: box.minY * s)
+        .accessibilityLabel(Text("Empty plot. Build a \(kind.localizedName.lowercased())."))
+    }
+}
+
+/// Building a room: what it needs, what's been chipped in, and what it adds. No rush; it waits for you.
+struct BuildRoomView: View {
+    @Environment(GameStore.self) private var game
+    let kind: RoomKind
+    @State private var message: String?
+
+    var body: some View {
+        let build = game.roomBuild(for: kind)
+        let built = game.rooms.contains(kind)
+        let needs = (build.recipe?.needs ?? [:]).sorted { $0.key.rawValue < $1.key.rawValue }
+        let shelf = game.shelf
+        let canGive = needs.contains { build.stillNeeded($0.key) > 0 && shelf.spares(of: $0.key) > 0 }
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(built ? "The \(kind.localizedName.lowercased()) is built" : "The \(kind.localizedName.lowercased())")
+                    .font(.pixel(26)).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 12) {
+                    ForEach(needs, id: \.key) { find, total in
+                        let given = total - build.stillNeeded(find)
+                        HStack(spacing: 12) {
+                            FindIcon(kind: find).frame(width: 32, height: 32).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(find.localizedName).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Text("\(given) of \(total)").font(.subheadline).foregroundStyle(Theme.ink2)
+                                }
+                                ProgressView(value: Double(given), total: Double(total)).tint(Theme.walk)
+                            }
+                            .foregroundStyle(Theme.ink)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .card()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("When it's built").font(.headline).foregroundStyle(Theme.ink)
+                    Text(kind.whenBuilt(catName: game.catName, seats: RoomRecipes.guestSeats(for: kind)))
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                .card()
+
+                if let message {
+                    Text(message).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                }
+
+                if !built {
+                    Text("Your own project. No rush, it waits for you. Only spare finds are used, so your shelf always keeps one of each.")
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                    Button("Chip in some finds") { chipIn() }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(!canGive)
+                        .opacity(canGive ? 1 : 0.5)
+                    if !canGive {
+                        Text("No spare finds this room needs yet. Keep walking.")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.cream)
+        .navigationTitle(Text("Building a new room"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func chipIn() {
+        let used = game.chipIn(to: kind)
+        if game.rooms.contains(kind) {
+            message = String(localized: "Done! The \(kind.localizedName.lowercased()) is ready for visitors.")
+            Haptics.tap()
+        } else if used.isEmpty {
+            message = String(localized: "Nothing to chip in right now.")
+        } else {
+            let list = used.sorted { $0.key.rawValue < $1.key.rawValue }
+                .map { "\($0.value) \($0.key.localizedName.lowercased())" }
+            message = String(localized: "You chipped in \(ListFormatter.localizedString(byJoining: list)).")
+        }
+    }
+}
+
+extension RoomKind {
+    var localizedName: String {
+        switch self {
+        case .livingRoom: return String(localized: "Living room")
+        case .kitchen: return String(localized: "Kitchen")
+        case .bedroom: return String(localized: "Bedroom")
+        case .bathroom: return String(localized: "Bathroom")
+        case .attic: return String(localized: "Attic")
+        }
+    }
+
+    func whenBuilt(catName: String, seats: Int) -> String {
+        let seatLine = seats == 1
+            ? String(localized: "Adds 1 seat for visiting cats.")
+            : String(localized: "Adds \(seats) seats for visiting cats.")
+        switch self {
+        case .livingRoom: return seatLine
+        case .kitchen: return String(localized: "\(catName) has breakfast here in the mornings. ") + seatLine
+        case .bedroom: return String(localized: "A soft bed for afternoon naps. ") + seatLine
+        case .bathroom: return String(localized: "Bath time, and a mirror for trying on outfits. ") + seatLine
+        case .attic: return String(localized: "A cosy spot under the roof for napping guests. ") + seatLine
+        }
+    }
+}
+
+extension FindKind {
+    var localizedName: String {
+        switch self {
+        case .fish: return String(localized: "Fish")
+        case .yarn: return String(localized: "Yarn")
+        case .leaf: return String(localized: "Leaf")
+        case .flower: return String(localized: "Flower")
+        case .wood: return String(localized: "Wood")
+        case .stone: return String(localized: "Stone")
+        case .shell: return String(localized: "Shell")
+        case .twig: return String(localized: "Twig")
+        case .lantern: return String(localized: "Lantern")
+        case .goldenBell: return String(localized: "Golden bell")
+        }
     }
 }

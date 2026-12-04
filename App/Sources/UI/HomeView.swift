@@ -5,7 +5,7 @@ import MeowtownCore
 struct HomeView: View {
     @Environment(GameStore.self) private var game
     @State private var viewing: RoomKind?
-    @State private var showingHouse = DemoOptions.screen == "house"
+    @State private var showingHouse = DemoOptions.screen == "house" || DemoOptions.screen == "buildRoom"
     @State private var actionsOpen = DemoOptions.screen == "tapMochi"
     @State private var showingPlay = false
     @State private var showingDressUp = DemoOptions.screen == "dressUp"

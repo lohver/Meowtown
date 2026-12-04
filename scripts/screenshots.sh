@@ -28,6 +28,7 @@ shot home-morning -demoPlayer -demoHour 9
 shot home-afternoon -demoPlayer -demoHour 14
 shot home-evening -demoPlayer -demoHour 20
 shot house -demoPlayer -demoHour 9 -screen house
+shot build-room -demoPlayer -demoHour 9 -screen buildRoom
 shot tap-mochi -demoPlayer -demoHour 20 -screen tapMochi
 shot dress-up -demoPlayer -screen dressUp
 shot collection -demoPlayer -screen collection
