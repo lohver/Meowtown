@@ -1,0 +1,161 @@
+import SwiftUI
+import CoreGraphics
+import MeowtownCore
+
+/// Renders scene rectangles into images once and keeps them.
+@MainActor
+enum SceneCache {
+    private static var images: [[PixelRect]: CGImage] = [:]
+
+    static func image(_ rects: [PixelRect], width: Int = SceneArt.width, height: Int = SceneArt.height) -> CGImage? {
+        if let cached = images[rects] { return cached }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        for r in rects {
+            let r8 = UInt8((r.rgb >> 16) & 0xFF), g8 = UInt8((r.rgb >> 8) & 0xFF), b8 = UInt8(r.rgb & 0xFF)
+            for y in max(0, r.y)..<min(height, r.y + r.h) {
+                for x in max(0, r.x)..<min(width, r.x + r.w) {
+                    let i = (y * width + x) * 4
+                    bytes[i] = r8; bytes[i + 1] = g8; bytes[i + 2] = b8; bytes[i + 3] = 0xFF
+                }
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return nil }
+        if images.count > 32 { images.removeAll() }
+        images[rects] = image
+        return image
+    }
+}
+
+/// How Mochi is shown in a room.
+enum CatPose { case sitting, walking, sleeping }
+
+struct RoomScene: View {
+    var room: RoomKind
+    var evening: Bool
+    var shelf: Set<FindKind>
+    var coat: Coat
+    var pose: CatPose
+    var accessibilityText: Text
+
+    var body: some View {
+        GeometryReader { geo in
+            let s = geo.size.width / CGFloat(SceneArt.width)
+            ZStack(alignment: .topLeading) {
+                if let image = SceneCache.image(rects) {
+                    Image(decorative: image, scale: 1)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: geo.size.width, height: geo.size.width * 0.75)
+                }
+                PixelSprite(grid: grid, coat: coat, scale: 4 * s)
+                    .offset(x: catPosition.x * s, y: catPosition.y * s)
+            }
+        }
+        .aspectRatio(4 / 3, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement()
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var rects: [PixelRect] {
+        switch room {
+        case .kitchen: return SceneArt.kitchen
+        case .bedroom: return SceneArt.bedroom
+        default:
+            var base = evening ? SceneArt.livingRoomEvening : SceneArt.livingRoomDay
+            for kind in [FindKind.fish, .yarn, .leaf] where shelf.contains(kind) {
+                base += SceneArt.shelfItems[kind] ?? []
+            }
+            return base
+        }
+    }
+
+    private var grid: [String] {
+        switch pose {
+        case .sitting: return SpriteGrids.sit
+        case .walking: return SpriteGrids.walk
+        case .sleeping: return SpriteGrids.sleep
+        }
+    }
+
+    /// Where Mochi stands in each room, on the 320 x 240 grid.
+    private var catPosition: CGPoint {
+        switch (room, pose) {
+        case (.bedroom, .sleeping): return CGPoint(x: 70, y: 112)
+        case (.bedroom, _): return CGPoint(x: 120, y: 160)
+        case (.kitchen, .walking): return CGPoint(x: 150, y: 156)
+        case (.kitchen, _): return CGPoint(x: 150, y: 152)
+        case (_, .sleeping): return CGPoint(x: 120, y: 190)
+        default: return CGPoint(x: 112, y: 152)
+        }
+    }
+}
+
+/// Under the scene: arrows to move between rooms, where you are, where Mochi is, and the House button.
+struct RoomBar: View {
+    var rooms: [RoomKind]
+    @Binding var current: RoomKind
+    var mochiRoom: RoomKind
+    var catName: String
+    var onHouse: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            arrow(systemName: "chevron.left", label: String(localized: "Previous room"), offset: -1)
+            VStack(spacing: 4) {
+                Text(current.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                HStack(spacing: 4) {
+                    ForEach(rooms, id: \.self) { room in
+                        Capsule().fill(room == current ? Theme.ink : Theme.cardBorder)
+                            .frame(width: room == current ? 14 : 6, height: 6)
+                    }
+                }
+                .accessibilityHidden(true)
+                Text(statusLine).font(.caption).foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            arrow(systemName: "chevron.right", label: String(localized: "Next room"), offset: 1)
+            Button(action: onHouse) {
+                Label("House", systemImage: "house")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.cream)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: Theme.touch)
+                    .background(Theme.ink, in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .padding(6)
+        .background(Theme.tabBar, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.tabBorder, lineWidth: 1))
+    }
+
+    private var index: Int { rooms.firstIndex(of: current) ?? 0 }
+
+    private var statusLine: String {
+        let position = String(localized: "\(index + 1) of \(rooms.count).")
+        if current == mochiRoom { return position + " " + String(localized: "\(catName) is here") }
+        return position + " " + String(localized: "\(catName) is in the \(mochiRoom.displayName.lowercased())")
+    }
+
+    private func arrow(systemName: String, label: String, offset: Int) -> some View {
+        Button {
+            let next = index + offset
+            if rooms.indices.contains(next) { withAnimation(.easeInOut(duration: 0.2)) { current = rooms[next] } }
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.cardBorder, lineWidth: 1))
+        }
+        .disabled(!rooms.indices.contains(index + offset))
+        .accessibilityLabel(Text(label))
+    }
+}

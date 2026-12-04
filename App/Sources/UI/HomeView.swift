@@ -1,17 +1,29 @@
 import SwiftUI
 import MeowtownCore
 
-/// Home: the room Mochi is in, today's steps and the walk card. Expanded in Stage 2.
+/// Home: the room you're looking at, today's steps, the room bar and the walk card.
 struct HomeView: View {
     @Environment(GameStore.self) private var game
+    @State private var viewing: RoomKind?
+    @State private var showingHouse = false
 
     var body: some View {
+        let mochiRoom = game.mochiRoom
+        let current = viewing ?? mochiRoom
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(subtitle: stepsLine, title: String(localized: "Living room")) {
+                ScreenHeader(subtitle: stepsLine, title: current.displayName) {
                     Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
                 }
-                RoomSceneView(coat: game.player?.coat ?? .calico)
+                RoomScene(room: current, evening: game.isEvening, shelf: game.shelfKinds,
+                          coat: game.player?.coat ?? .calico,
+                          pose: current == mochiRoom ? game.mochiPose : .sitting,
+                          accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
+                    .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+                        swipe(value.translation.width, from: current)
+                    })
+                RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
+                        mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
                 if let error = game.loadError {
                     ErrorCard(message: error) { Task { await game.refresh() } }
                 }
@@ -24,33 +36,31 @@ struct HomeView: View {
         .sheet(item: Binding(get: { game.pendingFinds.first }, set: { _ in
             if !game.pendingFinds.isEmpty { game.pendingFinds.removeFirst() }
         })) { find in
-            FindCelebration(find: find, catName: game.player?.catName ?? "Mochi")
+            FindCelebration(find: find, catName: game.catName, coat: game.player?.coat ?? .calico)
                 .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showingHouse) {
+            Text("The house view arrives in this stage.").padding()
         }
     }
 
     private var stepsLine: String {
         String(localized: "\(game.today.total.formatted()) of \(game.goal.target.formatted()) steps")
     }
-}
 
-/// A simple room scene: wall, floor, Mochi. The full pixel room arrives in Stage 2.
-struct RoomSceneView: View {
-    var coat: Coat
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                Rectangle().fill(Color(hex: 0xF6E3C6))
-                Rectangle().fill(Color(hex: 0xC99A6B)).frame(height: 80)
-            }
-            PixelSprite(grid: SpriteGrids.sit, coat: coat, scale: 5)
-                .padding(.bottom, 24)
+    private func sceneDescription(current: RoomKind, mochiRoom: RoomKind) -> Text {
+        if current == mochiRoom {
+            return Text("\(game.catName) is in the \(current.displayName.lowercased()).")
         }
-        .frame(height: 262)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .accessibilityElement()
-        .accessibilityLabel(Text("Mochi is sitting in the living room"))
+        return Text("The \(current.displayName.lowercased()). \(game.catName) is in the \(mochiRoom.displayName.lowercased()).")
+    }
+
+    private func swipe(_ dx: CGFloat, from current: RoomKind) {
+        guard let i = game.rooms.firstIndex(of: current) else { return }
+        let next = dx < 0 ? i + 1 : i - 1
+        if game.rooms.indices.contains(next) {
+            withAnimation(.easeInOut(duration: 0.2)) { viewing = game.rooms[next] }
+        }
     }
 }
 
@@ -75,11 +85,11 @@ struct WalkCard: View {
 
     private var nextLine: String {
         guard let next = game.nextFind else {
-            return String(localized: "Goal reached. Mochi came home with a surprise.")
+            return String(localized: "Goal reached. \(game.catName) came home with a surprise.")
         }
         let left = max(0, next.steps - game.stepsForFinds).formatted()
         if let reward = next.reward {
-            return String(localized: "\(left) steps until Mochi finds a \(reward.displayName.lowercased()).")
+            return String(localized: "\(left) steps until \(game.catName) finds a \(reward.displayName.lowercased()).")
         }
         return String(localized: "\(left) steps to the surprise.")
     }
@@ -104,16 +114,18 @@ struct ErrorCard: View {
 struct FindCelebration: View {
     let find: NewFind
     let catName: String
+    let coat: Coat
 
     var body: some View {
         VStack(spacing: 16) {
-            PixelSprite(grid: SpriteGrids.walk, coat: .calico, scale: 6)
+            PixelSprite(grid: SpriteGrids.walk, coat: coat, scale: 6)
             Text(title).font(.pixel(24)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
             Text("At \(find.atSteps.formatted()) steps").foregroundStyle(Theme.ink2)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.cream)
+        .accessibilityElement(children: .combine)
     }
 
     private var title: String {

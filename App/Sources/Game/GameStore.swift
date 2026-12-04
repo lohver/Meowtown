@@ -42,6 +42,28 @@ final class GameStore {
     var goalProgress: Double { goal.target > 0 ? min(1, Double(today.total) / Double(goal.target)) : 0 }
     var isRunningNow: Bool { today.running > 0 }
 
+    var catName: String { player?.catName ?? String(localized: "Mochi") }
+
+    /// The rooms in the house. More are built with finds in Stage 2.
+    var rooms: [RoomKind] { [.livingRoom, .kitchen, .bedroom] }
+
+    private var hour: Int { calendar.component(.hour, from: now()) }
+    var isEvening: Bool { hour >= 19 || hour < 6 }
+
+    /// Where Mochi is right now, following her daily rhythm.
+    var mochiRoom: RoomKind { DailyRhythm.room(atHour: hour, available: rooms) }
+
+    /// Napping after lunch and at night, otherwise sitting.
+    var mochiPose: CatPose {
+        if mochiRoom == .bedroom || hour >= 23 || hour < 6 { return .sleeping }
+        return .sitting
+    }
+
+    var shelfKinds: Set<FindKind> {
+        let s = shelf
+        return Set(FindKind.allCases.filter { s.count(of: $0) > 0 })
+    }
+
     var shelf: Shelf {
         var shelf = Shelf()
         for stock in (try? context.fetch(FetchDescriptor<FindStock>())) ?? [] {
