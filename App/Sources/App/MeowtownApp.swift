@@ -74,7 +74,7 @@ enum AppLaunch {
             #endif
             let friendsService: FriendsService = useDemo
                 ? DemoFriendsService(now: DemoOptions.clock()())
-                : (hasICloud ? CloudKitFriendsService() : UnavailableFriendsService())
+                : (hasICloud ? CloudKitFriendsService() as FriendsService : UnavailableFriendsService())
             let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
             return .ready(container, game, friends)
         } catch {
