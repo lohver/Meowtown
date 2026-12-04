@@ -45,6 +45,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 ## Friends
 - UAT-24 Friends list shows Jamie, Sam, Priya and Wei Ling. [testUAT24_friendsList]
 - UAT-25 Visit Jamie: a shy cat wants a slow blink first. [testUAT25_visitAShyCat]
+- UAT-40 Group photo at Jamie's: both cats in a polaroid, saved to Photos; Jamie hears you took one. [testUAT40_groupPhoto]
 - UAT-26 Leave a spare fish and a note for Pepper. [testUAT26_leaveAGift]
 - UAT-27 Leave just a note. [testUAT27_justANote]
 - UAT-28 Guest book from Me lists the notes; swipe to delete one. [testUAT28_guestBook]

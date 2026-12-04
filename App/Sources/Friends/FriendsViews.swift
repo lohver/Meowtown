@@ -357,6 +357,10 @@ struct VisitView: View {
                     }
                     Button("Leave a gift or a note") { leavingGift = true }
                         .buttonStyle(PrimaryButtonStyle())
+                    if isHome {
+                        Button("Group photo") { Task { await takeGroupPhoto(friend) } }
+                            .buttonStyle(SecondaryButtonStyle())
+                    }
                 }
                 .padding(16)
             }
@@ -382,6 +386,21 @@ struct VisitView: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
+    }
+
+    /// A keepsake of both cats together, saved to Photos. Your friend hears that you took one.
+    private func takeGroupPhoto(_ friend: Friend) async {
+        let card = GroupPhotoCard(friend: friend, catName: game.catName, coat: game.player?.coat ?? .calico, evening: game.isEvening)
+            .environment(\.accessibilityReduceMotion, true)
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        guard let image = renderer.uiImage else {
+            message = String(localized: "The photo didn't come out. Please try again.")
+            return
+        }
+        message = await PhotoSaver.save(image)
+        await friends.sendGroupPhoto(to: friend.id)
+        Haptics.tap()
     }
 
     private func reaction(_ kind: VisitAction, _ friend: Friend) -> String {
@@ -528,5 +547,27 @@ struct WelcomeHomeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+}
+
+/// The group photo: both cats in your friend's room, with a little caption, like a polaroid.
+struct GroupPhotoCard: View {
+    let friend: Friend
+    let catName: String
+    let coat: Coat
+    let evening: Bool
+
+    var body: some View {
+        VStack(spacing: 10) {
+            RoomScene(room: friend.status.room, evening: evening, shelf: [], coat: friend.coat, pose: .sitting,
+                      wall: friend.wall ?? .cream, guests: [coat],
+                      accessibilityText: Text("\(catName) and \(friend.catName)"))
+                .frame(width: 320, height: 240)
+            Text("\(catName) and \(friend.catName), \(Date().formatted(date: .long, time: .omitted))")
+                .font(.pixel(14, relativeTo: .caption))
+                .foregroundStyle(Theme.ink)
+        }
+        .padding(14)
+        .background(Color.white)
     }
 }

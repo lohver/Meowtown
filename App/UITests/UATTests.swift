@@ -348,6 +348,19 @@ final class UATTests: XCTestCase {
         wait(text("loves that"))
     }
 
+    func testUAT40_groupPhoto() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
+        let photo = app.buttons["Group photo"]
+        wait(photo)
+        photo.tap()
+        // The simulator asks to add to Photos; either answer leaves a message in the bubble.
+        let allow = app.alerts.buttons.element(boundBy: 1)
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        let springboardAllow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if springboardAllow.waitForExistence(timeout: 3) { springboardAllow.tap() }
+        wait(text("Photos"), 10)
+    }
+
     func testUAT26_leaveAGift() {
         launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
         wait(app.buttons["Leave a gift or a note"])

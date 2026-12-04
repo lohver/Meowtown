@@ -155,6 +155,16 @@ final class FriendsStore {
         return nil
     }
 
+    /// Tells the friend you took a group photo with their cat. The photo itself stays on your phone.
+    func sendGroupPhoto(to friendID: String) async {
+        let mail = Mail(kind: .groupPhoto, fromFriendID: "me")
+        guard let data = try? JSONEncoder().encode(mail) else { return }
+        context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: true, toFriendID: friendID))
+        save()
+        await flushOutbox()
+        save()
+    }
+
     func deleteNote(_ mailID: String) {
         let descriptor = FetchDescriptor<MailItem>(predicate: #Predicate { $0.mailID == mailID })
         for item in (try? context.fetch(descriptor)) ?? [] { context.delete(item) }
