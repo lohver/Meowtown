@@ -6,6 +6,8 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -36,13 +38,16 @@ jobs:
       - name: Screenshots
         if: success()
         run: scripts/screenshots.sh "${{ steps.sim.outputs.udid }}"
-      - name: Keep screenshots
+      - name: Publish screenshots to the screenshots branch
         if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: Screenshots
-          retention-days: 7
+        run: |
+          cd Screenshots
+          git init -q -b screenshots
+          git config user.name "CI"
+          git config user.email "ci@users.noreply.github.com"
+          echo "Screenshots from ${{ github.sha }}" > README.md
+          git add -A && git commit -qm "Screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
       - name: Keep test results
         if: always()
         uses: actions/upload-artifact@v4
