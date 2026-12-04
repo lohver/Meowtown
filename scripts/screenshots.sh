@@ -49,3 +49,5 @@ shot guest-book -demoPlayer -demoHour 20 -screen guestBook
 shot activity -demoPlayer -screen activity
 shot friends -demoPlayer -screen friends
 shot visit -demoPlayer -demoHour 14 -screen visit
+shot postcard -demoPlayer -goalReached -demoHour 20 -screen postcard
+shot decorate-walls -demoPlayer -demoHour 20 -screen decorate

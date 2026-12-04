@@ -29,6 +29,8 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-14 No steps by late morning: the help card and Open the Health app button. [testUAT14_noSteps]
 - UAT-15 Zoomies, goal reached and rest day show their cards. [testUAT15_dayStates]
 
+- UAT-41 Goal reached: make today's postcard with steps, distance and finds; share it or save the image. [testUAT41_postcard]
+
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
 - UAT-17 Souvenirs: open the fish and see where it was found. [testUAT17_souvenirDetail]

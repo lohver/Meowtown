@@ -245,6 +245,13 @@ final class GameStore {
         return shelf
     }
 
+    /// What came home today, for the postcard.
+    var todaysFinds: [FindKind] {
+        let day = calendar.startOfDay(for: now())
+        let descriptor = FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day == day })
+        return (try? context.fetch(descriptor).first)?.findKinds ?? []
+    }
+
     /// The day you adopt: Home shows Colin's welcome.
     var isDayOne: Bool {
         guard let player else { return false }

@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var showingDiary = DemoOptions.screen == "diary"
     @State private var showingDecorate = DemoOptions.screen == "decorate"
     @State private var showingGuestBook = DemoOptions.screen == "guestBook"
+    @State private var showingPostcard = DemoOptions.screen == "postcard"
     @State private var showingActivity = DemoOptions.screen == "activity"
     @Environment(FriendsStore.self) private var friends
     @State private var bubble = ""
@@ -82,7 +83,11 @@ struct HomeView: View {
                     case .restDay(let streakSafe):
                         WalkCard()
                         RestDayCard(streakSafe: streakSafe)
-                    case .normal, .goalReached: WalkCard()
+                    case .normal: WalkCard()
+                    case .goalReached:
+                        WalkCard()
+                        Button("Make today's postcard") { showingPostcard = true }
+                            .buttonStyle(PrimaryButtonStyle())
                     }
                     if let home = friends.welcomeHome {
                         WelcomeHomeCard(friend: home.friend, souvenir: home.souvenir)
@@ -106,6 +111,7 @@ struct HomeView: View {
             }
             .presentationDetents([.medium])
         }
+        .sheet(isPresented: $showingPostcard) { PostcardView() }
         .sheet(isPresented: $showingDecorate) {
             DecorateView()
         }

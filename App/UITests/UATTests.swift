@@ -231,6 +231,16 @@ final class UATTests: XCTestCase {
         wait(text("is having a lazy day too"))
     }
 
+    func testUAT41_postcard() {
+        launch("-demoPlayer", "-goalReached", "-demoHour", "20")
+        let make = app.buttons["Make today's postcard"]
+        wait(make)
+        make.tap()
+        wait(text("Mochi's big day"))
+        wait(button("Share postcard"))
+        wait(button("Save image"))
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {
