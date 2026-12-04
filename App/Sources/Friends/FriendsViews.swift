@@ -391,7 +391,6 @@ struct VisitView: View {
     /// A keepsake of both cats together, saved to Photos. Your friend hears that you took one.
     private func takeGroupPhoto(_ friend: Friend) async {
         let card = GroupPhotoCard(friend: friend, catName: game.catName, coat: game.player?.coat ?? .calico, evening: game.isEvening)
-            .environment(\.accessibilityReduceMotion, true)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         guard let image = renderer.uiImage else {
