@@ -151,6 +151,7 @@ struct RoomBar: View {
     private var index: Int { rooms.firstIndex(of: current) ?? 0 }
 
     private var statusLine: String {
+        if rooms.count == 1 { return String(localized: "Your only room so far") }
         let position = String(localized: "\(index + 1) of \(rooms.count).")
         if current == mochiRoom { return position + " " + String(localized: "\(catName) is here") }
         return position + " " + String(localized: "\(catName) is in the \(mochiRoom.displayName.lowercased())")
