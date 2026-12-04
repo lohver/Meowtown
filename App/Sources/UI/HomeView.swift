@@ -66,11 +66,11 @@ struct HomeView: View {
         }
         .background(Theme.cream)
         .refreshable { await game.refresh() }
-        .sheet(item: Binding(get: { game.pendingFinds.first }, set: { _ in
-            if !game.pendingFinds.isEmpty { game.pendingFinds.removeFirst() }
-        })) { find in
-            FindCelebration(find: find, catName: game.catName, coat: game.player?.coat ?? .calico)
-                .presentationDetents([.medium])
+        .sheet(isPresented: Binding(get: { !game.pendingFinds.isEmpty }, set: { if !$0 { game.pendingFinds = [] } })) {
+            FindCelebration(finds: game.pendingFinds, catName: game.catName, coat: game.player?.coat ?? .calico) {
+                game.pendingFinds = []
+            }
+            .presentationDetents([.medium])
         }
         .sheet(isPresented: $showingHouse) {
             HouseView(current: current) { viewing = $0 }
@@ -138,7 +138,7 @@ struct WalkCard: View {
         }
         let left = max(0, next.steps - game.stepsForFinds).formatted()
         if let reward = next.reward {
-            return String(localized: "\(left) steps until \(game.catName) finds a \(reward.displayName.lowercased()).")
+            return String(localized: "\(left) steps until \(game.catName) finds \(reward.withArticle).")
         }
         return String(localized: "\(left) steps to the surprise.")
     }
@@ -160,27 +160,57 @@ struct ErrorCard: View {
     }
 }
 
+/// One celebration for everything Mochi brought back since you last looked.
 struct FindCelebration: View {
-    let find: NewFind
+    let finds: [NewFind]
     let catName: String
     let coat: Coat
+    let done: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
             PixelSprite(grid: SpriteGrids.walk, coat: coat, scale: 6)
             Text(title).font(.pixel(24)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
-            Text("At \(find.atSteps.formatted()) steps").foregroundStyle(Theme.ink2)
+            HStack(spacing: 14) {
+                ForEach(finds) { find in
+                    VStack(spacing: 4) {
+                        if let kind = find.kind {
+                            FindIcon(kind: kind).frame(width: 36, height: 36)
+                            Text(kind.displayName).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink)
+                        } else {
+                            Image(systemName: "gift").font(.title2).foregroundStyle(Theme.walk).frame(width: 36, height: 36)
+                            Text("Surprise").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink)
+                        }
+                        Text("\(find.atSteps.formatted()) steps").font(.caption2).foregroundStyle(Theme.ink2)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Button("Put it on the shelf", action: done).buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.cream)
-        .accessibilityElement(children: .combine)
     }
 
     private var title: String {
-        if let kind = find.kind {
-            return String(localized: "\(catName) found a \(kind.displayName.lowercased())!")
+        if finds.count == 1, let kind = finds[0].kind {
+            return String(localized: "\(catName) found \(kind.withArticle)!")
         }
-        return String(localized: "\(catName) brought home a surprise!")
+        if finds.count == 1 { return String(localized: "\(catName) brought home a surprise!") }
+        return String(localized: "\(catName) brought home \(finds.count) things!")
+    }
+}
+
+extension FindKind {
+    /// "a fish", "an old lantern"
+    var withArticle: String {
+        switch self {
+        case .yarn: return String(localized: "a ball of yarn")
+        case .wood: return String(localized: "some wood")
+        default: break
+        }
+        let name = displayName.lowercased()
+        return "aeiou".contains(name.first ?? "x") ? String(localized: "an \(name)") : String(localized: "a \(name)")
     }
 }

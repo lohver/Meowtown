@@ -111,6 +111,13 @@ final class GameStore {
             record.findKinds = entry.1
             context.insert(record)
         }
+        // Today so far: the finds already seen, so screenshots don't open with a celebration.
+        let todayRecord = DayRecord(day: today, goalTarget: 7_000)
+        todayRecord.steps = 5_180
+        todayRecord.findSteps = 5_180
+        todayRecord.findsAwarded = [2_000, 5_000]
+        todayRecord.findKinds = [.fish, .yarn]
+        context.insert(todayRecord)
         save()
         player = demo
     }
