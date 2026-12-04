@@ -39,7 +39,7 @@ struct KitchenView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Treats are made from spare finds. Give one to \(game.catName) with Treat, or leave one for a friend.")
+                    Text("Cook with spare finds, for \(game.catName) or a friend.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                     ForEach(Treat.allCases, id: \.self) { treat in
                         VStack(alignment: .leading, spacing: 8) {
