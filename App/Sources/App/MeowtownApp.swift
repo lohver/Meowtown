@@ -73,7 +73,7 @@ enum AppLaunch {
             if args.contains("-zoomies") { game.pretendRunningNow() }
             #endif
             let friendsService: FriendsService = useDemo
-                ? DemoFriendsService(now: DemoOptions.clock()())
+                ? DemoFriendsService(now: Date())
                 : (hasICloud ? CloudKitFriendsService() as FriendsService : UnavailableFriendsService())
             let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
             return .ready(container, game, friends)
