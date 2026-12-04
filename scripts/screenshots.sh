@@ -37,6 +37,7 @@ shot diary -demoPlayer -screen diary
 shot me -demoPlayer -screen me
 shot cosy -demoPlayer -demoHour 20 -screen cosy
 shot town -demoPlayer -screen town
+shot new-land -demoPlayer -screen town -newLand
 shot widgets -demoPlayer -demoHour 14 -screen widgets
 shot notification-settings -demoPlayer -screen notificationSettings
 shot wake-alarm -demoPlayer -screen wakeAlarm

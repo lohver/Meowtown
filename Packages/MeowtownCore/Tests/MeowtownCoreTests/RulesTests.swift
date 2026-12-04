@@ -384,3 +384,40 @@ final class GoalMeasureTests: XCTestCase {
         XCTAssertEqual(goal.progress(steps: 3_000, metres: 0), 0.5)
     }
 }
+
+final class TownMapTests: XCTestCase {
+    func testHomeIsUncoveredFromDayOne() {
+        let map = TownMap(exploreSteps: 0)
+        XCTAssertTrue(map.isUncovered(TownMap.homeTile))
+        XCTAssertFalse(map.isUncovered(TownMap.Tile(0, 0)))
+        XCTAssertEqual(map.uncoveredCount, TownMap.startingTiles)
+    }
+
+    func testWalkingClearsAnAreaAtATime() {
+        XCTAssertEqual(TownMap(exploreSteps: 2_299).areasCleared, 0)
+        XCTAssertEqual(TownMap(exploreSteps: 2_300).areasCleared, 1)
+        XCTAssertEqual(TownMap(exploreSteps: 2_300).uncoveredCount, TownMap.startingTiles + TownMap.tilesPerArea)
+        XCTAssertEqual(TownMap(exploreSteps: 1_000).stepsToNextArea, 1_300)
+    }
+
+    func testCloudsClearOutwards() {
+        let first = TownMap.tilesInOrder.first
+        let center = Double(TownMap.size - 1) / 2
+        XCTAssertNotNil(first)
+        if let first { XCTAssertLessThanOrEqual(abs(Double(first.x) - center), 1) }
+        XCTAssertEqual(Set(TownMap.tilesInOrder).count, TownMap.size * TownMap.size)
+    }
+
+    func testNeighbourhoodsFollowOnAndNeverReset() {
+        XCTAssertEqual(TownMap(exploreSteps: 0).neighbourhood.name, "Home meadow")
+        let next = TownMap(exploreSteps: TownMap.stepsPerArea * TownMap.areasPerNeighbourhood)
+        XCTAssertEqual(next.neighbourhood.name, "Riverside market")
+        XCTAssertTrue(next.isUncovered(TownMap.homeTile))
+    }
+
+    func testLandmarksAreFoundOnce() {
+        let all = (0..<60).flatMap { TownMap.newlyFound(from: $0 * 2_300, to: ($0 + 1) * 2_300) }
+        XCTAssertEqual(Set(all.map(\.id)).count, all.count, "Each landmark is found exactly once")
+        XCTAssertEqual(all.count, TownMap.landmarks.count)
+    }
+}

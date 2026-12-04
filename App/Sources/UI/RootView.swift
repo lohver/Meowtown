@@ -18,7 +18,7 @@ struct RootView: View {
             NavigationStack { HomeView() }
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            NavigationStack { TownPlaceholder() }
+            NavigationStack { TownView() }
                 .tabItem { Label("Town", systemImage: "building.2") }
                 .tag(AppTab.town)
             NavigationStack { CollectionView() }
@@ -95,25 +95,5 @@ struct PlaceholderScreen: View {
         }
         .padding(16)
         .background(Theme.cream)
-    }
-}
-
-/// The town map arrives in Stage 4. Until then, the Town tab is where friends live.
-struct TownPlaceholder: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ScreenHeader(subtitle: String(localized: "Your town"), title: String(localized: "Town")) { EmptyView() }
-            Text("The town map is on its way. Your friends are here for now.")
-                .font(.subheadline).foregroundStyle(Theme.ink2)
-            NavigationLink { FriendsListView() } label: {
-                Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            Spacer()
-        }
-        .padding(16)
-        .background(Theme.cream)
-        .navigationDestination(isPresented: .constant(DemoOptions.screen == "friends")) { FriendsListView() }
-        .navigationDestination(isPresented: .constant(DemoOptions.screen == "visit")) { VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie") }
     }
 }

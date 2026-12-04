@@ -40,6 +40,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var ownerName: String = ""
         var lastOpenedAt: Date?
         var wallRaw: String = "cream"
+        var exploreSteps: Int = 0
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
 

@@ -36,7 +36,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [ ] Town postcard (X5)
 
 ### Stage 4: Town
-- [ ] Town map, clouds, neighbourhoods, new land
+- [x] Town map, clouds, neighbourhoods, new land (map from total steps explored; four landmarks in Home meadow)
 - [ ] Projects, chip in, openings, hawker centre
 - [ ] Friend's town, help a friend explore
 

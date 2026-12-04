@@ -241,6 +241,31 @@ final class UATTests: XCTestCase {
         wait(button("Save image"))
     }
 
+    // MARK: - Town
+
+    func testUAT42_townMap() {
+        launch("-demoPlayer", "-screen", "town")
+        wait(text("Home meadow, 41% explored"))
+        wait(text("steps to the next area"))
+        wait(app.buttons["Zoom in"])
+        app.buttons["Zoom in"].tap()
+        wait(app.descendants(matching: .any)["Jamie's house"])
+    }
+
+    func testUAT43_newLand() {
+        launch("-demoPlayer", "-screen", "town", "-newLand")
+        wait(text("New land found!"))
+        wait(text("The bamboo grove"))
+        app.buttons["Explore it"].tap()
+        XCTAssertFalse(text("New land found!").waitForExistence(timeout: 2))
+    }
+
+    func testUAT44_townDayOne() {
+        launch("-dayOne", "-screen", "town")
+        wait(text("Welcome to the neighbourhood!"))
+        wait(app.buttons["Add a friend"])
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {

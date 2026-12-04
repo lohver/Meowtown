@@ -22,6 +22,8 @@ final class GameStore {
     /// Bumped when furniture moves, so views reading saved items redraw.
     private(set) var furnitureVersion = 0
     var pendingFinds: [NewFind] = []
+    /// Land your walk just uncovered, shown once.
+    var pendingLand: [TownMap.Landmark] = []
 
     @ObservationIgnored let steps: StepSource
     @ObservationIgnored private let context: ModelContext
@@ -245,6 +247,8 @@ final class GameStore {
         return shelf
     }
 
+    var town: TownMap { TownMap(exploreSteps: player?.exploreSteps ?? 0) }
+
     /// What came home today, for the postcard.
     var todaysFinds: [FindKind] {
         let day = calendar.startOfDay(for: now())
@@ -295,6 +299,7 @@ final class GameStore {
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
         demo.hasFinishedOnboarding = true
         demo.createdAt = calendar.date(byAdding: .day, value: -61, to: now()) ?? now()
+        demo.exploreSteps = 15_180
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
         demo.catsMetRaw = "biscuit,duchess,kopi,you"
@@ -371,6 +376,11 @@ final class GameStore {
         var bond = player.bond
         bond.add(newSteps / 500)
         player.bond = bond
+
+        // Every step also explores the town.
+        let explored = player.exploreSteps
+        player.exploreSteps = explored + newSteps
+        pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
 
         // Award each threshold once per day.
         var awarded = record.findsAwarded

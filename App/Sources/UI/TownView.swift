@@ -1,0 +1,231 @@
+import SwiftUI
+import MeowtownCore
+
+/// The Town tab: a map that grows out from your house as you walk. Friends' houses sit around yours.
+struct TownView: View {
+    @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
+    @State private var zoom: CGFloat = 1
+    @State private var showingFriends = DemoOptions.screen == "friends" || DemoOptions.screen == "visit"
+    @State private var addingFriend = false
+
+    var body: some View {
+        let town = game.town
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ScreenHeader(subtitle: String(localized: "\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored"),
+                             title: townName) { EmptyView() }
+                HStack(spacing: 10) {
+                    Button { showingFriends = true } label: {
+                        Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+                map(town)
+                if friends.friends.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
+                            .font(.subheadline).foregroundStyle(Theme.ink)
+                        Button("Add a friend") { addingFriend = true }.buttonStyle(PrimaryButtonStyle())
+                    }
+                    .card()
+                }
+                Label(town.isAllExplored ? String(localized: "Every bit of land is explored.")
+                                         : String(localized: "Walk to clear more clouds. \(town.stepsToNextArea.formatted()) steps to the next area."),
+                      systemImage: "pawprint")
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+                if !town.foundLandmarks.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Places you've found").font(.headline).foregroundStyle(Theme.ink)
+                        ForEach(town.foundLandmarks, id: \.id) { place in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(place.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                                Text(place.story).font(.footnote).foregroundStyle(Theme.ink2)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.cream)
+        .navigationDestination(isPresented: $showingFriends) {
+            if DemoOptions.screen == "visit" {
+                VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
+            } else {
+                FriendsListView()
+            }
+        }
+        .sheet(isPresented: $addingFriend) { AddFriendView() }
+        .sheet(isPresented: Binding(get: { !game.pendingLand.isEmpty }, set: { if !$0 { game.pendingLand = [] } })) {
+            if let place = game.pendingLand.first {
+                NewLandView(place: place) { game.pendingLand.removeFirst() }
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+
+    private var townName: String {
+        if let name = game.player?.ownerName, !name.isEmpty { return String(localized: "\(name)'s Meowtown") }
+        return String(localized: "Your Meowtown")
+    }
+
+    private func map(_ town: TownMap) -> some View {
+        let tile: CGFloat = 16 * zoom
+        let side = tile * CGFloat(TownMap.size)
+        return ZStack(alignment: .bottomTrailing) {
+            ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                ZStack(alignment: .topLeading) {
+                    TownCanvas(town: town, tile: tile)
+                        .frame(width: side, height: side)
+                    house(at: TownMap.homeTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"), coat: game.player?.coat ?? .calico)
+                    ForEach(Array(friends.friends.enumerated()), id: \.element.id) { index, friend in
+                        let spot = TownMap.houseTile(forFriendAt: index)
+                        if town.isUncovered(spot) {
+                            house(at: spot, tile: tile, roof: roofColour(index), label: friend.name, coat: friend.coat)
+                        }
+                    }
+                }
+                .frame(width: side, height: side)
+            }
+            .defaultScrollAnchor(.center)
+            .frame(height: 340)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
+
+            VStack(spacing: 8) {
+                zoomButton("plus", String(localized: "Zoom in")) { zoom = min(2, zoom + 0.25) }
+                zoomButton("minus", String(localized: "Zoom out")) { zoom = max(0.75, zoom - 0.25) }
+            }
+            .padding(10)
+        }
+    }
+
+    private func house(at spot: TownMap.Tile, tile: CGFloat, roof: Color, label: String, coat: Coat) -> some View {
+        VStack(spacing: 1) {
+            ZStack(alignment: .bottom) {
+                Triangle().fill(roof).frame(width: tile * 1.6, height: tile * 0.7)
+                    .offset(y: -tile * 0.9)
+                Rectangle().fill(Color(hex: 0xFFF1DD)).frame(width: tile * 1.3, height: tile)
+                Rectangle().fill(Color(hex: 0x8A5A3A)).frame(width: tile * 0.3, height: tile * 0.55)
+            }
+            .frame(height: tile * 1.7, alignment: .bottom)
+            Text(label).font(.system(size: max(8, tile * 0.45), weight: .semibold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 2).background(Color.white.opacity(0.85))
+        }
+        .offset(x: CGFloat(spot.x) * tile - tile * 0.3, y: CGFloat(spot.y) * tile - tile)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label == String(localized: "You") ? "Your house" : "\(label)'s house"))
+    }
+
+    private func roofColour(_ index: Int) -> Color {
+        [Color(hex: 0x534AB7), Color(hex: 0x185FA5), Color(hex: 0x3B6D11), Color(hex: 0x0F6E56), Color(hex: 0x993556)][index % 5]
+    }
+
+    private func zoomButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityLabel(Text(label))
+    }
+}
+
+struct Triangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Grass, roads, landmarks and clouds, drawn once per state.
+struct TownCanvas: View {
+    let town: TownMap
+    let tile: CGFloat
+
+    var body: some View {
+        Canvas { context, _ in
+            let landmarks = Dictionary(uniqueKeysWithValues: TownMap.landmarks.map { ($0.tile, $0.id) })
+            for y in 0..<TownMap.size {
+                for x in 0..<TownMap.size {
+                    let t = TownMap.Tile(x, y)
+                    let r = CGRect(x: CGFloat(x) * tile, y: CGFloat(y) * tile, width: tile, height: tile)
+                    if town.isUncovered(t) {
+                        context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0x97C459 : 0x8CBB4E)))
+                        if x == TownMap.homeTile.x || y == TownMap.homeTile.y + 1 {
+                            context.fill(Path(r.insetBy(dx: x == TownMap.homeTile.x ? tile * 0.25 : 0,
+                                                        dy: y == TownMap.homeTile.y + 1 ? tile * 0.25 : 0)),
+                                         with: .color(Color(hex: 0xD9C3A0)))
+                        }
+                        if let id = landmarks[t] { drawLandmark(id, in: r, context: context) }
+                    } else {
+                        context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0xE6EDF5 : 0xEEF3F8)))
+                        let puff = CGRect(x: r.minX + tile * 0.2, y: r.minY + tile * 0.3, width: tile * 0.6, height: tile * 0.35)
+                        context.fill(Path(roundedRect: puff, cornerRadius: tile * 0.15), with: .color(.white))
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func drawLandmark(_ id: String, in r: CGRect, context: GraphicsContext) {
+        switch id {
+        case "pond":
+            context.fill(Path(ellipseIn: r.insetBy(dx: -tile * 0.4, dy: -tile * 0.2)), with: .color(Color(hex: 0x6FB7E0)))
+        case "grove":
+            for dx in [0.0, 0.35, 0.7] {
+                context.fill(Path(CGRect(x: r.minX + tile * dx, y: r.minY - tile * 0.3, width: tile * 0.2, height: tile * 1.2)),
+                             with: .color(Color(hex: 0x3B6D11)))
+            }
+        case "hills":
+            var p = Path()
+            p.move(to: CGPoint(x: r.minX - tile * 0.4, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.midX, y: r.minY - tile * 0.3))
+            p.addLine(to: CGPoint(x: r.maxX + tile * 0.4, y: r.maxY))
+            context.fill(p, with: .color(Color(hex: 0xB4B2A9)))
+        default:
+            for dx in [0.1, 0.5] {
+                context.fill(Path(ellipseIn: CGRect(x: r.minX + tile * dx, y: r.minY + tile * 0.3, width: tile * 0.35, height: tile * 0.35)),
+                             with: .color(Color(hex: 0xF4C0D1)))
+            }
+        }
+    }
+}
+
+/// A walk uncovered a new place.
+struct NewLandView: View {
+    @Environment(GameStore.self) private var game
+    let place: TownMap.Landmark
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("New land found!").font(.pixel(26)).foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text(place.name).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(place.story).font(.subheadline).foregroundStyle(Theme.ink2)
+            HStack(spacing: 16) {
+                ForEach(place.finds, id: \.self) { find in
+                    HStack(spacing: 6) {
+                        FindIcon(kind: find).frame(width: 24, height: 24)
+                        Text(find.localizedName).font(.subheadline).foregroundStyle(Theme.ink)
+                    }
+                }
+            }
+            Button("Explore it", action: done).buttonStyle(PrimaryButtonStyle())
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.cream)
+    }
+}
