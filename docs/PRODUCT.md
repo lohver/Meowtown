@@ -28,9 +28,9 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Home
 
-- The house starts with 3 rooms: living room, kitchen, bedroom. More rooms (bathroom, attic) are built with finds, never bought.
+- The house starts with the living room. The kitchen, bedroom, bathroom and attic are built with spare finds, never bought (costs in DECISIONS.md).
 - Each room has seats for visiting cats. Cat furniture adds seats; decorations never take a seat. Starting living room: Mochi plus 3 guests.
-- Decorate: drag items, put away, room themes.
+- Decorate: furniture earned by walking goes in the living room or is put away. Room themes come with the Shop (Phase 2).
 
 ## Friends and visits
 
