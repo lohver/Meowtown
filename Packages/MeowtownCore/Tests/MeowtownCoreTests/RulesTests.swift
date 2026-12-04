@@ -144,3 +144,28 @@ final class SpriteTests: XCTestCase {
         XCTAssertEqual(SpriteGrids.sit[0].count, 17)
     }
 }
+
+final class OutfitTests: XCTestCase {
+    func testOutfitsEarnedByWalking() {
+        let none = OutfitRules.earned(by: WalkingRecord(dailySteps: [3_000], bestStreak: 1, walkedInDecember: false, rainyWalks: 0))
+        XCTAssertEqual(none, [.bellCollar])
+        let lots = OutfitRules.earned(by: WalkingRecord(dailySteps: Array(repeating: 10_500, count: 7), bestStreak: 7, walkedInDecember: true, rainyWalks: 2))
+        XCTAssertEqual(lots, Set(Outfit.allCases))
+    }
+
+    func testOutfitPixelsSitOnTheGrid() {
+        for outfit in Outfit.allCases {
+            for p in outfit.pixels {
+                XCTAssertTrue((0..<17).contains(p.x), "\(outfit) x \(p.x)")
+                XCTAssertTrue((-4..<16).contains(p.y), "\(outfit) y \(p.y)")
+            }
+        }
+    }
+
+    func testDollhouseFitsItsGrid() {
+        for r in SceneArt.dollhouse {
+            XCTAssertLessThanOrEqual(r.x + r.w, SceneArt.width)
+            XCTAssertLessThanOrEqual(r.y + r.h, SceneArt.dollhouseHeight)
+        }
+    }
+}

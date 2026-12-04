@@ -1,0 +1,35 @@
+#!/bin/bash
+# Takes screenshots of key screens on the simulator for visual checks. Used by CI.
+# Usage: scripts/screenshots.sh <simulator-udid>
+set -uo pipefail
+UDID="$1"
+BUNDLE=com.lohver.meowtown
+OUT=Screenshots
+mkdir -p "$OUT"
+APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/Meowtown.app" -maxdepth 6 | head -1)
+if [ -z "$APP" ]; then echo "App not found"; exit 1; fi
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$UDID" "$APP"
+
+shot() {
+  local name="$1"; shift
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$BUNDLE" -inMemory -demoSteps "$@" >/dev/null
+  sleep 6
+  xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null && echo "Saved $name"
+}
+
+shot onboarding
+shot home-morning -demoPlayer -demoHour 9
+shot home-afternoon -demoPlayer -demoHour 14
+shot home-evening -demoPlayer -demoHour 20
+shot house -demoPlayer -demoHour 9 -screen house
+shot tap-mochi -demoPlayer -demoHour 20 -screen tapMochi
+shot dress-up -demoPlayer -screen dressUp
+shot collection -demoPlayer -screen collection
+shot diary -demoPlayer -screen diary
+shot me -demoPlayer -screen me
+shot cosy -demoPlayer -demoHour 20 -screen cosy
+shot town -demoPlayer -screen town

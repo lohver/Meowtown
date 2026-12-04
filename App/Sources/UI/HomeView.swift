@@ -5,29 +5,61 @@ import MeowtownCore
 struct HomeView: View {
     @Environment(GameStore.self) private var game
     @State private var viewing: RoomKind?
-    @State private var showingHouse = false
+    @State private var showingHouse = DemoOptions.screen == "house"
+    @State private var actionsOpen = DemoOptions.screen == "tapMochi"
+    @State private var showingPlay = false
+    @State private var showingDressUp = DemoOptions.screen == "dressUp"
+    @State private var showingPhoto = false
+    @State private var showingMe = DemoOptions.screen == "me"
+    @State private var showingCosy = DemoOptions.screen == "cosy"
+    @State private var bubble = ""
 
     var body: some View {
         let mochiRoom = game.mochiRoom
         let current = viewing ?? mochiRoom
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(subtitle: stepsLine, title: current.displayName) {
+                ScreenHeader(subtitle: stepsLine, title: current.displayName, onMe: { showingMe = true }) {
                     Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
                 }
-                RoomScene(room: current, evening: game.isEvening, shelf: game.shelfKinds,
-                          coat: game.player?.coat ?? .calico,
-                          pose: current == mochiRoom ? game.mochiPose : .sitting,
-                          accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
-                    .gesture(DragGesture(minimumDistance: 30).onEnded { value in
-                        swipe(value.translation.width, from: current)
-                    })
+                ZStack(alignment: .topTrailing) {
+                    RoomScene(room: current, evening: game.isEvening, shelf: game.shelfKinds,
+                              coat: game.player?.coat ?? .calico,
+                              pose: current == mochiRoom ? game.mochiPose : .sitting,
+                              outfits: game.player?.outfitsWorn ?? [],
+                              showsCat: current == mochiRoom,
+                              accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
+                        .onTapGesture { if current == mochiRoom { openActions() } }
+                        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+                            if !actionsOpen { swipe(value.translation.width, from: current) }
+                        })
+                        .accessibilityAddTraits(current == mochiRoom ? .isButton : [])
+                        .accessibilityHint(current == mochiRoom ? Text("Opens things to do with \(game.catName)") : Text(""))
+                    Button { showingCosy = true } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .frame(width: Theme.touch, height: Theme.touch)
+                            .background(Color.white.opacity(0.88), in: Circle())
+                    }
+                    .padding(10)
+                    .accessibilityLabel(Text("Cosy mode, full screen"))
+                }
                 RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
                         mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
                 if let error = game.loadError {
                     ErrorCard(message: error) { Task { await game.refresh() } }
                 }
-                WalkCard()
+                if actionsOpen {
+                    ActionBar(message: $bubble, onPlay: { showingPlay = true }, onDressUp: { showingDressUp = true },
+                              onPhoto: { showingPhoto = true }, onClose: { withAnimation { actionsOpen = false } })
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    WalkCard()
+                    if current == mochiRoom {
+                        Label("Tap \(game.catName) to pet or play", systemImage: "hand.tap")
+                            .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
+                    }
+                }
             }
             .padding(16)
         }
@@ -40,8 +72,23 @@ struct HomeView: View {
                 .presentationDetents([.medium])
         }
         .sheet(isPresented: $showingHouse) {
-            Text("The house view arrives in this stage.").padding()
+            HouseView(current: current) { viewing = $0 }
         }
+        .sheet(isPresented: $showingPlay) { PlayView() }
+        .sheet(isPresented: $showingDressUp) { DressUpView() }
+        .sheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
+        .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
+        .navigationDestination(isPresented: $showingMe) { MeView() }
+        .onAppear { if actionsOpen && bubble.isEmpty { bubble = greeting } }
+    }
+
+    private func openActions() {
+        bubble = greeting
+        withAnimation(.spring(duration: 0.3)) { actionsOpen = true }
+    }
+
+    private var greeting: String {
+        String(localized: "\(game.catName) looks up at you and blinks slowly.")
     }
 
     private var stepsLine: String {

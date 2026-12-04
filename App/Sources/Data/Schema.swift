@@ -23,6 +23,13 @@ enum MeowtownSchemaV1: VersionedSchema {
         var playEnergyData: Data
         var hasFinishedOnboarding: Bool
         var notificationsPerDay: Int
+        var wornHatRaw: String?
+        var wornNeckRaw: String?
+        var showStepsToFriends: Bool
+        var friendsCanVisit: Bool
+        var mochiCanWander: Bool
+        var quietHours: Bool
+        var catsMetRaw: String
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -36,6 +43,13 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.playEnergyData = (try? JSONEncoder().encode(PlayEnergy())) ?? Data()
             self.hasFinishedOnboarding = false
             self.notificationsPerDay = 3
+            self.wornHatRaw = nil
+            self.wornNeckRaw = Outfit.bellCollar.rawValue
+            self.showStepsToFriends = false
+            self.friendsCanVisit = true
+            self.mochiCanWander = true
+            self.quietHours = true
+            self.catsMetRaw = "you"
         }
     }
 
@@ -110,6 +124,9 @@ enum MeowtownMigrationPlan: SchemaMigrationPlan {
 }
 
 extension Player {
+    var wornHat: Outfit? { wornHatRaw.flatMap(Outfit.init(rawValue:)) }
+    var wornNeck: Outfit? { wornNeckRaw.flatMap(Outfit.init(rawValue:)) }
+    var outfitsWorn: [Outfit] { [wornHat, wornNeck].compactMap { $0 } }
     var sex: CatSex { CatSex(rawValue: sexRaw) ?? .ratherNotSay }
     var coat: Coat { Coat(rawValue: coatRaw) ?? .calico }
     var goal: DailyGoal {

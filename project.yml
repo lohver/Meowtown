@@ -36,6 +36,8 @@ targets:
         UIAppFonts: [PixelifySans-Regular.ttf, PixelifySans-SemiBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSHealthShareUsageDescription: Meowtown reads your steps so your cat can explore when you walk. Your step counts stay on your phone.
+        NSCameraUsageDescription: Meowtown uses your camera so you can take photos with your cat in them.
+        NSPhotoLibraryAddUsageDescription: Meowtown saves your photos with your cat to your photo library.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

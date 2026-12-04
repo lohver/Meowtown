@@ -40,7 +40,8 @@ enum AppLaunch {
         do {
             let container = try Persistence.makeContainer(inMemory: args.contains("-inMemory"))
             let source: StepSource = useDemo ? DemoStepSource() : HealthKitStepSource()
-            let game = GameStore(steps: source, context: container.mainContext)
+            let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock())
+            if args.contains("-demoPlayer") { game.seedDemoPlayerIfNeeded() }
             return .ready(container, game)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")
@@ -54,6 +55,25 @@ enum AppLaunch {
         #else
         return false
         #endif
+    }
+}
+
+/// Launch options for previews, screenshots and testing on the simulator. Ignored in normal use.
+enum DemoOptions {
+    /// `-demoHour 20` pins the clock to that hour today, so screenshots show a chosen time of day.
+    static func clock() -> () -> Date {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-demoHour"), args.indices.contains(i + 1), let hour = Int(args[i + 1]) else {
+            return Date.init
+        }
+        return { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date() }
+    }
+
+    /// `-screen name` opens a particular screen at launch, for screenshots.
+    static var screen: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-screen"), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
     }
 }
 

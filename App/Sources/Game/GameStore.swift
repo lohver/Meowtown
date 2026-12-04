@@ -47,6 +47,8 @@ final class GameStore {
     /// The rooms in the house. More are built with finds in Stage 2.
     var rooms: [RoomKind] { [.livingRoom, .kitchen, .bedroom] }
 
+    var totalGuestSeats: Int { Room.startingHouse.reduce(0) { $0 + $1.guestSeats } }
+
     private var hour: Int { calendar.component(.hour, from: now()) }
     var isEvening: Bool { hour >= 19 || hour < 6 }
 
@@ -58,6 +60,8 @@ final class GameStore {
         if mochiRoom == .bedroom || hour >= 23 || hour < 6 { return .sleeping }
         return .sitting
     }
+
+    var catsMet: Set<String> { Set((player?.catsMetRaw ?? "you").split(separator: ",").map(String.init)) }
 
     var shelfKinds: Set<FindKind> {
         let s = shelf
@@ -85,6 +89,19 @@ final class GameStore {
         save()
         player = newPlayer
         await refresh()
+    }
+
+    /// Creates a ready-made player for screenshots and simulator testing (`-demoPlayer`).
+    func seedDemoPlayerIfNeeded() {
+        guard player == nil else { return }
+        let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
+        demo.hasFinishedOnboarding = true
+        context.insert(demo)
+        for (kind, count) in [(FindKind.fish, 4), (.yarn, 3), (.leaf, 6), (.flower, 3), (.wood, 12), (.stone, 5), (.shell, 4), (.twig, 7), (.goldenBell, 1)] {
+            context.insert(FindStock(kind: kind, count: count))
+        }
+        save()
+        player = demo
     }
 
     // MARK: - Steps
@@ -204,7 +221,66 @@ final class GameStore {
         return true
     }
 
+    /// Gives Mochi a treat: one spare fish. Returns false when there's no spare fish.
+    func treat() -> Bool {
+        guard let player else { return false }
+        let raw = FindKind.fish.rawValue
+        let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
+        guard let stock = try? context.fetch(descriptor).first, stock.count > 1 else { return false }
+        stock.count -= 1
+        var bond = player.bond
+        bond.add(3)
+        player.bond = bond
+        save()
+        return true
+    }
+
+    // MARK: - Outfits
+
+    var walkingRecord: WalkingRecord {
+        let days = recentDays(400)
+        let month = { (d: Date) in self.calendar.component(.month, from: d) }
+        var best = 0
+        var run = 0
+        var misses = 0
+        for day in days {
+            if day.metGoal { run += 1; misses = 0; best = max(best, run) } else {
+                misses += 1
+                if misses >= 2 { run = 0 }
+            }
+        }
+        return WalkingRecord(dailySteps: days.map(\.steps), bestStreak: best,
+                             walkedInDecember: days.contains { month($0.day) == 12 && $0.steps > 0 },
+                             rainyWalks: 0)
+    }
+
+    var earnedOutfits: Set<Outfit> { OutfitRules.earned(by: walkingRecord) }
+
+    /// Puts an outfit on, or takes it off if it's already worn. Only earned outfits can be worn.
+    func toggle(_ outfit: Outfit) {
+        guard let player, earnedOutfits.contains(outfit) else { return }
+        switch outfit.slot {
+        case .head: player.wornHatRaw = player.wornHatRaw == outfit.rawValue ? nil : outfit.rawValue
+        case .neck: player.wornNeckRaw = player.wornNeckRaw == outfit.rawValue ? nil : outfit.rawValue
+        }
+        save()
+    }
+
     // MARK: - Settings and deletion
+
+    func setNotificationsPerDay(_ count: Int) {
+        player?.notificationsPerDay = count
+        save()
+    }
+
+    func setPrivacy(showSteps: Bool? = nil, friendsCanVisit: Bool? = nil, mochiCanWander: Bool? = nil, quietHours: Bool? = nil) {
+        guard let player else { return }
+        if let showSteps { player.showStepsToFriends = showSteps }
+        if let friendsCanVisit { player.friendsCanVisit = friendsCanVisit }
+        if let mochiCanWander { player.mochiCanWander = mochiCanWander }
+        if let quietHours { player.quietHours = quietHours }
+        save()
+    }
 
     func updateGoal(_ goal: DailyGoal, spreadFinds: Bool) {
         player?.goal = goal

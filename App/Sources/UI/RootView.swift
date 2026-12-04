@@ -5,7 +5,13 @@ enum AppTab: Hashable { case home, town, collection }
 
 /// The three launch tabs. The Shop tab joins in Phase 2.
 struct RootView: View {
-    @State private var tab: AppTab = .home
+    @State private var tab: AppTab = {
+        switch DemoOptions.screen {
+        case "town": return .town
+        case "collection": return .collection
+        default: return .home
+        }
+    }()
 
     var body: some View {
         TabView(selection: $tab) {
@@ -15,7 +21,7 @@ struct RootView: View {
             NavigationStack { PlaceholderScreen(title: String(localized: "Your town")) }
                 .tabItem { Label("Town", systemImage: "building.2") }
                 .tag(AppTab.town)
-            NavigationStack { PlaceholderScreen(title: String(localized: "Collection")) }
+            NavigationStack { CollectionView() }
                 .tabItem { Label("Collection", systemImage: "square.grid.2x2") }
                 .tag(AppTab.collection)
         }

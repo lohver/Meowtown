@@ -1,0 +1,294 @@
+import SwiftUI
+import MeowtownCore
+
+/// Me: your picture opens this. History, daily goal, privacy, settings and help.
+struct MeView: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 14) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Text("A").font(.title2.weight(.semibold)).foregroundStyle(Theme.cream)
+                            .frame(width: 60, height: 60).background(Theme.ink, in: Circle())
+                        PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
+                            .padding(3).background(Theme.peach, in: RoundedRectangle(cornerRadius: 6))
+                            .offset(x: 6, y: 6)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("You and \(game.catName)").font(.headline).foregroundStyle(Theme.ink)
+                        if let since = game.player?.createdAt {
+                            Text("Together since \(since.formatted(.dateTime.day().month(.wide)))")
+                                .font(.subheadline).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.vertical, 6)
+                HStack {
+                    stat("\(game.streak)", String(localized: "day streak"))
+                    stat("\(game.shelfKinds.count)", String(localized: "kinds of finds"))
+                    stat("\(game.player?.bond.level ?? 1)", String(localized: "bond level"))
+                }
+            }
+            Section {
+                NavigationLink { HistoryView() } label: { row(String(localized: "History"), String(localized: "This week")) }
+                NavigationLink { GoalSettingsView() } label: { row(String(localized: "Daily goal"), "\(game.goal.target.formatted()) steps") }
+                NavigationLink { PrivacySettingsView() } label: { row(String(localized: "Privacy and sharing"), "") }
+                NavigationLink { SettingsView() } label: { row(String(localized: "Settings"), "") }
+                NavigationLink { HelpView() } label: { row(String(localized: "Help and support"), "") }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Me"))
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.title3.weight(.bold)).foregroundStyle(Theme.ink)
+            Text(label).font(.caption).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.ink)
+            Spacer()
+            Text(value).foregroundStyle(Theme.ink2)
+        }
+    }
+}
+
+struct HistoryView: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        let days = game.recentDays(7)
+        let best = max(game.goal.target, days.map(\.steps).max() ?? 0)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                    HStack(alignment: .bottom, spacing: 8) {
+                        ForEach(days, id: \.day) { day in
+                            VStack(spacing: 6) {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(day.metGoal ? Theme.walk : Color(hex: 0xF0C9A0))
+                                    .frame(height: max(4, 140 * CGFloat(day.steps) / CGFloat(max(1, best))))
+                                Text(day.day.formatted(.dateTime.weekday(.abbreviated))).font(.caption2).foregroundStyle(Theme.ink2)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("\(day.day.formatted(.dateTime.weekday(.wide))), \(day.steps.formatted()) steps"))
+                        }
+                    }
+                    .frame(height: 170, alignment: .bottom)
+                    if days.isEmpty {
+                        Text("Your week will fill in as you walk.").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+                .card()
+                Text("Rest days never break anything. Streaks pause for a day and carry on.")
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            .padding(16)
+        }
+        .background(Theme.cream)
+        .navigationTitle(Text("This week"))
+    }
+}
+
+struct GoalSettingsView: View {
+    @Environment(GameStore.self) private var game
+    @State private var target = 7_000
+    @State private var measure: GoalMeasure = .steps
+    @State private var spread = false
+
+    var body: some View {
+        Form {
+            Section {
+                Stepper(value: $target, in: 1_000...30_000, step: 500) {
+                    VStack(alignment: .leading) {
+                        Text("Steps per day").font(.footnote).foregroundStyle(Theme.ink2)
+                        Text(target.formatted()).font(.title.weight(.bold)).foregroundStyle(Theme.ink)
+                    }
+                }
+            }
+            Section(String(localized: "Count")) {
+                Picker(String(localized: "Count"), selection: $measure) {
+                    Text("Steps").tag(GoalMeasure.steps)
+                    Text("Distance").tag(GoalMeasure.distance)
+                    Text("Wheelchair pushes").tag(GoalMeasure.wheelchairPushes)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            Section {
+                Toggle(isOn: $spread) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Spread finds across my goal")
+                        Text("Finds come at about 30%, 70% and 100% of your goal.").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Daily goal"))
+        .onAppear {
+            target = game.goal.target
+            measure = game.goal.measure
+            spread = game.player?.spreadFinds ?? false
+        }
+        .onDisappear { game.updateGoal(DailyGoal(target: target, measure: measure), spreadFinds: spread) }
+    }
+}
+
+struct PrivacySettingsView: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        let p = game.player
+        Form {
+            Section(String(localized: "Your room")) {
+                toggle(String(localized: "Friends can visit"), String(localized: "Only people you've added. Never strangers."),
+                       p?.friendsCanVisit ?? true) { game.setPrivacy(friendsCanVisit: $0) }
+                toggle(String(localized: "\(game.catName) can wander to friends"),
+                       String(localized: "Goes while you're away and is always home when you open the app."),
+                       p?.mochiCanWander ?? true) { game.setPrivacy(mochiCanWander: $0) }
+                toggle(String(localized: "Quiet hours"), String(localized: "No visits from 10 pm to 8 am"),
+                       p?.quietHours ?? true) { game.setPrivacy(quietHours: $0) }
+            }
+            Section {
+                toggle(String(localized: "Your step count"),
+                       String(localized: "Off by default. Friends see what \(game.catName) is doing, not your numbers."),
+                       p?.showStepsToFriends ?? false) { game.setPrivacy(showSteps: $0) }
+            } header: {
+                Text("What friends see")
+            } footer: {
+                Text("Your step data stays on your phone and is never used for ads.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Privacy and sharing"))
+    }
+
+    private func toggle(_ title: String, _ detail: String, _ value: Bool, set: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { value }, set: set)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.footnote).foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        Form {
+            Section {
+                NavigationLink { NotificationSettingsView() } label: {
+                    LabeledContent(String(localized: "Notifications"), value: String(localized: "\(game.player?.notificationsPerDay ?? 3) a day"))
+                }
+            }
+            Section {
+                NavigationLink { DeleteAccountView() } label: {
+                    Text("Delete account and data").foregroundStyle(Theme.danger)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Settings"))
+    }
+}
+
+struct NotificationSettingsView: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(String(localized: "At most per day"), selection: Binding(
+                    get: { game.player?.notificationsPerDay ?? 3 },
+                    set: { game.setNotificationsPerDay($0) })) {
+                    Text("1").tag(1)
+                    Text("3").tag(3)
+                    Text("5").tag(5)
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("At most per day")
+            } footer: {
+                Text("Finds, visits and one evening nudge if you're close to your goal. Never more.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Notifications"))
+    }
+}
+
+struct DeleteAccountView: View {
+    @Environment(GameStore.self) private var game
+    @State private var confirmation = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Text("This removes your room, your house in friends' towns and your visits from our servers. \(game.catName)'s collection and purchases on this phone go too. Your steps stay in Apple Health.")
+                    .foregroundStyle(Theme.ink)
+            }
+            Section(String(localized: "Type delete to confirm")) {
+                TextField(String(localized: "delete"), text: $confirmation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            Section {
+                Button(role: .destructive) {
+                    game.deleteEverything()
+                } label: {
+                    Text("Delete my account").frame(maxWidth: .infinity)
+                }
+                .disabled(confirmation.lowercased() != String(localized: "delete"))
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Account"))
+    }
+}
+
+struct HelpView: View {
+    var body: some View {
+        List {
+            Section(String(localized: "Common questions")) {
+                DisclosureGroup(String(localized: "Why aren't my steps showing?")) {
+                    Text("Open the Health app, tap your picture, then Privacy, Apps, Meowtown, and turn on Steps. Apple doesn't tell apps if access was refused, so we can't check for you.")
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                }
+                DisclosureGroup(String(localized: "Can friends see my steps?")) {
+                    Text("Only if you turn on \"Your step count\" in Privacy and sharing. It's off by default.")
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                }
+            }
+            Section {
+                LabeledContent(String(localized: "Version"), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Help and support"))
+    }
+}

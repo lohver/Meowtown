@@ -48,33 +48,41 @@ struct CoatPalette: Hashable {
 /// Turns sprite grids into images once and keeps them. Drawing is then just showing a cached image.
 @MainActor
 enum SpriteCache {
-    private struct Key: Hashable { let grid: [String]; let palette: CoatPalette }
+    private struct Key: Hashable { let grid: [String]; let palette: CoatPalette; let overlays: [OutfitPixel] }
     private static var images: [Key: CGImage] = [:]
 
-    static func image(grid: [String], palette: CoatPalette) -> CGImage? {
-        let key = Key(grid: grid, palette: palette)
+    /// Rows added above the sprite so hats have room.
+    static let hatRoom = 4
+
+    static func image(grid: [String], palette: CoatPalette, overlays: [OutfitPixel] = []) -> CGImage? {
+        let key = Key(grid: grid, palette: palette, overlays: overlays)
         if let cached = images[key] { return cached }
-        guard let made = render(grid: grid, palette: palette) else { return nil }
+        guard let made = render(grid: grid, palette: palette, overlays: overlays) else { return nil }
         if images.count > 256 { images.removeAll() }
         images[key] = made
         return made
     }
 
-    private static func render(grid: [String], palette: CoatPalette) -> CGImage? {
+    private static func render(grid: [String], palette: CoatPalette, overlays: [OutfitPixel]) -> CGImage? {
         let width = grid.first?.count ?? 0
-        let height = grid.count
+        let top = overlays.isEmpty ? 0 : hatRoom
+        let height = grid.count + top
         guard width > 0, height > 0 else { return nil }
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        func put(_ x: Int, _ y: Int, _ rgb: UInt32) {
+            guard x >= 0, x < width, y >= 0, y < height else { return }
+            let i = (y * width + x) * 4
+            bytes[i] = UInt8((rgb >> 16) & 0xFF)
+            bytes[i + 1] = UInt8((rgb >> 8) & 0xFF)
+            bytes[i + 2] = UInt8(rgb & 0xFF)
+            bytes[i + 3] = 0xFF
+        }
         for (y, row) in grid.enumerated() {
             for (x, ch) in row.enumerated() {
-                guard let rgb = palette.color(for: ch, x: x, y: y) else { continue }
-                let i = (y * width + x) * 4
-                bytes[i] = UInt8((rgb >> 16) & 0xFF)
-                bytes[i + 1] = UInt8((rgb >> 8) & 0xFF)
-                bytes[i + 2] = UInt8(rgb & 0xFF)
-                bytes[i + 3] = 0xFF
+                if let rgb = palette.color(for: ch, x: x, y: y) { put(x, y + top, rgb) }
             }
         }
+        for p in overlays { put(p.x, p.y + top, p.rgb) }
         guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                        space: CGColorSpaceCreateDeviceRGB(),
@@ -89,12 +97,16 @@ struct PixelSprite: View {
     var coat: Coat
     var scale: CGFloat
     var flipped = false
+    /// Outfits only fit the sitting pose. Hats add a little room above the head; the body stays in place.
+    var outfits: [Outfit] = []
 
     var body: some View {
+        let overlays = outfits.flatMap(\.pixels)
+        let top = overlays.isEmpty ? 0 : SpriteCache.hatRoom
         let width = CGFloat(grid.first?.count ?? 0) * scale
-        let height = CGFloat(grid.count) * scale
+        let height = CGFloat(grid.count + top) * scale
         Group {
-            if let image = SpriteCache.image(grid: grid, palette: .of(coat)) {
+            if let image = SpriteCache.image(grid: grid, palette: .of(coat), overlays: overlays) {
                 Image(decorative: image, scale: 1)
                     .interpolation(.none)
                     .resizable()
@@ -103,6 +115,7 @@ struct PixelSprite: View {
             }
         }
         .frame(width: width, height: height)
+        .padding(.top, -CGFloat(top) * scale)
         .scaleEffect(x: flipped ? -1 : 1, y: 1)
         .accessibilityHidden(true)
     }

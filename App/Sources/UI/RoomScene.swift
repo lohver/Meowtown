@@ -40,6 +40,8 @@ struct RoomScene: View {
     var shelf: Set<FindKind>
     var coat: Coat
     var pose: CatPose
+    var outfits: [Outfit] = []
+    var showsCat = true
     var accessibilityText: Text
 
     var body: some View {
@@ -52,8 +54,10 @@ struct RoomScene: View {
                         .resizable()
                         .frame(width: geo.size.width, height: geo.size.width * 0.75)
                 }
-                PixelSprite(grid: grid, coat: coat, scale: 4 * s)
-                    .offset(x: catPosition.x * s, y: catPosition.y * s)
+                if showsCat {
+                    PixelSprite(grid: grid, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
+                        .offset(x: catPosition.x * s, y: catPosition.y * s)
+                }
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
