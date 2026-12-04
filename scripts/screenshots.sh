@@ -44,3 +44,8 @@ shot state-no-steps -dayOne -noSteps -demoHour 13
 shot state-zoomies -demoPlayer -zoomies -demoHour 9
 shot state-goal-reached -demoPlayer -goalReached -demoHour 20
 shot state-rest-day -demoPlayer -restDay -demoHour 19
+shot home-corkboard -demoPlayer -demoHour 20
+shot guest-book -demoPlayer -demoHour 20 -screen guestBook
+shot activity -demoPlayer -screen activity
+shot friends -demoPlayer -screen friends
+shot visit -demoPlayer -demoHour 14 -screen visit

@@ -6,7 +6,7 @@ import MeowtownCore
 enum MeowtownSchemaV1: VersionedSchema {
     static var versionIdentifier = Schema.Version(1, 0, 0)
     static var models: [any PersistentModel.Type] {
-        [Player.self, FindStock.self, OwnedItem.self, DayRecord.self]
+        [Player.self, FindStock.self, OwnedItem.self, DayRecord.self, FriendItem.self, MailItem.self]
     }
 
     /// The player and their cat. There is only ever one.
@@ -131,6 +131,42 @@ enum MeowtownSchemaV1: VersionedSchema {
 
         var metGoal: Bool { steps >= goalTarget }
     }
+
+    /// A friend, kept locally so their cat can be drawn offline. Blocked friends stay here so their invites are ignored.
+    @Model
+    final class FriendItem {
+        @Attribute(.unique) var friendID: String
+        var data: Data
+        var isBlocked: Bool = false
+        var addedAt: Date
+
+        init(friendID: String, data: Data) {
+            self.friendID = friendID
+            self.data = data
+            self.isBlocked = false
+            self.addedAt = Date()
+        }
+    }
+
+    /// Mail from friends (inbox, kept for the guest book and activity) and mail to friends (outbox, sent when online).
+    @Model
+    final class MailItem {
+        @Attribute(.unique) var mailID: String
+        var data: Data
+        var isOutgoing: Bool
+        var toFriendID: String?
+        var isSent: Bool = false
+        var isRead: Bool = false
+
+        init(mailID: String, data: Data, isOutgoing: Bool, toFriendID: String? = nil) {
+            self.mailID = mailID
+            self.data = data
+            self.isOutgoing = isOutgoing
+            self.toFriendID = toFriendID
+            self.isSent = false
+            self.isRead = false
+        }
+    }
 }
 
 enum ItemCategory: String, Codable, Sendable {
@@ -141,6 +177,8 @@ typealias Player = MeowtownSchemaV1.Player
 typealias FindStock = MeowtownSchemaV1.FindStock
 typealias OwnedItem = MeowtownSchemaV1.OwnedItem
 typealias DayRecord = MeowtownSchemaV1.DayRecord
+typealias FriendItem = MeowtownSchemaV1.FriendItem
+typealias MailItem = MeowtownSchemaV1.MailItem
 
 enum MeowtownMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [MeowtownSchemaV1.self] }
@@ -222,4 +260,15 @@ enum Persistence {
         }
         return try ModelContainer(for: schema, migrationPlan: MeowtownMigrationPlan.self, configurations: [config])
     }
+}
+
+extension FriendItem {
+    var friend: Friend? {
+        get { try? JSONDecoder().decode(Friend.self, from: data) }
+    }
+    func update(_ friend: Friend) { data = (try? JSONEncoder().encode(friend)) ?? data }
+}
+
+extension MailItem {
+    var mail: Mail? { try? JSONDecoder().decode(Mail.self, from: data) }
 }

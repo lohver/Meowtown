@@ -1,0 +1,457 @@
+import SwiftUI
+import CoreImage.CIFilterBuiltins
+import MeowtownCore
+
+// MARK: - Guest book (V9)
+
+/// Every note friends have left. Reached by tapping the corkboard or from Me.
+struct GuestBookView: View {
+    @Environment(FriendsStore.self) private var friends
+
+    var body: some View {
+        List {
+            Section {
+                if friends.guestBook.isEmpty {
+                    Text("No notes yet. When friends visit and leave a note, it's pinned to the corkboard in your living room and kept here.")
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                ForEach(friends.guestBook) { mail in
+                    GuestBookRow(mail: mail, friend: friends.friend(mail.fromFriendID))
+                        .swipeActions {
+                            Button(role: .destructive) { friends.deleteNote(mail.id) } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                }
+            } footer: {
+                Text("Notes stay until you remove them. Swipe left on a note to delete it. Notes from anyone you block are removed too.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Guest book"))
+        .onAppear { friends.markAllRead() }
+    }
+}
+
+struct GuestBookRow: View {
+    let mail: Mail
+    let friend: Friend?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            CatAvatar(coat: friend?.coat ?? .white)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(friend.map { "\($0.name) and \($0.catName)" } ?? String(localized: "A friend"))
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text(mail.created.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(Theme.ink2)
+                }
+                if let note = mail.note {
+                    Text("\"\(note)\"")
+                        .font(.pixel(15, relativeTo: .body))
+                        .padding(.horizontal, 10).padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.cream, in: RoundedRectangle(cornerRadius: 12))
+                }
+                if let find = mail.find {
+                    Label("Left \(find.withArticle)", systemImage: "gift").font(.caption).foregroundStyle(Theme.ink2)
+                }
+            }
+            .foregroundStyle(Theme.ink)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CatAvatar: View {
+    let coat: Coat
+    var size: CGFloat = 44
+
+    var body: some View {
+        PixelSprite(grid: SpriteGrids.head, coat: coat, scale: size / 11)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0xFDEBD3), in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Activity (N1)
+
+struct ActivityView: View {
+    @Environment(FriendsStore.self) private var friends
+
+    var body: some View {
+        List {
+            if friends.inbox.isEmpty {
+                Text("Nothing new yet. Visits, gifts and notes from friends show up here.")
+                    .font(.subheadline).foregroundStyle(Theme.ink2)
+            }
+            ForEach(friends.inbox) { mail in
+                HStack(spacing: 12) {
+                    CatAvatar(coat: friends.friend(mail.fromFriendID)?.coat ?? .white, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(line(mail)).font(.subheadline).foregroundStyle(Theme.ink)
+                        Text(mail.created.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Theme.ink2)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Activity"))
+        .onAppear { friends.markAllRead() }
+    }
+
+    private func line(_ mail: Mail) -> String {
+        let name = friends.friend(mail.fromFriendID)?.name ?? String(localized: "A friend")
+        let cat = friends.friend(mail.fromFriendID)?.catName ?? String(localized: "their cat")
+        switch mail.kind {
+        case .gift: return String(localized: "\(name) left \(mail.find?.withArticle ?? "a gift") at your door")
+        case .note: return String(localized: "\(name) left a note on your corkboard")
+        case .visit: return String(localized: "\(name) and \(cat) dropped by")
+        case .groupPhoto: return String(localized: "\(name) took a group photo with your cat")
+        case .wanderedIn: return String(localized: "\(cat) wandered over for a nap")
+        }
+    }
+}
+
+// MARK: - Friends list (V1)
+
+struct FriendsListView: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(GameStore.self) private var game
+    @State private var adding = false
+
+    var body: some View {
+        List {
+            if let error = friends.errorMessage {
+                Section {
+                    Text(error).font(.subheadline).foregroundStyle(Theme.ink)
+                    Button("Try again") { Task { await friends.refresh() } }
+                }
+            }
+            Section {
+                if friends.friends.isEmpty {
+                    Text("No friends yet. Add someone you know with a link or a QR code. Never strangers.")
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                ForEach(friends.friends) { friend in
+                    NavigationLink { FriendProfileView(friendID: friend.id) } label: {
+                        HStack(spacing: 12) {
+                            CatAvatar(coat: friend.coat)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(friend.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                                Text(friend.statusLine(friendName: { friends.friend($0)?.catName }))
+                                    .font(.footnote).foregroundStyle(Theme.ink2)
+                            }
+                        }
+                    }
+                }
+            }
+            Section {
+                Button { adding = true } label: { Label("Add a friend", systemImage: "person.badge.plus") }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Friends"))
+        .refreshable { await friends.refresh() }
+        .sheet(isPresented: $adding) { AddFriendView() }
+    }
+}
+
+extension Friend {
+    func statusLine(friendName: (String) -> String?) -> String {
+        switch status.activity {
+        case .atHome where status.isParty: return String(localized: "\(catName) has \(status.guests) guests. Cat party!")
+        case .atHome: return String(localized: "\(catName) is at home")
+        case .asleep: return String(localized: "\(catName) is asleep")
+        case .visiting:
+            if let id = status.visitingFriendID, let other = friendName(id) {
+                return String(localized: "\(catName) is out visiting \(other)")
+            }
+            return String(localized: "\(catName) is out visiting")
+        case .exploring: return String(localized: "\(catName) is out exploring")
+        }
+    }
+}
+
+// MARK: - Add a friend (E1)
+
+struct AddFriendView: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(\.dismiss) private var dismiss
+    @State private var link: URL?
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Send this link to someone you know, or let them scan the code. Only people you add can visit. Friends see your cat, never your steps.")
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                    if let link {
+                        if let qr = QRCode.image(for: link.absoluteString) {
+                            Image(decorative: qr, scale: 1).interpolation(.none).resizable()
+                                .frame(width: 220, height: 220)
+                                .padding(16)
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
+                                .frame(maxWidth: .infinity)
+                                .accessibilityLabel(Text("QR code for your invite link"))
+                        }
+                        ShareLink(item: link) { Label("Share invite link", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(PrimaryButtonStyle())
+                    } else if let error {
+                        Text(error).font(.subheadline).foregroundStyle(Theme.ink)
+                        Button("Try again") { Task { await load() } }.buttonStyle(SecondaryButtonStyle())
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text("Add a friend"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .task { await load() }
+        }
+    }
+
+    private func load() async {
+        error = nil
+        do { link = try await friends.service.inviteLink() } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
+        }
+    }
+}
+
+enum QRCode {
+    static func image(for text: String) -> CGImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)) else { return nil }
+        return CIContext().createCGImage(output, from: output.extent)
+    }
+}
+
+// MARK: - Friend profile (Q12), options (E6) and block (Q9)
+
+struct FriendProfileView: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(\.dismiss) private var dismiss
+    let friendID: String
+    @State private var showingOptions = false
+    @State private var confirmBlock = false
+    @State private var visiting = false
+
+    var body: some View {
+        if let friend = friends.friend(friendID) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 14) {
+                        CatAvatar(coat: friend.coat, size: 64)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(friend.name).font(.pixel(24)).foregroundStyle(Theme.ink)
+                            Text(friend.statusLine(friendName: { friends.friend($0)?.catName })).font(.subheadline).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(friend.catName)'s personality").font(.headline)
+                        Text(friend.personality.describe(catName: friend.catName)).font(.subheadline).foregroundStyle(Theme.ink2)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                    Button("Visit \(friend.catName)") { visiting = true }
+                        .buttonStyle(PrimaryButtonStyle())
+                }
+                .padding(16)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text(friend.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingOptions = true } label: { Image(systemName: "ellipsis") }
+                        .accessibilityLabel(Text("Options for \(friend.name)"))
+                }
+            }
+            .confirmationDialog(Text(friend.name), isPresented: $showingOptions) {
+                Button("Remove friend") { Task { await friends.remove(friendID); dismiss() } }
+                Button("Block", role: .destructive) { confirmBlock = true }
+            } message: {
+                Text("Removing or blocking is quiet. \(friend.name) isn't told, and anything you built together stays.")
+            }
+            .alert(Text("Block \(friend.name)?"), isPresented: $confirmBlock) {
+                Button("Block", role: .destructive) { Task { await friends.block(friendID); dismiss() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Their house leaves your town and their notes are removed. They aren't told.")
+            }
+            .navigationDestination(isPresented: $visiting) { VisitView(friendID: friendID) }
+        } else {
+            Text("This friend is no longer here.").foregroundStyle(Theme.ink2)
+        }
+    }
+}
+
+extension Personality {
+    func describe(catName: String) -> String {
+        switch self {
+        case .shy: return String(localized: "Shy. \(catName) likes a slow blink before a head rub.")
+        case .playful: return String(localized: "Playful. \(catName) is always up for a game.")
+        case .sleepy: return String(localized: "Sleepy. \(catName) loves a gentle head rub.")
+        case .curious: return String(localized: "Curious. \(catName) wants to know what's in your pocket. Treats work.")
+        }
+    }
+}
+
+// MARK: - Visiting (V2, I3) and leaving a gift (V3)
+
+struct VisitView: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(GameStore.self) private var game
+    let friendID: String
+    @State private var message: String?
+    @State private var warmedUp = false
+    @State private var leavingGift = false
+
+    var body: some View {
+        if let friend = friends.friend(friendID) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    RoomScene(room: friend.status.room, evening: game.isEvening, shelf: [], coat: friend.coat, pose: .sitting,
+                              guests: [game.player?.coat ?? .calico],
+                              accessibilityText: Text("\(friend.catName) and \(game.catName) in \(friend.name)'s room"))
+                    SpeechBubble(text: message ?? String(localized: "\(game.catName) came along. \(friend.catName) is watching you both."))
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                        action(.slowBlink, String(localized: "Slow blink"), "eye", friend)
+                        action(.headRub, String(localized: "Head rub"), "hand.raised", friend)
+                        action(.playTogether, String(localized: "Play"), "wand.and.stars", friend)
+                        action(.treat, String(localized: "Treat"), "fish", friend)
+                    }
+                    Button("Leave a gift or a note") { leavingGift = true }
+                        .buttonStyle(PrimaryButtonStyle())
+                }
+                .padding(16)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text("\(friend.name)'s room"))
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $leavingGift) { LeaveGiftView(friend: friend) }
+        }
+    }
+
+    private func action(_ kind: VisitAction, _ title: String, _ icon: String, _ friend: Friend) -> some View {
+        Button {
+            Haptics.tap()
+            if kind == friend.personality.likesFirst { warmedUp = true }
+            message = reaction(kind, friend)
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.title3)
+                Text(title).font(.caption)
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: Theme.touch + 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func reaction(_ kind: VisitAction, _ friend: Friend) -> String {
+        let cat = friend.catName
+        if kind == friend.personality.likesFirst {
+            return String(localized: "\(cat) loves that. \(friend.name) will see you were here.")
+        }
+        if !warmedUp && friend.personality == .shy {
+            return String(localized: "\(cat) isn't sure yet. Try a slow blink first.")
+        }
+        switch kind {
+        case .slowBlink: return String(localized: "\(cat) blinks back slowly.")
+        case .headRub: return String(localized: "\(cat) leans into the head rub.")
+        case .playTogether: return String(localized: "\(cat) and \(game.catName) chase each other round the rug.")
+        case .treat: return String(localized: "\(cat) crunches the treat happily.")
+        }
+    }
+}
+
+struct LeaveGiftView: View {
+    @Environment(FriendsStore.self) private var friends
+    @Environment(GameStore.self) private var game
+    @Environment(\.dismiss) private var dismiss
+    let friend: Friend
+    @State private var gift: FindKind?
+    @State private var note = ""
+    @State private var error: String?
+    @State private var isSending = false
+
+    var body: some View {
+        let shelf = game.shelf
+        let choices = FindKind.allCases.filter { shelf.count(of: $0) > 0 }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Pick a spare find, add a short note, or both.").font(.subheadline).foregroundStyle(Theme.ink2)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                        ForEach(choices, id: \.self) { kind in
+                            let spare = shelf.spares(of: kind)
+                            Button { gift = gift == kind ? nil : kind } label: {
+                                VStack(spacing: 4) {
+                                    FindIcon(kind: kind).frame(width: 28, height: 28)
+                                    Text(kind.localizedName).font(.caption.weight(.semibold))
+                                    Text(spare > 0 ? "\(spare) spare" : "Keep 1").font(.caption2).foregroundStyle(Theme.ink2)
+                                }
+                                .foregroundStyle(Theme.ink)
+                                .frame(maxWidth: .infinity, minHeight: 84)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(gift == kind ? Theme.ink : .clear, lineWidth: 2))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(spare == 0)
+                            .accessibilityValue(Text(gift == kind ? "Chosen" : ""))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Add a note").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2)
+                        TextField(String(localized: "Say hello"), text: $note, axis: .vertical)
+                            .lineLimit(1...3)
+                            .padding(12)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                            .onChange(of: note) { _, new in if new.count > Mail.maxNoteLength { note = String(new.prefix(Mail.maxNoteLength)) } }
+                        Text("It goes on \(friend.catName)'s corkboard. \(friend.name) sees it next time they open the app.")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                    if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
+                    Button {
+                        Task { await send() }
+                    } label: {
+                        if isSending { ProgressView().tint(Theme.cream) } else {
+                            Text(gift.map { String(localized: "Leave \($0.withArticle)") } ?? String(localized: "Just the note"))
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(isSending)
+                }
+                .padding(16)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text("Leave a gift for \(friend.catName)"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+
+    private func send() async {
+        isSending = true
+        defer { isSending = false }
+        error = await friends.leave(find: gift, note: note, for: friend.id)
+        if error == nil { dismiss() }
+    }
+}

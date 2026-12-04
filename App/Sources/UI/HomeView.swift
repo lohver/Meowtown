@@ -14,6 +14,9 @@ struct HomeView: View {
     @State private var showingCosy = DemoOptions.screen == "cosy"
     @State private var showingDiary = DemoOptions.screen == "diary"
     @State private var showingDecorate = DemoOptions.screen == "decorate"
+    @State private var showingGuestBook = DemoOptions.screen == "guestBook"
+    @State private var showingActivity = DemoOptions.screen == "activity"
+    @Environment(FriendsStore.self) private var friends
     @State private var bubble = ""
 
     var body: some View {
@@ -21,7 +24,7 @@ struct HomeView: View {
         let current = viewing ?? mochiRoom
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(subtitle: stepsLine, title: current.displayName, onMe: { showingMe = true }) {
+                ScreenHeader(subtitle: stepsLine, title: current.displayName, onBell: { showingActivity = true }, onMe: { showingMe = true }) {
                     Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
                 }
                 ZStack(alignment: .topTrailing) {
@@ -30,6 +33,8 @@ struct HomeView: View {
                               pose: current == mochiRoom ? game.mochiPose : .sitting,
                               outfits: game.player?.outfitsWorn ?? [],
                               furniture: current == .livingRoom ? game.placedFurniture : [],
+                              corkboardNotes: friends.corkboard.count,
+                              onCorkboard: { showingGuestBook = true },
                               showsCat: current == mochiRoom,
                               accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
                         .onTapGesture { if current == mochiRoom { openActions() } }
@@ -106,6 +111,8 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
         .navigationDestination(isPresented: $showingMe) { MeView() }
         .navigationDestination(isPresented: $showingDiary) { DiaryView() }
+        .navigationDestination(isPresented: $showingGuestBook) { GuestBookView() }
+        .navigationDestination(isPresented: $showingActivity) { ActivityView() }
         .onAppear { if actionsOpen && bubble.isEmpty { bubble = greeting } }
     }
 

@@ -202,3 +202,28 @@ public extension SceneArt {
         PixelRect(96, 100, 140, 1, 0x6E4529)
     ]
 }
+
+public extension SceneArt {
+    /// The corkboard on the living room wall, under the shelf, with up to three notes pinned. Matches the board (V9).
+    static func corkboard(notes: Int, x: Int = 204, y: Int = 84, w: Int = 92, h: Int = 48) -> [PixelRect] {
+        guard notes > 0 else { return [] }
+        var o = [PixelRect(x, y, w, h, 0x8A5A3A), PixelRect(x + 3, y + 3, w - 6, h - 6, 0xC99A62)]
+        for i in 0..<((w - 6) * (h - 6) / 40) {
+            o.append(PixelRect(x + 4 + (i * 37) % (w - 8), y + 4 + (i * 23) % (h - 8), 1, 1, 0xB5834F))
+        }
+        let spots: [(Int, Int, UInt32, Bool)] = [(10, 12, 0xF9E08A, false), (36, 8, 0xCFE5F5, true), (66, 16, 0xFFFDF8, false)]
+        for (dx, dy, colour, big) in spots.prefix(min(notes, spots.count)) {
+            let nw = big ? 20 : 16, nh = big ? 17 : 14
+            let nx = x + dx, ny = y + dy
+            o.append(PixelRect(nx + 1, ny + 1, nw, nh, 0xA87C4F))
+            o.append(PixelRect(nx, ny, nw, nh, colour))
+            var ly = ny + 5
+            while ly < ny + nh - 2 {
+                o.append(PixelRect(nx + 3, ly, nw - 6 - (ly % 2) * 3, 1, 0x9A8378))
+                ly += 3
+            }
+            o.append(PixelRect(nx + nw / 2 - 1, ny - 1, 2, 2, 0xD85A30))
+        }
+        return o
+    }
+}

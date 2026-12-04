@@ -42,6 +42,11 @@ struct RoomScene: View {
     var pose: CatPose
     var outfits: [Outfit] = []
     var furniture: [Furniture] = []
+    /// Notes pinned to the corkboard. The board only appears once the first note arrives.
+    var corkboardNotes = 0
+    var onCorkboard: (() -> Void)?
+    /// Visiting cats, drawn sitting beside the main cat.
+    var guests: [Coat] = []
     var showsCat = true
     var accessibilityText: Text
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,6 +60,20 @@ struct RoomScene: View {
                         .interpolation(.none)
                         .resizable()
                         .frame(width: geo.size.width, height: geo.size.width * 0.75)
+                }
+                if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
+                    Button(action: onCorkboard) {
+                        Rectangle().fill(Color.clear).contentShape(Rectangle())
+                    }
+                    .frame(width: 92 * s, height: 48 * s)
+                    .offset(x: 204 * s, y: 84 * s)
+                    .accessibilityLabel(Text("Corkboard with notes from friends. Opens the guest book."))
+                }
+                ForEach(Array(guests.prefix(3).enumerated()), id: \.offset) { i, guestCoat in
+                    let spot = [CGPoint(x: 196, y: 150), CGPoint(x: 40, y: 156), CGPoint(x: 250, y: 120)][i]
+                    PixelSprite(grid: SpriteGrids.sit, coat: guestCoat, scale: 4 * s)
+                        .offset(x: spot.x * s, y: spot.y * s)
+                        .accessibilityHidden(true)
                 }
                 if showsCat {
                     if reduceMotion {
@@ -101,6 +120,7 @@ struct RoomScene: View {
             for kind in [FindKind.fish, .yarn, .leaf] where shelf.contains(kind) {
                 base += SceneArt.shelfItems[kind] ?? []
             }
+            base += SceneArt.corkboard(notes: corkboardNotes)
             for item in furniture { base += item.pixels }
             return base
         }

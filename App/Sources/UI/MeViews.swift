@@ -4,6 +4,7 @@ import MeowtownCore
 /// Me: your picture opens this. History, daily goal, privacy, settings and help.
 struct MeView: View {
     @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
 
     var body: some View {
         List {
@@ -34,6 +35,9 @@ struct MeView: View {
             }
             Section {
                 NavigationLink { DiaryView() } label: { row(String(localized: "\(game.catName)'s diary"), String(localized: "Today")) }
+                NavigationLink { GuestBookView() } label: {
+                    row(String(localized: "Guest book"), friends.guestBook.count == 1 ? String(localized: "1 note") : String(localized: "\(friends.guestBook.count) notes"))
+                }
                 NavigationLink { HistoryView() } label: { row(String(localized: "History"), String(localized: "This week")) }
                 NavigationLink { GoalSettingsView() } label: { row(String(localized: "Daily goal"), "\(game.goal.target.formatted()) steps") }
                 NavigationLink { PrivacySettingsView() } label: { row(String(localized: "Privacy and sharing"), "") }

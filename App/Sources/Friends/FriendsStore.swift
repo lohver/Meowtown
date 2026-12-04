@@ -1,0 +1,175 @@
+import Foundation
+import Observation
+import SwiftData
+import MeowtownCore
+
+/// Friends, visits, gifts and the guest book. Everything is saved locally first and sent when online.
+@MainActor
+@Observable
+final class FriendsStore {
+    private(set) var friends: [Friend] = []
+    private(set) var inbox: [Mail] = []
+    private(set) var errorMessage: String?
+    private(set) var isLoading = false
+
+    @ObservationIgnored let service: FriendsService
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let game: GameStore
+
+    init(service: FriendsService, context: ModelContext, game: GameStore) {
+        self.service = service
+        self.context = context
+        self.game = game
+        loadLocal()
+    }
+
+    // MARK: - What the screens show
+
+    /// Every note friends have left, newest first.
+    var guestBook: [Mail] { inbox.filter(\.pinsToCorkboard).sorted { $0.created > $1.created } }
+    /// The newest few, pinned to the corkboard on the living room wall.
+    var corkboard: [Mail] { FriendRules.corkboard(inbox) }
+    var unreadCount: Int { unreadIDs.count }
+    private var unreadIDs: Set<String> = []
+
+    func friend(_ id: String) -> Friend? { friends.first { $0.id == id } }
+
+    // MARK: - Sync
+
+    func refresh() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let remote = try await service.friends()
+            for friend in remote where !isBlocked(friend.id) { upsert(friend) }
+            let arrived = try await service.inbox()
+            for mail in arrived where !isBlocked(mail.fromFriendID) {
+                receive(mail)
+            }
+            try await service.clearInbox(arrived.map(\.id))
+            await flushOutbox()
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
+            Log.app.error("Friends refresh failed: \(error.localizedDescription, privacy: .public)")
+        }
+        save()
+        loadLocal()
+    }
+
+    private func receive(_ mail: Mail) {
+        let id = mail.id
+        let existing = FetchDescriptor<MailItem>(predicate: #Predicate { $0.mailID == id })
+        guard ((try? context.fetchCount(existing)) ?? 0) == 0,
+              let data = try? JSONEncoder().encode(mail) else { return }
+        context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: false))
+        if mail.kind == .gift, let find = mail.find { game.receiveGift(find) }
+    }
+
+    private func flushOutbox() async {
+        let descriptor = FetchDescriptor<MailItem>(predicate: #Predicate { $0.isOutgoing && !$0.isSent })
+        for item in (try? context.fetch(descriptor)) ?? [] {
+            guard let mail = item.mail, let to = item.toFriendID else { continue }
+            do {
+                try await service.send(mail, to: to)
+                item.isSent = true
+            } catch {
+                Log.app.notice("Mail waits for next time: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+        }
+    }
+
+    // MARK: - Things you do
+
+    /// Leaves a gift (a spare find) and a note, or just a note. Saved now, sent when online.
+    /// Returns a message for the screen if it couldn't be left.
+    @discardableResult
+    func leave(find: FindKind?, note: String, for friendID: String) async -> String? {
+        let cleaned = FriendRules.cleanNote(note)
+        guard find != nil || !cleaned.isEmpty else { return String(localized: "Write a note or pick a gift first.") }
+        if let find, !game.giveAway(find) {
+            return String(localized: "You need a spare \(find.localizedName.lowercased()) to give. Your shelf keeps one of each.")
+        }
+        let mail = Mail(kind: find == nil ? .note : .gift, fromFriendID: "me", find: find, note: cleaned)
+        guard let data = try? JSONEncoder().encode(mail) else { return FriendsError.unavailable.errorDescription }
+        context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: true, toFriendID: friendID))
+        save()
+        await flushOutbox()
+        save()
+        return nil
+    }
+
+    func deleteNote(_ mailID: String) {
+        let descriptor = FetchDescriptor<MailItem>(predicate: #Predicate { $0.mailID == mailID })
+        for item in (try? context.fetch(descriptor)) ?? [] { context.delete(item) }
+        save()
+        loadLocal()
+    }
+
+    /// Removes a friend. Things built together stay.
+    func remove(_ friendID: String) async {
+        do { try await service.remove(friendID) } catch {
+            Log.app.notice("Remove will retry: \(error.localizedDescription, privacy: .public)")
+        }
+        let descriptor = FetchDescriptor<FriendItem>(predicate: #Predicate { $0.friendID == friendID })
+        for item in (try? context.fetch(descriptor)) ?? [] { context.delete(item) }
+        save()
+        loadLocal()
+    }
+
+    /// Blocks quietly: they leave your town, their notes go, and new invites from them are ignored. They aren't told.
+    func block(_ friendID: String) async {
+        do { try await service.remove(friendID) } catch {
+            Log.app.notice("Block will retry: \(error.localizedDescription, privacy: .public)")
+        }
+        let descriptor = FetchDescriptor<FriendItem>(predicate: #Predicate { $0.friendID == friendID })
+        if let item = try? context.fetch(descriptor).first {
+            item.isBlocked = true
+        }
+        for item in (try? context.fetch(FetchDescriptor<MailItem>())) ?? [] where item.mail?.fromFriendID == friendID {
+            context.delete(item)
+        }
+        save()
+        loadLocal()
+    }
+
+    func markAllRead() {
+        for item in (try? context.fetch(FetchDescriptor<MailItem>(predicate: #Predicate { !$0.isOutgoing && !$0.isRead }))) ?? [] {
+            item.isRead = true
+        }
+        save()
+        loadLocal()
+    }
+
+    // MARK: - Local storage
+
+    private func isBlocked(_ id: String) -> Bool {
+        let descriptor = FetchDescriptor<FriendItem>(predicate: #Predicate { $0.friendID == id && $0.isBlocked })
+        return ((try? context.fetchCount(descriptor)) ?? 0) > 0
+    }
+
+    private func upsert(_ friend: Friend) {
+        let id = friend.id
+        let descriptor = FetchDescriptor<FriendItem>(predicate: #Predicate { $0.friendID == id })
+        if let item = try? context.fetch(descriptor).first {
+            item.update(friend)
+        } else if let data = try? JSONEncoder().encode(friend) {
+            context.insert(FriendItem(friendID: friend.id, data: data))
+        }
+    }
+
+    private func loadLocal() {
+        let friendItems = (try? context.fetch(FetchDescriptor<FriendItem>(sortBy: [SortDescriptor(\.addedAt)]))) ?? []
+        friends = friendItems.filter { !$0.isBlocked }.compactMap(\.friend)
+        let mailItems = (try? context.fetch(FetchDescriptor<MailItem>(predicate: #Predicate { !$0.isOutgoing }))) ?? []
+        inbox = mailItems.compactMap(\.mail).sorted { $0.created > $1.created }
+        unreadIDs = Set(mailItems.filter { !$0.isRead }.map(\.mailID))
+    }
+
+    private func save() {
+        do { try context.save() } catch {
+            Log.data.error("Friends save failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}

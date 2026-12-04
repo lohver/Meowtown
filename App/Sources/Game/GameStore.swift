@@ -138,6 +138,20 @@ final class GameStore {
         return used
     }
 
+    /// A gift from a friend goes on the shelf.
+    func receiveGift(_ kind: FindKind) {
+        addFind(kind)
+        save()
+    }
+
+    /// Gives a spare away. Returns false if there isn't a spare; the shelf always keeps one of each.
+    func giveAway(_ kind: FindKind) -> Bool {
+        guard FriendRules.canGift(kind, from: shelf) else { return false }
+        removeFinds(kind, 1)
+        save()
+        return true
+    }
+
     #if DEBUG
     func addFindsForTesting(_ finds: [FindKind: Int]) {
         for (kind, count) in finds { for _ in 0..<count { addFind(kind) } }
@@ -548,6 +562,8 @@ final class GameStore {
             try context.delete(model: DayRecord.self)
             try context.delete(model: FindStock.self)
             try context.delete(model: OwnedItem.self)
+            try context.delete(model: FriendItem.self)
+            try context.delete(model: MailItem.self)
             try context.delete(model: Player.self)
             try context.save()
         } catch {

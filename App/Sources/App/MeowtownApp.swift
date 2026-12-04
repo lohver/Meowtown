@@ -12,8 +12,9 @@ struct MeowtownApp: App {
         WindowGroup {
             Group {
                 switch launch {
-                case .ready(let container, let game):
+                case .ready(let container, let game, let friends):
                     AppRoot(game: game)
+                        .environment(friends)
                         .modelContainer(container)
                 case .failed(let message):
                     StartupErrorView(message: message) { launch = AppLaunch.make() }
@@ -22,9 +23,14 @@ struct MeowtownApp: App {
             .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
-            if case .ready(_, let game) = launch {
+            if case .ready(_, let game, let friends) = launch {
                 game.isInForeground = phase == .active
-                if phase == .active { Task { await game.refresh() } }
+                if phase == .active {
+                    Task {
+                        await game.refresh()
+                        await friends.refresh()
+                    }
+                }
             }
         }
     }
@@ -44,7 +50,7 @@ extension DemoOptions {
 }
 
 enum AppLaunch {
-    case ready(ModelContainer, GameStore)
+    case ready(ModelContainer, GameStore, FriendsStore)
     case failed(String)
 
     @MainActor
@@ -65,7 +71,9 @@ enum AppLaunch {
             #if DEBUG
             if args.contains("-zoomies") { game.pretendRunningNow() }
             #endif
-            return .ready(container, game)
+            let friendsService: FriendsService = useDemo ? DemoFriendsService(now: DemoOptions.clock()()) : UnavailableFriendsService()
+            let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
+            return .ready(container, game, friends)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")
             return .failed(String(localized: "Meowtown couldn't open its saved data. Please restart the app. If this keeps happening, contact us from the App Store page."))
@@ -102,6 +110,7 @@ enum DemoOptions {
 
 struct AppRoot: View {
     let game: GameStore
+    @Environment(FriendsStore.self) private var friends
 
     var body: some View {
         Group {
@@ -123,6 +132,7 @@ struct AppRoot: View {
         .task {
             game.startObserving()
             await game.refresh()
+            await friends.refresh()
         }
     }
 }

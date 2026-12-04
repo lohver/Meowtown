@@ -296,3 +296,53 @@ final class FurnitureTests: XCTestCase {
         }
     }
 }
+
+final class FriendTests: XCTestCase {
+    private func friend(guests: Int = 0, seats: Int = 3, quiet: Bool = true) -> Friend {
+        Friend(id: "jamie", name: "Jamie", catName: "Pepper", coat: .black, personality: .shy,
+               status: CatStatus(activity: .atHome, guests: guests, seats: seats, quietHours: quiet))
+    }
+
+    func testNotesAreShortAndTidy() {
+        let long = String(repeating: "a", count: 200)
+        XCTAssertEqual(Mail(kind: .note, fromFriendID: "x", note: long).note?.count, Mail.maxNoteLength)
+        XCTAssertEqual(Mail(kind: .note, fromFriendID: "x", note: "  hi\nthere ").note, "hi there")
+        XCTAssertNil(Mail(kind: .gift, fromFriendID: "x", find: .fish, note: "   ").note)
+    }
+
+    func testGiftsAreSparesOnly() {
+        var shelf = Shelf()
+        shelf.add(.fish)
+        XCTAssertFalse(FriendRules.canGift(.fish, from: shelf))
+        shelf.add(.fish)
+        XCTAssertTrue(FriendRules.canGift(.fish, from: shelf))
+    }
+
+    func testVisitsNeedASeatAndDaytime() {
+        XCTAssertTrue(FriendRules.canVisit(friend(), hour: 14))
+        XCTAssertFalse(FriendRules.canVisit(friend(guests: 3, seats: 3), hour: 14))
+        XCTAssertFalse(FriendRules.canVisit(friend(), hour: 23))
+        XCTAssertTrue(FriendRules.canVisit(friend(quiet: false), hour: 23))
+    }
+
+    func testCorkboardShowsNewestThree() {
+        let base = Date(timeIntervalSince1970: 0)
+        let notes = (0..<5).map { Mail(kind: .note, fromFriendID: "f\($0)", note: "n\($0)", created: base.addingTimeInterval(Double($0))) }
+        XCTAssertEqual(FriendRules.corkboard(notes).map(\.note), ["n4", "n3", "n2"])
+    }
+
+    func testBlockingRemovesTheirMail() {
+        let mail = [Mail(kind: .note, fromFriendID: "sam", note: "hi"), Mail(kind: .note, fromFriendID: "jamie", note: "yo")]
+        XCTAssertEqual(FriendRules.afterBlocking("sam", mail: mail).map(\.fromFriendID), ["jamie"])
+    }
+
+    func testSharedStepsAreRounded() {
+        XCTAssertEqual(FriendRules.roundedSteps(5_180), 5_200)
+        XCTAssertEqual(Friend(id: "a", name: "A", catName: "B", coat: .grey, personality: .curious,
+                              status: CatStatus(activity: .asleep), stepsShared: 7_249).stepsShared, 7_200)
+    }
+
+    func testShyCatsLikeASlowBlinkFirst() {
+        XCTAssertEqual(Personality.shy.likesFirst, .slowBlink)
+    }
+}
