@@ -272,7 +272,9 @@ struct ColinWelcome: View {
                 .frame(width: 44, height: 44)
                 .background(Theme.cream, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityHidden(true)
-            Text("Welcome home, \(game.catName)! \(possessive.prefix(1).uppercased() + possessive.dropFirst()) shelf is empty for now. Every find you walk for goes up there.")
+            Text(game.shelfKinds.isEmpty
+                 ? String(localized: "Welcome home, \(game.catName)! \(possessive.prefix(1).uppercased() + possessive.dropFirst()) shelf is empty for now. Every find you walk for goes up there.")
+                 : String(localized: "Welcome home, \(game.catName)! Your walk today already filled a spot on \(possessive) shelf. Every find you walk for goes up there."))
                 .font(.subheadline).foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }

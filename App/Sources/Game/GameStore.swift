@@ -218,10 +218,10 @@ final class GameStore {
         return shelf
     }
 
-    /// The first day after adopting, before anything is on the shelf: Home shows Colin's welcome.
+    /// The day you adopt: Home shows Colin's welcome.
     var isDayOne: Bool {
         guard let player else { return false }
-        return calendar.isDate(player.createdAt, inSameDayAs: now()) && shelfKinds.isEmpty
+        return calendar.isDate(player.createdAt, inSameDayAs: now())
     }
 
     // MARK: - Onboarding

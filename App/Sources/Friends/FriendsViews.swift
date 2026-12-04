@@ -491,12 +491,15 @@ struct VisitorCard: View {
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
             Spacer(minLength: 8)
-            Button("Say hello") {
+            Button {
                 said = true
                 Haptics.tap()
+            } label: {
+                Text("Say hello").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: Theme.touch, minHeight: Theme.touch)
+                    .contentShape(Rectangle())
             }
-            .font(.subheadline.weight(.semibold))
-            .frame(minHeight: Theme.touch)
             .disabled(said)
         }
         .card()

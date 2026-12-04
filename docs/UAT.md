@@ -64,6 +64,10 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-01, 03, 04 The welcome card is read as one card, so the test now looks for it as a card (test fix).
 - Accessibility audit: cat hints in Collection were cut off at large text sizes, rows in Me cut off their values, and the walk card's progress bar was a tiny separate element. Fixed: hints wrap, Me rows stack at large sizes, the walk card reads as one.
 
+## Found by the Intel run (35 of 37 passed)
+- UAT-01, 03 A new player who had already walked that day got finds straight away, which hid Colin's welcome: it only showed with an empty shelf. Fixed: the welcome shows all of adoption day, with wording for a shelf that already has something on it.
+- Accessibility: the Say hello button was smaller than 44 points. Fixed. The audit now fails the build for missing labels, small tap areas, cut-off text and wrong traits.
+
 ## Found while writing these
 - Goal settings offer Distance and Wheelchair pushes, but the app only reads steps from Health. To fix before launch: read distance and wheelchair pushes too.
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.

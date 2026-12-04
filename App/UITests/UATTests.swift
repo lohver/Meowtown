@@ -29,6 +29,12 @@ final class UATTests: XCTestCase {
 
     private var scene: XCUIElement { app.descendants(matching: .any)["roomScene"] }
 
+    /// Steps walked before adopting can bring finds straight away; put them on the shelf to carry on.
+    private func dismissCelebration() {
+        let shelf = app.buttons["Put it on the shelf"]
+        if shelf.waitForExistence(timeout: 3) { shelf.tap() }
+    }
+
     private func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
 
     private func openMe() {
@@ -64,6 +70,7 @@ final class UATTests: XCTestCase {
         app.buttons["Continue"].tap()
         wait(app.buttons["Not now"])
         app.buttons["Not now"].tap()
+        dismissCelebration()
         wait(app.staticTexts["Living room"])
         wait(text("Welcome home, Pip"))
     }
@@ -86,6 +93,7 @@ final class UATTests: XCTestCase {
         app.buttons["Continue"].tap()
         wait(app.buttons["Not now"])
         app.buttons["Not now"].tap()
+        dismissCelebration()
         wait(text("Welcome home, Mochi"))
     }
 
@@ -438,7 +446,7 @@ final class UATTests: XCTestCase {
         wait(scene)
         try app.performAccessibilityAudit(for: [.textClipped]) { issue in
             print("ACCESSIBILITY largest text: \(issue.compactDescription) on \(issue.element?.label ?? "?")")
-            return true
+            return false
         }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.lifetime = .keepAlways
@@ -446,9 +454,15 @@ final class UATTests: XCTestCase {
     }
 
     private func audit(_ screen: String) throws {
-        try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
+        // These must be clean: every control labelled, big enough to tap, no cut-off text, correct traits.
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
             print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
-            return true   // Logged for review while the backlog is cleared.
+            return false
+        }
+        // Dynamic Type is checked for real at the largest size in UAT-33; this audit's notes are logged for review.
+        try app.performAccessibilityAudit(for: [.dynamicType]) { issue in
+            print("ACCESSIBILITY note \(screen): \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+            return true
         }
     }
 }
