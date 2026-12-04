@@ -42,12 +42,12 @@ struct RoomScene: View {
     var pose: CatPose
     var outfits: [Outfit] = []
     var furniture: [Furniture] = []
+    var wall: WallStyle = .cream
     /// Notes pinned to the corkboard. The board only appears once the first note arrives.
     var corkboardNotes = 0
     var onCorkboard: (() -> Void)?
     /// Visiting cats, drawn sitting beside the main cat.
     var guests: [Coat] = []
-    var wall: WallStyle = .cream
     var showsCat = true
     var accessibilityText: Text
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

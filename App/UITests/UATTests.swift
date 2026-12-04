@@ -193,6 +193,17 @@ final class UATTests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
+    func testUAT39_wallpaper() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(app.buttons["Decorate"])
+        app.buttons["Decorate"].tap()
+        let mint = app.buttons["Mint walls"]
+        wait(mint)
+        mint.tap()
+        XCTAssertTrue(mint.isSelected)
+        app.buttons["Done"].tap()
+    }
+
     func testUAT13_cosyMode() {
         launch("-demoPlayer", "-demoHour", "20")
         wait(app.buttons["Cosy mode, full screen"])

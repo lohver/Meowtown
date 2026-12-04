@@ -14,12 +14,30 @@ struct DecorateView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     RoomScene(room: .livingRoom, evening: game.isEvening, shelf: game.shelfKinds,
                               coat: game.player?.coat ?? .calico, pose: .sitting,
-                              outfits: game.player?.outfitsWorn ?? [], furniture: placed,
+                              outfits: game.player?.outfitsWorn ?? [], furniture: placed, wall: game.player?.wall ?? .cream,
                               accessibilityText: Text(sceneText(placed)))
                     Text(seatLine).font(.subheadline).foregroundStyle(Theme.ink2)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                         ForEach(Furniture.allCases, id: \.self) { item in
                             tile(item, isEarned: earned.contains(item), isPlaced: placed.contains(item))
+                        }
+                    }
+                    Text("Walls").font(.headline).foregroundStyle(Theme.ink)
+                    HStack(spacing: 10) {
+                        ForEach(WallStyle.allCases, id: \.self) { style in
+                            let on = (game.player?.wall ?? .cream) == style
+                            Button { game.setWall(style) } label: {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color(hex: style.colours.wall))
+                                    .overlay(HStack(spacing: 6) {
+                                        ForEach(0..<3, id: \.self) { _ in Rectangle().fill(Color(hex: style.colours.stripe)).frame(width: 4) }
+                                    })
+                                    .frame(maxWidth: .infinity, minHeight: 56)
+                                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Theme.ink : Theme.cardBorder, lineWidth: on ? 2 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(style.localizedName))
+                            .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
                     Text("Tap an item to put it out or away.")
@@ -107,6 +125,17 @@ extension Furniture {
         case 0: return String(localized: "Decoration")
         case 1: return String(localized: "+1 seat")
         default: return String(localized: "+\(seats) seats")
+        }
+    }
+}
+
+extension WallStyle {
+    var localizedName: String {
+        switch self {
+        case .cream: return String(localized: "Cream walls")
+        case .blue: return String(localized: "Blue walls")
+        case .mint: return String(localized: "Mint walls")
+        case .lilac: return String(localized: "Lilac walls")
         }
     }
 }

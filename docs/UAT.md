@@ -24,6 +24,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-10 House: open it and go into the kitchen. [testUAT10_houseToKitchen]
 - UAT-11 Build the bathroom by chipping in finds; it becomes a room you can enter. [testUAT11_buildARoom]
 - UAT-12 Decorate: put the lantern out, then away. [testUAT12_decorate]
+- UAT-39 Decorate: choose mint walls for your living room; friends see them when they visit. [testUAT39_wallpaper]
 - UAT-13 Cosy mode opens full screen and closes with Done. [testUAT13_cosyMode]
 - UAT-14 No steps by late morning: the help card and Open the Health app button. [testUAT14_noSteps]
 - UAT-15 Zoomies, goal reached and rest day show their cards. [testUAT15_dayStates]

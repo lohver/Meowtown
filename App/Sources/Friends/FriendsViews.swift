@@ -341,7 +341,7 @@ struct VisitView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     let isHome = friend.status.activity == .atHome || friend.status.activity == .asleep
                     RoomScene(room: friend.status.room, evening: game.isEvening, shelf: [], coat: friend.coat, pose: .sitting,
-                              guests: [game.player?.coat ?? .calico], wall: friend.wall ?? .cream, showsCat: isHome,
+                              wall: friend.wall ?? .cream, guests: [game.player?.coat ?? .calico], showsCat: isHome,
                               accessibilityText: Text(isHome ? "\(friend.catName) and \(game.catName) in \(friend.name)'s room"
                                                       : "\(game.catName) in \(friend.name)'s room. \(friend.catName) is out."))
                     if isHome {

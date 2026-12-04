@@ -158,6 +158,11 @@ final class GameStore {
         return used
     }
 
+    func setWall(_ wall: WallStyle) {
+        player?.wallRaw = wall.rawValue
+        save()
+    }
+
     func setOwnerName(_ name: String) {
         player?.ownerName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
         save()
@@ -167,11 +172,13 @@ final class GameStore {
     func profileForFriends() -> Friend? {
         guard let player else { return nil }
         let activity: CatStatus.Activity = mochiPose == .sleeping ? .asleep : .atHome
-        return Friend(id: "me", name: player.ownerName.isEmpty ? String(localized: "A friend") : player.ownerName,
-                      catName: player.catName, coat: player.coat, personality: .curious,
-                      status: CatStatus(activity: activity, room: mochiRoom, guests: 0, seats: totalGuestSeats,
-                                        quietHours: player.quietHours),
-                      stepsShared: player.showStepsToFriends ? today.total : nil)
+        var me = Friend(id: "me", name: player.ownerName.isEmpty ? String(localized: "A friend") : player.ownerName,
+                        catName: player.catName, coat: player.coat, personality: .curious,
+                        status: CatStatus(activity: activity, room: mochiRoom, guests: 0, seats: totalGuestSeats,
+                                          quietHours: player.quietHours),
+                        stepsShared: player.showStepsToFriends ? today.total : nil)
+        me.wall = player.wall
+        return me
     }
 
     /// A gift from a friend goes on the shelf.

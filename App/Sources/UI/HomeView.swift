@@ -33,6 +33,7 @@ struct HomeView: View {
                               pose: current == mochiRoom ? game.mochiPose : .sitting,
                               outfits: game.player?.outfitsWorn ?? [],
                               furniture: current == .livingRoom ? game.placedFurniture : [],
+                              wall: game.player?.wall ?? .cream,
                               corkboardNotes: friends.corkboard.count,
                               onCorkboard: { showingGuestBook = true },
                               guests: current == .livingRoom ? friends.visitors.map(\.coat) : [],
