@@ -1,10 +1,10 @@
 #!/bin/bash
 # Takes screenshots of key screens on the simulator for visual checks. Used by CI.
-# Usage: scripts/screenshots.sh <simulator-udid>
+# Usage: scripts/screenshots.sh <simulator-udid> [output-folder]
 set -uo pipefail
 UDID="$1"
 BUNDLE=com.lohver.meowtown
-OUT=Screenshots
+OUT="${2:-Screenshots}"
 mkdir -p "$OUT"
 APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/Meowtown.app" -maxdepth 6 | head -1)
 if [ -z "$APP" ]; then echo "App not found"; exit 1; fi
