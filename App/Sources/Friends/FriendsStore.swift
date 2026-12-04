@@ -57,6 +57,7 @@ final class FriendsStore {
                 upsert(friend)
                 game.meetCat("friend:\(friend.id)")
             }
+            loadLocal()
             let arrived = try await service.inbox()
             for mail in arrived where !isBlocked(mail.fromFriendID) {
                 receive(mail)
