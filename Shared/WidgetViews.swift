@@ -22,7 +22,7 @@ struct MochiWidgetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(s.catName)'s walk").font(.headline)
                 Text("\(s.steps.formatted()) of \(s.goal.formatted())")
-                ProgressView(value: s.progress)
+                ProgressView(value: s.progress).tint(.primary)
             }
         case .accessoryInline:
             Text("\(s.catName): \(s.steps.formatted()) steps")

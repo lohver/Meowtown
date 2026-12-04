@@ -332,13 +332,17 @@ struct WakeAlarmView: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    if isSaving { ProgressView() } else { Text("Save") }
+                    if isSaving { ProgressView().tint(Theme.cream) } else { Text("Save") }
                 }
+                .buttonStyle(PrimaryButtonStyle())
                 .disabled(isSaving)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
+        .tint(Theme.ink)
         .navigationTitle(Text("Wake-up alarm"))
         .onAppear {
             guard !loaded, let saved = game.player?.wakeAlarm else { return }

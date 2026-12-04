@@ -84,6 +84,12 @@ final class GameStore {
         return shelf
     }
 
+    /// The first day after adopting, before anything is on the shelf: Home shows Colin's welcome.
+    var isDayOne: Bool {
+        guard let player else { return false }
+        return calendar.isDate(player.createdAt, inSameDayAs: now()) && shelfKinds.isEmpty
+    }
+
     // MARK: - Onboarding
 
     /// Creates the player when onboarding finishes. The goal is suggested from the last two weeks of steps.
@@ -100,6 +106,17 @@ final class GameStore {
     }
 
     /// Creates a ready-made player for screenshots and simulator testing (`-demoPlayer`).
+    /// A brand-new player for screenshots of day one.
+    func seedDayOneIfNeeded() {
+        guard player == nil else { return }
+        let fresh = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 5_000))
+        fresh.hasFinishedOnboarding = true
+        fresh.createdAt = now()
+        context.insert(fresh)
+        save()
+        player = fresh
+    }
+
     func seedDemoPlayerIfNeeded() {
         guard player == nil else { return }
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))

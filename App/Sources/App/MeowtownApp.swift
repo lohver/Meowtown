@@ -41,12 +41,15 @@ enum AppLaunch {
         let useDemo = args.contains("-demoSteps") || isSimulator
         do {
             let container = try Persistence.makeContainer(inMemory: args.contains("-inMemory"))
-            let source: StepSource = useDemo ? DemoStepSource() : HealthKitStepSource()
+            let source: StepSource = useDemo
+                ? DemoStepSource(today: DaySteps(walking: args.contains("-dayOne") ? 820 : 5_180, running: 0))
+                : HealthKitStepSource()
             let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock(),
                                  notifier: LocalNotifier())
             // HealthKit can wake the app in the background; finds then arrive as notifications.
             game.isInForeground = UIApplication.shared.applicationState != .background
             if args.contains("-demoPlayer") { game.seedDemoPlayerIfNeeded() }
+            if args.contains("-dayOne") { game.seedDayOneIfNeeded() }
             return .ready(container, game)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")

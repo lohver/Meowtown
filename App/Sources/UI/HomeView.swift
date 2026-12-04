@@ -56,7 +56,9 @@ struct HomeView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
                     WalkCard()
-                    if current == mochiRoom {
+                    if game.isDayOne {
+                        ColinWelcome()
+                    } else if current == mochiRoom {
                         Label("Tap \(game.catName) to pet or play", systemImage: "hand.tap")
                             .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
                     }
@@ -128,6 +130,10 @@ struct WalkCard: View {
                 .tint(Theme.walk)
                 .accessibilityLabel(Text("Progress to today's goal"))
             Text(nextLine).font(.footnote).foregroundStyle(Theme.ink2)
+            if game.isDayOne {
+                Text("We set a gentle first goal from your recent walking. You can change it any time in Me.")
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
         }
         .card()
     }
@@ -212,5 +218,26 @@ extension FindKind {
         }
         let name = displayName.lowercased()
         return "aeiou".contains(name.first ?? "x") ? String(localized: "an \(name)") : String(localized: "a \(name)")
+    }
+}
+
+/// Colin's welcome on the first day, while the shelf is still empty.
+struct ColinWelcome: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        let possessive = (game.player?.sex ?? .ratherNotSay).possessive
+        HStack(alignment: .top, spacing: 12) {
+            PixelSprite(grid: SpriteGrids.colinHead, coat: .ginger, scale: 4)
+                .frame(width: 44, height: 44)
+                .background(Theme.cream, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+            Text("Welcome home, \(game.catName)! \(possessive.prefix(1).uppercased() + possessive.dropFirst()) shelf is empty for now. Every find you walk for goes up there.")
+                .font(.subheadline).foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Colin says: Welcome home, \(game.catName). Every find you walk for goes on the shelf."))
     }
 }

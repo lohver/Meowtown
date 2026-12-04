@@ -23,6 +23,7 @@ shot() {
 
 shot onboarding
 shot onboarding-notifications -screen notifyOnboarding
+shot day-one -dayOne -demoHour 9
 shot home-morning -demoPlayer -demoHour 9
 shot home-afternoon -demoPlayer -demoHour 14
 shot home-evening -demoPlayer -demoHour 20
