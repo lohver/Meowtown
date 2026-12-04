@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   uat:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # arm64 queues are often full; Intel is free too while the repo is public
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
