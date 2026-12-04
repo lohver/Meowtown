@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import CloudKit
 import MeowtownCore
 
 /// Friends, visits, gifts and the guest book. Everything is saved locally first and sent when online.
@@ -48,13 +49,21 @@ final class FriendsStore {
             }
             try await service.clearInbox(arrived.map(\.id))
             await flushOutbox()
+            if let me = game.profileForFriends() { try await service.publish(cat: me) }
             errorMessage = nil
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
+            errorMessage = Self.message(for: error)
             Log.app.error("Friends refresh failed: \(error.localizedDescription, privacy: .public)")
         }
         save()
         loadLocal()
+    }
+
+    static func message(for error: Error) -> String? {
+        if let ck = error as? CKError, [.networkUnavailable, .networkFailure, .serviceUnavailable].contains(ck.code) {
+            return FriendsError.offline.errorDescription
+        }
+        return (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
     }
 
     private func receive(_ mail: Mail) {

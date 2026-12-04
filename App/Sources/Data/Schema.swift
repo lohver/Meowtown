@@ -37,6 +37,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var purrHaptics: Bool = true
         var wakeAlarmData: Data = Data()
         var wakeAlarmID: String?
+        var ownerName: String = ""
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
 
@@ -66,6 +67,7 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.purrHaptics = true
             self.wakeAlarmData = Data()
             self.wakeAlarmID = nil
+            self.ownerName = ""
             self.builtRoomsRaw = RoomKind.livingRoom.rawValue
             self.roomBuildsData = Data()
         }

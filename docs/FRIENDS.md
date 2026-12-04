@@ -17,7 +17,7 @@
 - Your friends' zones appear in your shared database. The app keeps a local copy of each friend's `Cat`, `Status` and `House` for offline drawing.
 
 ## Adding a friend
-- Add a friend creates (once) the zone share and shows its URL as a link and a QR code. The share's public permission is none; each invite adds a participant by link, so a forwarded link still needs you to accept.
+- Add a friend asks for your first name once (what friends call you), then creates the zone share and shows its URL as a link and a QR code. Anyone with the link can join, so it is shared with people you know; you can remove anyone at any time.
 - Opening the link on a phone with Meowtown accepts the share (`userDidAcceptCloudKitShareWith`). Without the app, the App Clip shows the kitten and offers the download (later in Stage 3).
 - Accepting shows "what friends can and can't see" before anything is shared back. Then the new friend shares their own zone back to you, so the friendship is two-way.
 

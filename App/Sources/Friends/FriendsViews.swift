@@ -184,9 +184,11 @@ extension Friend {
 
 struct AddFriendView: View {
     @Environment(FriendsStore.self) private var friends
+    @Environment(GameStore.self) private var game
     @Environment(\.dismiss) private var dismiss
     @State private var link: URL?
     @State private var error: String?
+    @State private var name = ""
 
     var body: some View {
         NavigationStack {
@@ -194,7 +196,18 @@ struct AddFriendView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Send this link, or let them scan the code. Friends see your cat, never your steps.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
-                    if let link {
+                    if game.player?.ownerName.isEmpty ?? true {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("What should friends call you?").font(.headline).foregroundStyle(Theme.ink)
+                            TextField(String(localized: "Your first name"), text: $name)
+                                .textContentType(.givenName)
+                                .padding(12)
+                                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                            Button("Continue") { game.setOwnerName(name) }
+                                .buttonStyle(PrimaryButtonStyle())
+                                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                    } else if let link {
                         if let qr = QRCode.image(for: link.absoluteString) {
                             Image(decorative: qr, scale: 1).interpolation(.none).resizable()
                                 .frame(width: 220, height: 220)
@@ -225,7 +238,7 @@ struct AddFriendView: View {
     private func load() async {
         error = nil
         do { link = try await friends.service.inviteLink() } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
+            self.error = FriendsStore.message(for: error)
         }
     }
 }

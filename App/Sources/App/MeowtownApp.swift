@@ -5,6 +5,7 @@ import MeowtownCore
 
 @main
 struct MeowtownApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var launch = AppLaunch.make()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -71,13 +72,21 @@ enum AppLaunch {
             #if DEBUG
             if args.contains("-zoomies") { game.pretendRunningNow() }
             #endif
-            let friendsService: FriendsService = useDemo ? DemoFriendsService(now: DemoOptions.clock()()) : UnavailableFriendsService()
+            let friendsService: FriendsService = useDemo
+                ? DemoFriendsService(now: DemoOptions.clock()())
+                : (hasICloud ? CloudKitFriendsService() : UnavailableFriendsService())
             let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
             return .ready(container, game, friends)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")
             return .failed(String(localized: "Meowtown couldn't open its saved data. Please restart the app. If this keeps happening, contact us from the App Store page."))
         }
+    }
+
+    /// CloudKit is only touched when the app is signed with the iCloud container, so unsigned test builds never crash.
+    private static var hasICloud: Bool {
+        guard !isSimulator else { return false }
+        return FileManager.default.ubiquityIdentityToken != nil
     }
 
     private static var isSimulator: Bool {
@@ -133,6 +142,9 @@ struct AppRoot: View {
             game.startObserving()
             await game.refresh()
             await friends.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .friendAccepted)) { _ in
+            Task { await friends.refresh() }
         }
     }
 }

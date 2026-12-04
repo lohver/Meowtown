@@ -37,3 +37,10 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 - In the evening (6 to 9 pm), at 70% or more of your goal, one "Nearly there" nudge.
 - Set the wake-up alarm a few minutes ahead. It rings on silent, with Stop and Snooze. Snooze shows the sleeping cat for 9 minutes.
 - Delete account: the alarm is cancelled and the widgets go back to their empty state.
+
+## Friends (needs two Apple IDs, or Alvin plus one friend)
+- Before the first device build: in Xcode, Signing and Capabilities, check iCloud shows CloudKit with the container iCloud.com.lohver.meowtown (Xcode creates it on first build).
+- Town > Friends > Add a friend: enter your first name, then share the link. On the second phone, tap the link: Meowtown opens and the friend appears in Friends after a moment.
+- Visit the friend, leave a spare find and a note. On their phone, pull to refresh Friends or reopen the app: the find is on the shelf, the note is on the corkboard and in the guest book.
+- Block the friend: their notes go from the guest book, and they leave your friends list.
+- Turn on airplane mode and leave a note: it says nothing went wrong, and sends when you're back online.

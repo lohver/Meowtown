@@ -42,6 +42,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: Meowtown saves your photos with your cat to your photo library.
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
+        CKSharingSupported: true
         NSAlarmKitUsageDescription: Meowtown uses alarms only for the wake-up alarm you set, so your cat can wake you up.
     settings:
       base:
