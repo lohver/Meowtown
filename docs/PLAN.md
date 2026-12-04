@@ -12,13 +12,13 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Local persistence (SwiftData), item ownership with a source (earned, gift, purchase)
 
 ### Stage 2: Mochi at home
-- [x] Pixel sprite engine (sprites as text grids, coats, outfits; animation still to do)
-- [ ] Onboarding: Colin, name, sex, coat, Health explainer, notification explainer (done); day-one goal screen (to do)
+- [x] Pixel sprite engine (sprites as text grids, coats, outfits, idle blinking and sleepy z's; Reduce Motion keeps them still)
+- [x] Onboarding: Colin, name, sex, coat, Health explainer, notification explainer, day-one welcome and first goal
 - [x] Room view, room bar, house view, Mochi's daily rhythm
-- [ ] Walk card, finds, shelf, souvenirs, rest days, Zoomies
+- [x] Walk card, finds, shelf, souvenirs, rest days, Zoomies, goal reached, no steps, souvenir and cat detail
 - [x] Tap Mochi: pet, play, treat, dress up, photo with Mochi
 - [x] Build rooms from finds (house plots, build screen, bathroom and attic scenes)
-- [ ] Decorate and room themes (earned items only)
+- [x] Decorate with earned furniture (living room; room themes come with the Shop in Phase 2)
 - [x] Collection, diary, Mochi cam, history, goal settings, Me, privacy, settings, delete account
 - [x] Cosy mode
 - [x] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications (finds, evening nudge, daily cap, quiet overnight), wake-up alarm (AlarmKit, iOS 26)

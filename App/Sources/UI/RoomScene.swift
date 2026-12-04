@@ -44,6 +44,7 @@ struct RoomScene: View {
     var furniture: [Furniture] = []
     var showsCat = true
     var accessibilityText: Text
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -56,8 +57,15 @@ struct RoomScene: View {
                         .frame(width: geo.size.width, height: geo.size.width * 0.75)
                 }
                 if showsCat {
-                    PixelSprite(grid: grid, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
-                        .offset(x: catPosition.x * s, y: catPosition.y * s)
+                    if reduceMotion {
+                        cat(at: s, blink: false, tick: 0)
+                    } else {
+                        // A few small idle moments at four frames a second: blinking and sleepy z's.
+                        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                            let t = context.date.timeIntervalSinceReferenceDate
+                            cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75))
+                        }
+                    }
                 }
             }
         }
@@ -65,6 +73,21 @@ struct RoomScene: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
+    }
+
+    @ViewBuilder
+    private func cat(at s: CGFloat, blink: Bool, tick: Int) -> some View {
+        let sprite = blink && pose == .sitting ? IdleAnimation.blinking(grid) : grid
+        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
+            .offset(x: catPosition.x * s, y: catPosition.y * s)
+        if pose == .sleeping {
+            let rise = CGFloat(tick % 4) * 3
+            Text("z")
+                .font(.pixel(14 * s * 2, relativeTo: .caption))
+                .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
+                .offset(x: (catPosition.x + 76) * s, y: (catPosition.y - 14 - rise) * s)
+                .accessibilityHidden(true)
+        }
     }
 
     private var rects: [PixelRect] {
@@ -173,5 +196,18 @@ struct RoomBar: View {
         }
         .disabled(!rooms.indices.contains(index + offset))
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// Small idle touches. Eyes close by turning the eye pixels into fur for one frame.
+enum IdleAnimation {
+    @MainActor private static var blinkCache: [[String]: [String]] = [:]
+
+    @MainActor
+    static func blinking(_ grid: [String]) -> [String] {
+        if let cached = blinkCache[grid] { return cached }
+        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "b") }
+        blinkCache[grid] = closed
+        return closed
     }
 }
