@@ -9,6 +9,7 @@ public struct Friend: Codable, Equatable, Identifiable, Sendable {
     public var personality: Personality
     public var status: CatStatus
     public var stepsShared: Int?   // only if they turned on sharing, rounded
+    public var wall: WallStyle?   // nil for the default cream walls
 
     public init(id: String, name: String, catName: String, coat: Coat, personality: Personality,
                 status: CatStatus, stepsShared: Int? = nil) {
@@ -19,6 +20,32 @@ public struct Friend: Codable, Equatable, Identifiable, Sendable {
         self.personality = personality
         self.status = status
         self.stepsShared = stepsShared.map(FriendRules.roundedSteps)
+    }
+}
+
+/// The wallpaper in a living room, so every friend's home looks like theirs.
+public enum WallStyle: String, Codable, CaseIterable, Sendable {
+    case cream, blue, mint, lilac
+
+    /// Wall colour and stripe colour.
+    public var colours: (wall: UInt32, stripe: UInt32) {
+        switch self {
+        case .cream: return (0xF6E3C6, 0xF0D6B2)
+        case .blue: return (0xDFE9F3, 0xCFDDEB)
+        case .mint: return (0xDFF1E6, 0xCDE7D6)
+        case .lilac: return (0xE9E3F3, 0xDCD3EC)
+        }
+    }
+
+    /// Repaints the living room's walls.
+    public func paint(_ rects: [PixelRect]) -> [PixelRect] {
+        guard self != .cream else { return rects }
+        let from = WallStyle.cream.colours, to = colours
+        return rects.map { r in
+            if r.rgb == from.wall { return PixelRect(r.x, r.y, r.w, r.h, to.wall) }
+            if r.rgb == from.stripe { return PixelRect(r.x, r.y, r.w, r.h, to.stripe) }
+            return r
+        }
     }
 }
 

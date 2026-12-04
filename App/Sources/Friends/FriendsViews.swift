@@ -171,6 +171,7 @@ extension Friend {
         case .atHome: return String(localized: "\(catName) is at home")
         case .asleep: return String(localized: "\(catName) is asleep")
         case .visiting:
+            if status.visitingFriendID == FriendsStore.meID { return String(localized: "\(catName) is visiting you") }
             if let id = status.visitingFriendID, let other = friendName(id) {
                 return String(localized: "\(catName) is out visiting \(other)")
             }
@@ -339,7 +340,7 @@ struct VisitView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     RoomScene(room: friend.status.room, evening: game.isEvening, shelf: [], coat: friend.coat, pose: .sitting,
-                              guests: [game.player?.coat ?? .calico],
+                              guests: [game.player?.coat ?? .calico], wall: friend.wall ?? .cream,
                               accessibilityText: Text("\(friend.catName) and \(game.catName) in \(friend.name)'s room"))
                     SpeechBubble(text: message ?? String(localized: "\(game.catName) came along. \(friend.catName) is watching you both."))
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
@@ -465,5 +466,33 @@ struct LeaveGiftView: View {
         defer { isSending = false }
         error = await friends.leave(find: gift, note: note, for: friend.id)
         if error == nil { dismiss() }
+    }
+}
+
+// MARK: - A visitor at home (E4)
+
+struct VisitorCard: View {
+    @Environment(GameStore.self) private var game
+    let visitor: Friend
+    @State private var said = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CatAvatar(coat: visitor.coat)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(visitor.catName) is visiting").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(said ? String(localized: "\(visitor.catName) blinks at you slowly.") : String(localized: "From \(visitor.name)'s house"))
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            Spacer(minLength: 8)
+            Button("Say hello") {
+                said = true
+                Haptics.tap()
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: Theme.touch)
+            .disabled(said)
+        }
+        .card()
     }
 }

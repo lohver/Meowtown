@@ -35,6 +35,7 @@ struct HomeView: View {
                               furniture: current == .livingRoom ? game.placedFurniture : [],
                               corkboardNotes: friends.corkboard.count,
                               onCorkboard: { showingGuestBook = true },
+                              guests: current == .livingRoom ? friends.visitors.map(\.coat) : [],
                               showsCat: current == mochiRoom,
                               accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
                         .accessibilityIdentifier("roomScene")
@@ -82,6 +83,7 @@ struct HomeView: View {
                         RestDayCard(streakSafe: streakSafe)
                     case .normal, .goalReached: WalkCard()
                     }
+                    ForEach(friends.visitors) { VisitorCard(visitor: $0) }
                     if game.isDayOne {
                         ColinWelcome()
                     } else if current == mochiRoom {

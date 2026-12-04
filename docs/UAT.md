@@ -49,6 +49,8 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-29 The bell opens Activity with gifts and notes. [testUAT29_activity]
 - UAT-30 Add a friend asks for your first name, then shows the link and QR code. [testUAT30_addAFriend]
 - UAT-31 Block Sam: he leaves the list. [testUAT31_block]
+- UAT-34 A friend's cat visiting you shows in the room with Say hello. [testUAT34_visitorAtHome]
+- UAT-35 Visiting Jamie shows her own room (blue walls), with Pepper and your cat. [testUAT35_friendsHaveTheirOwnRoom]
 
 ## Accessibility
 - UAT-32 Apple's accessibility audit on Home, Collection and Me. [testUAT32_accessibilityAudit]

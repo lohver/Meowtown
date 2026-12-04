@@ -36,15 +36,17 @@ final class DemoFriendsService: FriendsService {
 
     init(now: Date = Date()) {
         let hour: TimeInterval = 3_600
+        var jamie = Friend(id: "jamie", name: "Jamie", catName: "Pepper", coat: .black, personality: .shy,
+                   status: CatStatus(activity: .atHome, room: .livingRoom, guests: 0, seats: 4))
+        jamie.wall = .blue
         list = [
-            Friend(id: "jamie", name: "Jamie", catName: "Pepper", coat: .black, personality: .shy,
-                   status: CatStatus(activity: .atHome, room: .livingRoom, guests: 0, seats: 4)),
+            jamie,
             Friend(id: "sam", name: "Sam", catName: "Kiwi", coat: .ginger, personality: .playful,
                    status: CatStatus(activity: .visiting, visitingFriendID: "priya")),
             Friend(id: "priya", name: "Priya", catName: "Oreo", coat: .tuxedo, personality: .curious,
                    status: CatStatus(activity: .atHome, guests: 2, seats: 5)),
             Friend(id: "weiling", name: "Wei Ling", catName: "Tofu", coat: .grey, personality: .sleepy,
-                   status: CatStatus(activity: .asleep, room: .bedroom)),
+                   status: CatStatus(activity: .visiting, visitingFriendID: FriendsStore.meID)),
         ]
         pending = [
             Mail(id: "demo-1", kind: .gift, fromFriendID: "jamie", find: .flower,
@@ -76,5 +78,19 @@ final class UnavailableFriendsService: FriendsService {
     func send(_ mail: Mail, to friendID: String) async throws { throw FriendsError.unavailable }
     func publish(cat: Friend) async throws {}
     func inviteLink() async throws -> URL { throw FriendsError.unavailable }
+    func remove(_ friendID: String) async throws {}
+}
+
+/// No friends yet: a brand-new player on the simulator.
+@MainActor
+final class EmptyFriendsService: FriendsService {
+    func friends() async throws -> [Friend] { [] }
+    func inbox() async throws -> [Mail] { [] }
+    func clearInbox(_ ids: [String]) async throws {}
+    func send(_ mail: Mail, to friendID: String) async throws {}
+    func publish(cat: Friend) async throws {}
+    func inviteLink() async throws -> URL {
+        URL(string: "https://www.icloud.com/share/meowtown-demo") ?? URL(fileURLWithPath: "/")
+    }
     func remove(_ friendID: String) async throws {}
 }

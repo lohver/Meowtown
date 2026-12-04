@@ -391,6 +391,18 @@ final class UATTests: XCTestCase {
         XCTAssertFalse(button("Sam").waitForExistence(timeout: 2))
     }
 
+    func testUAT34_visitorAtHome() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(text("Tofu is visiting"))
+        app.buttons["Say hello"].tap()
+        wait(text("blinks at you slowly"))
+    }
+
+    func testUAT35_friendsHaveTheirOwnRoom() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
+        wait(text("Pepper and Mochi in Jamie's room"))
+    }
+
     // MARK: - Accessibility
 
     func testUAT32_accessibilityAudit() throws {

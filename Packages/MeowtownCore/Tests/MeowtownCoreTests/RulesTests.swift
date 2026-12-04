@@ -346,3 +346,12 @@ final class FriendTests: XCTestCase {
         XCTAssertEqual(Personality.shy.likesFirst, .slowBlink)
     }
 }
+
+final class WallStyleTests: XCTestCase {
+    func testRepaintsOnlyTheWalls() {
+        let painted = WallStyle.blue.paint(SceneArt.livingRoomDay)
+        XCTAssertEqual(painted.count, SceneArt.livingRoomDay.count)
+        XCTAssertFalse(painted.contains { $0.rgb == 0xF6E3C6 })
+        XCTAssertEqual(WallStyle.cream.paint(SceneArt.livingRoomDay), SceneArt.livingRoomDay)
+    }
+}

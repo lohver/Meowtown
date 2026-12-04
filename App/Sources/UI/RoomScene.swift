@@ -47,6 +47,7 @@ struct RoomScene: View {
     var onCorkboard: (() -> Void)?
     /// Visiting cats, drawn sitting beside the main cat.
     var guests: [Coat] = []
+    var wall: WallStyle = .cream
     var showsCat = true
     var accessibilityText: Text
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -126,7 +127,7 @@ struct RoomScene: View {
             }
             base += SceneArt.corkboard(notes: corkboardNotes)
             for item in furniture { base += item.pixels }
-            return base
+            return wall.paint(base)
         }
     }
 

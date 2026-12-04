@@ -72,8 +72,9 @@ enum AppLaunch {
             #if DEBUG
             if args.contains("-zoomies") { game.pretendRunningNow() }
             #endif
+            // Pretend friends only for an established demo player; a brand-new player has none yet.
             let friendsService: FriendsService = useDemo
-                ? DemoFriendsService(now: Date())
+                ? (args.contains("-demoPlayer") ? DemoFriendsService(now: Date()) as FriendsService : EmptyFriendsService())
                 : (hasICloud ? CloudKitFriendsService() as FriendsService : UnavailableFriendsService())
             let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
             return .ready(container, game, friends)

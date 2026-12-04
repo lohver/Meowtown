@@ -56,4 +56,11 @@ final class FriendsStoreTests: XCTestCase {
         let empty = await store.leave(find: nil, note: "   ", for: "jamie")
         XCTAssertNotNil(empty)
     }
+
+    func testVisitorsAtHome() async throws {
+        let (store, _, _) = try await make()
+        await store.refresh()
+        XCTAssertEqual(store.visitors.map(\.catName), ["Tofu"])
+    }
 }
+
