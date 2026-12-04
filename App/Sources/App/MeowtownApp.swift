@@ -41,12 +41,12 @@ struct MeowtownApp: App {
 extension DemoOptions {
     /// Today's pretend steps for each demo state.
     static func demoToday(_ args: [String]) -> DaySteps {
-        if args.contains("-noSteps") { return DaySteps(walking: 0, running: 0) }
-        if args.contains("-dayOne") { return DaySteps(walking: 820, running: 0) }
-        if args.contains("-restDay") { return DaySteps(walking: 2_140, running: 0) }
-        if args.contains("-goalReached") { return DaySteps(walking: 7_240, running: 0) }
-        if args.contains("-zoomies") { return DaySteps(walking: 880, running: 2_140) }
-        return DaySteps(walking: 5_180, running: 0)
+        if args.contains("-noSteps") { return DaySteps(walking: 0, running: 0, metres: 0) }
+        if args.contains("-dayOne") { return DaySteps(walking: 820, running: 0, metres: 590) }
+        if args.contains("-restDay") { return DaySteps(walking: 2_140, running: 0, metres: 1540) }
+        if args.contains("-goalReached") { return DaySteps(walking: 7_240, running: 0, metres: 5212) }
+        if args.contains("-zoomies") { return DaySteps(walking: 880, running: 2_140, metres: 2174) }
+        return DaySteps(walking: 5_180, running: 0, metres: 3729)
     }
 }
 
