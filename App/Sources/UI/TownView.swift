@@ -252,3 +252,62 @@ struct NewLandView: View {
         .background(Theme.cream)
     }
 }
+
+// MARK: - A friend's town (Q2) and helping them explore (M6)
+
+struct FriendTownView: View {
+    @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
+    let friendID: String
+
+    var body: some View {
+        if let friend = friends.friend(friendID) {
+            let town = TownMap(areas: friend.townAreas ?? 0)
+            let tile: CGFloat = 14
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored")
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                    ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                        ZStack(alignment: .topLeading) {
+                            TownCanvas(town: town, tile: tile)
+                                .frame(width: tile * CGFloat(TownMap.size), height: tile * CGFloat(TownMap.size))
+                            Text(friend.name).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 3).background(Color.white.opacity(0.9))
+                                .offset(x: CGFloat(TownMap.homeTile.x) * tile - tile, y: CGFloat(TownMap.homeTile.y) * tile)
+                        }
+                    }
+                    .defaultScrollAnchor(.center)
+                    .frame(height: 320)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .accessibilityLabel(Text("\(friend.name)'s town, \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored"))
+
+                    if game.town.isAllExplored {
+                        let helping = game.player?.helpingFriendID == friend.id
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(helping ? String(localized: "\(game.catName) is helping \(friend.name) explore.")
+                                         : String(localized: "There's no new land in your town. Your walks can clear \(friend.name)'s clouds instead, and they keep what's uncovered."))
+                                .font(.subheadline).foregroundStyle(Theme.ink)
+                            Button(helping ? String(localized: "Stop helping") : String(localized: "Help \(friend.name) explore")) {
+                                game.setHelping(helping ? nil : friend.id)
+                            }
+                            .buttonStyle(helping ? AnyButtonStyle(SecondaryButtonStyle()) : AnyButtonStyle(PrimaryButtonStyle()))
+                        }
+                        .card()
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text("\(friend.name)'s town"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// Lets a button switch between two styles.
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}

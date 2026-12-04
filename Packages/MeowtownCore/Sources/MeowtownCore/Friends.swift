@@ -10,6 +10,9 @@ public struct Friend: Codable, Equatable, Identifiable, Sendable {
     public var status: CatStatus
     public var stepsShared: Int?   // only if they turned on sharing, rounded
     public var wall: WallStyle?   // nil for the default cream walls
+    /// How many areas of their town are explored, so friends can look around it.
+    /// Shared in areas, never steps: friends see the land, not the walking behind it.
+    public var townAreas: Int?
 
     public init(id: String, name: String, catName: String, coat: Coat, personality: Personality,
                 status: CatStatus, stepsShared: Int? = nil) {
@@ -96,7 +99,7 @@ public struct CatStatus: Codable, Equatable, Sendable {
 
 /// Something a friend leaves for you: a visit, a gift, a note or a photo.
 public struct Mail: Codable, Equatable, Identifiable, Sendable {
-    public enum Kind: String, Codable, Sendable { case visit, gift, note, groupPhoto, wanderedIn, projectInvite, chipIn }
+    public enum Kind: String, Codable, Sendable { case visit, gift, note, groupPhoto, wanderedIn, projectInvite, chipIn, helpExplore }
 
     public static let maxNoteLength = 120
 

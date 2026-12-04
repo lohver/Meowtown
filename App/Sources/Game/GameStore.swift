@@ -180,7 +180,22 @@ final class GameStore {
                                           quietHours: player.quietHours),
                         stepsShared: player.showStepsToFriends ? today.total : nil)
         me.wall = player.wall
+        me.townAreas = TownMap(exploreSteps: player.exploreSteps).areasCleared
         return me
+    }
+
+    /// A friend's walks clearing your clouds while their own town has no new land. Comes in whole areas.
+    func receiveExploreHelp(areas: Int) {
+        guard let player, areas > 0 else { return }
+        let explored = player.exploreSteps
+        player.exploreSteps = explored + areas * TownMap.stepsPerArea
+        pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
+        save()
+    }
+
+    func setHelping(_ friendID: String?) {
+        player?.helpingFriendID = friendID
+        save()
     }
 
     /// A gift from a friend goes on the shelf.
@@ -393,10 +408,14 @@ final class GameStore {
         bond.add(newSteps / 500)
         player.bond = bond
 
-        // Every step also explores the town.
+        // Every step also explores the town. Once there's no new land, they can help a friend explore instead.
         let explored = player.exploreSteps
-        player.exploreSteps = explored + newSteps
-        pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
+        if TownMap(exploreSteps: explored).isAllExplored, player.helpingFriendID != nil {
+            player.helpStepsToSend += newSteps
+        } else {
+            player.exploreSteps = explored + newSteps
+            pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
+        }
 
         // Award each threshold once per day.
         var awarded = record.findsAwarded

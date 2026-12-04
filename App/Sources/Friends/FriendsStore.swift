@@ -63,6 +63,7 @@ final class FriendsStore {
                 receive(mail)
             }
             try await service.clearInbox(arrived.map(\.id))
+            queueExploreHelp()
             await flushOutbox()
             checkWanderedHome()
             if let me = game.profileForFriends() { try await service.publish(cat: me) }
@@ -90,6 +91,7 @@ final class FriendsStore {
         context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: false))
         if mail.kind == .gift, let find = mail.find { game.receiveGift(find) }
         if mail.kind == .projectInvite || mail.kind == .chipIn { receiveProjectMail(mail) }
+        if mail.kind == .helpExplore, let areas = mail.count { game.receiveExploreHelp(areas: areas) }
         if let friend = friend(mail.fromFriendID) {
             switch mail.kind {
             case .gift: game.notifyVisit(title: String(localized: "\(friend.name) left you a gift"),
@@ -99,6 +101,8 @@ final class FriendsStore {
             case .projectInvite: game.notifyVisit(title: String(localized: "\(friend.name) started a project with you"),
                                                   body: String(localized: "Chip in some spare finds when you can."))
             case .chipIn: break
+            case .helpExplore: game.notifyVisit(title: String(localized: "\(friend.catName) is helping you explore"),
+                                                body: String(localized: "\(friend.name)'s walks are clearing your clouds."))
             default: game.notifyVisit(title: String(localized: "\(friend.catName) dropped by"), body: String(localized: "Open Meowtown to say hello."))
             }
         }
@@ -199,6 +203,16 @@ final class FriendsStore {
             project.record(by: mail.fromFriendID, kind: kind, count: count)
             store(project)
         }
+    }
+
+    /// Walks for a friend's town, sent as whole areas so no step count leaves the phone.
+    func queueExploreHelp() {
+        guard let player = game.player, let friendID = player.helpingFriendID,
+              friend(friendID) != nil else { return }
+        let help = TownMap.helpToSend(steps: player.helpStepsToSend)
+        guard help.areas > 0 else { return }
+        queue(Mail(kind: .helpExplore, fromFriendID: Self.meID, count: help.areas), to: friendID)
+        player.helpStepsToSend = help.leftover
     }
 
     private func store(_ project: Project) {

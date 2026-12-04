@@ -117,6 +117,7 @@ struct ActivityView: View {
         case .wanderedIn: return String(localized: "\(cat) wandered over for a nap")
         case .projectInvite: return String(localized: "\(name) started the \(mail.project?.kind?.name.lowercased() ?? "project") with you")
         case .chipIn: return String(localized: "\(name) chipped in to a project")
+        case .helpExplore: return String(localized: "\(cat) cleared some clouds in your town")
         }
     }
 }
@@ -285,6 +286,10 @@ struct FriendProfileView: View {
                     .card()
                     Button("Visit \(friend.catName)") { visiting = true }
                         .buttonStyle(PrimaryButtonStyle())
+                    NavigationLink { FriendTownView(friendID: friendID) } label: {
+                        Text("See \(friend.name)'s town").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
                 }
                 .padding(16)
             }

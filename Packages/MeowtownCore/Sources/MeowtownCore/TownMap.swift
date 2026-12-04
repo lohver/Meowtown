@@ -28,6 +28,15 @@ public struct TownMap: Equatable, Sendable {
 
     public init(exploreSteps: Int) { self.exploreSteps = max(0, exploreSteps) }
 
+    /// A friend's town, from the areas they share.
+    public init(areas: Int) { self.init(exploreSteps: max(0, areas) * Self.stepsPerArea) }
+
+    /// Steps walked for a friend become whole areas to send; the rest waits for next time.
+    public static func helpToSend(steps: Int) -> (areas: Int, leftover: Int) {
+        let s = max(0, steps)
+        return (s / stepsPerArea, s % stepsPerArea)
+    }
+
     /// Every tile, nearest the house first, so clouds clear outwards from home.
     public static let tilesInOrder: [Tile] = {
         let c = Double(size - 1) / 2

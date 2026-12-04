@@ -386,6 +386,18 @@ final class GoalMeasureTests: XCTestCase {
 }
 
 final class TownMapTests: XCTestCase {
+    func testFriendsTownIsSharedInAreas() {
+        XCTAssertEqual(TownMap(areas: 3), TownMap(exploreSteps: 3 * TownMap.stepsPerArea))
+        XCTAssertEqual(TownMap(areas: -2).areasCleared, 0)
+    }
+
+    func testHelpingSendsWholeAreasOnly() {
+        let help = TownMap.helpToSend(steps: 2 * TownMap.stepsPerArea + 400)
+        XCTAssertEqual(help.areas, 2)
+        XCTAssertEqual(help.leftover, 400)
+        XCTAssertEqual(TownMap.helpToSend(steps: -5).areas, 0)
+    }
+
     func testHomeIsUncoveredFromDayOne() {
         let map = TownMap(exploreSteps: 0)
         XCTAssertTrue(map.isUncovered(TownMap.homeTile))

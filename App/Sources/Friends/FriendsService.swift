@@ -39,6 +39,7 @@ final class DemoFriendsService: FriendsService {
         var jamie = Friend(id: "jamie", name: "Jamie", catName: "Pepper", coat: .black, personality: .shy,
                    status: CatStatus(activity: .atHome, room: .livingRoom, guests: 0, seats: 4))
         jamie.wall = .blue
+        jamie.townAreas = 13
         list = [
             jamie,
             Friend(id: "sam", name: "Sam", catName: "Kiwi", coat: .ginger, personality: .playful,

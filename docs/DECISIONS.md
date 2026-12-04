@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: Friends see each other's towns as areas explored, never steps. Helping a friend explore only unlocks once your own town has no new land, so it never slows your own map. Your walks then go to one friend you pick, sent in whole areas; part-areas wait until the next one is complete. They keep what's uncovered.
 - 2026-12-05: The room bar no longer says "1 of 3"; the dots show the position and the line says where your cat is (Alvin). VoiceOver still hears "Room 1 of 3".
 - 2026-12-04: Furniture is earned by walking and goes in the living room at launch: window perch (+1 seat, a 5,000 step day), lantern (25k steps in all), fish tank (a 5-day streak), cat tree (+2 seats, 50k steps in all, as on the board). Decorating other rooms and room themes come later; the Room themes button stays hidden until the Shop exists in Phase 2.
 - 2026-12-04: Rooms are built from finds, as on the board: a new player starts with the living room only (3 visitor seats). Costs agreed with Alvin, sized to the find rate in the rules (about a fish and a yarn most days, plus one surprise on goal days): kitchen 6 fish, 2 wood, 1 stone; bedroom 6 yarn, 3 wood, 2 flowers; bathroom 4 wood, 3 stone, 3 shells; attic 6 wood, 4 twigs, 3 leaves. Kitchen, bedroom and bathroom add 1 seat each, the attic 2. The board's numbers (kitchen 40 wood, 20 stone, 10 fish; bathroom 30 wood, 20 stone; attic 40 wood) would take months at that find rate. Only spare finds are used, chipped in over time.

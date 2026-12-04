@@ -15,6 +15,27 @@ final class FriendsStoreTests: XCTestCase {
         return (store, game, service)
     }
 
+    func testHelpingAFriendExploreSendsAreasNotSteps() async throws {
+        let (store, game, service) = try await make()
+        await store.refresh()
+        let player = try XCTUnwrap(game.player)
+        player.exploreSteps = 60 * TownMap.stepsPerArea   // nothing left to uncover
+        XCTAssertTrue(game.town.isAllExplored)
+        game.setHelping("jamie")
+        player.helpStepsToSend = 2 * TownMap.stepsPerArea + 400
+        await store.refresh()
+        let mail = try XCTUnwrap(service.sent.first { $0.0.kind == .helpExplore }?.0)
+        XCTAssertEqual(mail.count, 2, "Whole areas go, never the step count")
+        XCTAssertEqual(player.helpStepsToSend, 400)
+    }
+
+    func testHelpFromAFriendClearsClouds() async throws {
+        let (_, game, _) = try await make()
+        let before = game.town.areasCleared
+        game.receiveExploreHelp(areas: 2)
+        XCTAssertEqual(game.town.areasCleared, before + 2)
+    }
+
     func testInboxFillsTheGuestBookAndShelf() async throws {
         let (store, game, _) = try await make()
         await store.refresh()

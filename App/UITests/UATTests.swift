@@ -297,6 +297,29 @@ final class UATTests: XCTestCase {
         wait(button("Fountain"))
     }
 
+    func testUAT47_friendsTown() {
+        launch("-demoPlayer")
+        openFriends()
+        button("Jamie").tap()
+        let see = button("See Jamie's town")
+        wait(see)
+        see.tap()
+        wait(text("explored"))
+        XCTAssertFalse(button("Help Jamie explore").exists, "Only once your own town has no new land")
+    }
+
+    func testUAT48_helpAFriendExplore() {
+        launch("-demoPlayer", "-allExplored")
+        openFriends()
+        button("Jamie").tap()
+        button("See Jamie's town").tap()
+        let help = button("Help Jamie explore")
+        wait(help)
+        help.tap()
+        wait(text("is helping Jamie explore"))
+        wait(button("Stop helping"))
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {

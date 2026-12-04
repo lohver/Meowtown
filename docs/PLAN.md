@@ -38,7 +38,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 ### Stage 4: Town
 - [x] Town map, clouds, neighbourhoods, new land (map from total steps explored; four landmarks in Home meadow)
 - [x] Projects, chip in, openings, hawker centre (each builder keeps a copy; chip-ins go to every builder)
-- [ ] Friend's town, help a friend explore
+- [x] Friend's town, help a friend explore (UAT-47, 48)
 
 ### Stage 5: Duo and polish
 - [ ] Open Duo layouts (two rooms, list and detail, side panels)

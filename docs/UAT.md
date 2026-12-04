@@ -38,6 +38,8 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 
 - UAT-45 Projects: see what's being built with whom; open the park and chip in spare finds. [testUAT45_projects]
 - UAT-46 Start a project: pick the fountain, choose a friend, start it; it appears under Building now. [testUAT46_startAProject]
+- UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
+- UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
 
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]

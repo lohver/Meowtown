@@ -43,6 +43,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var exploreSteps: Int = 0
         var projectsData: Data = Data()
         var openedProjectsRaw: String = ""
+        var helpingFriendID: String?
+        var helpStepsToSend: Int = 0
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
 

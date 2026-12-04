@@ -71,6 +71,7 @@ enum AppLaunch {
             if args.contains("-dayOne") { game.seedDayOneIfNeeded() }
             #if DEBUG
             if args.contains("-zoomies") { game.pretendRunningNow() }
+            if args.contains("-allExplored") { game.player?.exploreSteps = 60 * TownMap.stepsPerArea }
             if args.contains("-newLand") { game.pendingLand = TownMap.landmarks.filter { $0.id == "grove" } }
             #endif
             // Pretend friends only for an established demo player; a brand-new player has none yet.
