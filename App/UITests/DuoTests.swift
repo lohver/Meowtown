@@ -108,6 +108,15 @@ final class DuoTests: XCTestCase {
         check("town-day-one")
     }
 
+    // DUO-06
+    func testDuo06_friendsListAndDetail() {
+        launch("-demoPlayer", "-screen", "friends")
+        XCTAssertTrue(app.buttons["See Jamie's town"].waitForExistence(timeout: 15), "The first friend is shown beside the list")
+        check("friends")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["See Sam's town"].waitForExistence(timeout: 5))
+    }
+
     // DUO-05: phone screens never mention the Duo.
     func testDuo05_phoneNeverSaysDuo() {
         launch("-demoPlayer")

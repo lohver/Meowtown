@@ -127,9 +127,36 @@ struct ActivityView: View {
 struct FriendsListView: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(GameStore.self) private var game
+    @Environment(\.fold) private var fold
     @State private var adding = false
+    @State private var selected: String?
 
     var body: some View {
+        if fold.isOpen {
+            // Open Duo: friends on one side, the selected friend on the other.
+            HStack(spacing: fold.foldWidth) {
+                list.frame(maxWidth: .infinity)
+                Group {
+                    if let id = selected ?? friends.friends.first?.id {
+                        FriendProfileView(friendID: id).id(id)
+                    } else {
+                        Text("Pick a friend to see their cat.").font(.subheadline).foregroundStyle(Theme.ink2)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .background(Theme.cream)
+            .navigationTitle(Text("Friends"))
+            .sheet(isPresented: $adding) { AddFriendView() }
+        } else {
+            list
+                .navigationTitle(Text("Friends"))
+                .sheet(isPresented: $adding) { AddFriendView() }
+        }
+    }
+
+    private var list: some View {
         List {
             if let error = friends.errorMessage {
                 Section {
@@ -143,15 +170,12 @@ struct FriendsListView: View {
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                 }
                 ForEach(friends.friends) { friend in
-                    NavigationLink { FriendProfileView(friendID: friend.id) } label: {
-                        HStack(spacing: 12) {
-                            CatAvatar(coat: friend.coat)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(friend.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                                Text(friend.statusLine(friendName: { friends.friend($0)?.catName }))
-                                    .font(.footnote).foregroundStyle(Theme.ink2)
-                            }
-                        }
+                    if fold.isOpen {
+                        Button { selected = friend.id } label: { row(friend) }
+                            .listRowBackground((selected ?? friends.friends.first?.id) == friend.id ? Theme.card : Color.white)
+                            .accessibilityAddTraits((selected ?? friends.friends.first?.id) == friend.id ? .isSelected : [])
+                    } else {
+                        NavigationLink { FriendProfileView(friendID: friend.id) } label: { row(friend) }
                     }
                 }
             }
@@ -161,9 +185,18 @@ struct FriendsListView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Friends"))
         .refreshable { await friends.refresh() }
-        .sheet(isPresented: $adding) { AddFriendView() }
+    }
+
+    private func row(_ friend: Friend) -> some View {
+        HStack(spacing: 12) {
+            CatAvatar(coat: friend.coat)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(friend.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(friend.statusLine(friendName: { friends.friend($0)?.catName }))
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+        }
     }
 }
 

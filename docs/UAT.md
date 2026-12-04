@@ -97,3 +97,4 @@ Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is 
 - DUO-03 Town: the map crosses the fold; Friends, Projects and Share your town stay either side. [testDuo03_town]
 - DUO-04 Town on day one: the welcome card and Add a friend stay on one side. [testDuo04_newPlayerTown]
 - DUO-05 No screen says Duo. [testDuo05_phoneNeverSaysDuo]
+- DUO-06 Friends as list and detail: the list on one side, the selected friend's page on the other; picking Sam shows Sam. [testDuo06_friendsListAndDetail]
