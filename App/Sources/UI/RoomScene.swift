@@ -67,7 +67,6 @@ struct RoomScene: View {
                     }
                     .frame(width: 92 * s, height: 48 * s)
                     .offset(x: 204 * s, y: 84 * s)
-                    .accessibilityLabel(Text("Corkboard with notes from friends. Opens the guest book."))
                 }
                 ForEach(Array(guests.prefix(3).enumerated()), id: \.offset) { i, guestCoat in
                     let spot = [CGPoint(x: 196, y: 150), CGPoint(x: 40, y: 156), CGPoint(x: 250, y: 120)][i]
@@ -92,6 +91,11 @@ struct RoomScene: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
+        .accessibilityActions {
+            if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
+                Button("Open the guest book", action: onCorkboard)
+            }
+        }
     }
 
     @ViewBuilder

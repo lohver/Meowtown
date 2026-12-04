@@ -37,6 +37,7 @@ struct HomeView: View {
                               onCorkboard: { showingGuestBook = true },
                               showsCat: current == mochiRoom,
                               accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
+                        .accessibilityIdentifier("roomScene")
                         .onTapGesture { if current == mochiRoom { openActions() } }
                         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
                             if !actionsOpen { swipe(value.translation.width, from: current) }

@@ -93,10 +93,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown.tests
         GENERATE_INFOPLIST_FILE: YES
+  MeowtownUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: Meowtown
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Meowtown
 schemes:
   Meowtown:
     build:
       targets:
         Meowtown: all
     test:
-      targets: [MeowtownTests]
+      targets: [MeowtownTests, MeowtownUITests]
