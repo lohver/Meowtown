@@ -41,9 +41,10 @@ final class FriendsStoreTests: XCTestCase {
         let error = await store.leave(find: .flower, note: "Hi", for: "jamie")
         XCTAssertNotNil(error, "Only one flower, so it stays on the shelf")
         game.addFindsForTesting([.fish: 2])
+        let before = game.shelf.count(of: .fish)
         let ok = await store.leave(find: .fish, note: "For Pepper", for: "jamie")
         XCTAssertNil(ok)
-        XCTAssertEqual(game.shelf.count(of: .fish), 1)
+        XCTAssertEqual(game.shelf.count(of: .fish), before - 1)
         XCTAssertEqual(service.sent.count, 1)
     }
 
