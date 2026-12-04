@@ -21,8 +21,10 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+      - Shared
     dependencies:
       - package: MeowtownCore
+      - target: MeowtownWidgets
     entitlements:
       path: App/Meowtown.entitlements
     info:
@@ -39,11 +41,45 @@ targets:
         NSCameraUsageDescription: Meowtown uses your camera so you can take photos with your cat in them.
         NSPhotoLibraryAddUsageDescription: Meowtown saves your photos with your cat to your photo library.
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+  MeowtownWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+      - App/Sources/Theme.swift
+      - App/Sources/PixelSprite.swift
+      - App/Sources/UI/RoomScene.swift
+      - App/Resources/Fonts
+    dependencies:
+      - package: MeowtownCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: Widgets/MeowtownWidgets.entitlements
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Meowtown
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts:
+          - PixelifySans-Regular.ttf
+          - PixelifySans-SemiBold.ttf
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown.widgets
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
   MeowtownTests:
     type: bundle.unit-test
     platform: iOS

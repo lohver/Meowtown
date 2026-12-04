@@ -204,6 +204,15 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Toggle(isOn: Binding(get: { game.player?.walkActivityEnabled ?? true }, set: { game.setWalkActivity($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Walk on the Lock Screen")
+                        Text("Shows today's walk on the Lock Screen and in the Dynamic Island until you reach your goal.")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+            }
+            Section {
                 NavigationLink { DeleteAccountView() } label: {
                     Text("Delete account and data").foregroundStyle(Theme.danger)
                 }

@@ -30,6 +30,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var mochiCanWander: Bool
         var quietHours: Bool
         var catsMetRaw: String
+        var walkActivityEnabled: Bool
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -50,6 +51,7 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.mochiCanWander = true
             self.quietHours = true
             self.catsMetRaw = "you"
+            self.walkActivityEnabled = true
         }
     }
 

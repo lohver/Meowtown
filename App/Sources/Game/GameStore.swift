@@ -133,6 +133,7 @@ final class GameStore {
             let latest = try await steps.steps(on: now())
             loadError = nil
             apply(latest, for: player)
+            WidgetSync.update(from: self)
         } catch {
             loadError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Something went wrong reading your steps.")
             Log.health.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
@@ -287,6 +288,12 @@ final class GameStore {
 
     // MARK: - Settings and deletion
 
+    func setWalkActivity(_ on: Bool) {
+        player?.walkActivityEnabled = on
+        save()
+        WidgetSync.update(from: self)
+    }
+
     func setNotificationsPerDay(_ count: Int) {
         player?.notificationsPerDay = count
         save()
@@ -320,6 +327,7 @@ final class GameStore {
         }
         player = nil
         today = DaySteps(walking: 0, running: 0)
+        WidgetSync.endAll()
         pendingFinds = []
     }
 
