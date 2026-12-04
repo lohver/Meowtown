@@ -34,6 +34,7 @@ Alvin wants this production ready, not a prototype. Every change should meet thi
 - Performance: sprites drawn once and cached; scenes animate at a low frame rate when idle; no work on the main thread that can block scrolling.
 - Logging with `os.Logger`, never `print`. No secrets in the repo.
 - Tests: unit tests for every rule in Core, view-model tests for app stores, UI smoke tests for the main flows. CI must stay green.
+- UAT: every feature that lands adds its cases to `docs/UAT.md` and `App/UITests/UATTests.swift` in the same change. Run the full suite (push main to `uat`) at each milestone; all cases pass before a stage is called done.
 
 ## Rules for working here
 
