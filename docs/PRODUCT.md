@@ -37,7 +37,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Friends are added by invite link (App Clip), code or QR. Only added friends can visit. Never strangers.
 - Friends' cats visit when there is a free seat. Mochi wanders to friends while you're away (setting). Quiet hours: no visits 10 pm to 8 am (setting).
 - Three or more guests make a cat party. A party can bring a rare visitor (Duchess) within the hour; everyone present gets her in their collection.
-- You can visit a friend's room, interact with their cat (slow blink, head rub, play together, treat), leave a gift (a spare find plus a note), and take a group photo.
+- You can visit a friend's room, interact with their cat (slow blink, head rub, play together, treat), leave a gift (a spare find plus a note) or just a note, and take a group photo. Notes pin to a corkboard on the living room wall and are kept in the guest book.
 - Blocking a friend removes their house from your town quietly. Things built together stay for both.
 
 ## Town

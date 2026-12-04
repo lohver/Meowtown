@@ -26,6 +26,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 ### Stage 3: Friends
 - [ ] CloudKit sync and friend links, invite link and App Clip
 - [ ] Visits, seats, cat parties, rare visitors, gifts, group photos
+- [ ] Guest book: corkboard on the living room wall, guest book list (also from Me), notes with or without a gift, delete, removed on block
 - [ ] Activity, friend profiles, friend options, block
 - [ ] Postcards and sharing
 

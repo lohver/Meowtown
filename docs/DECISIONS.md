@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-04: Guest book is in the launch (Alvin agreed). Notes from visits pin to a small corkboard on the living room wall, showing the latest few. Tapping it opens the guest book: every note with the friend's cat, date and any gift. Also reached from Me. A note can come with or without a gift. Notes are short and from friends only. You can delete any note; blocking a friend removes theirs. Built in Stage 3. Not on the design board yet.
 - 2026-12-04: Phase 1 launches with three tabs (Home, Town, Collection). The Shop tab arrives with Phase 2 so there is no empty shop at launch.
 - 2026-12-04: The app uses a light appearance only for now; the pixel scenes are designed for light. Dark mode can be revisited after launch.
 - 2026-12-04: On the simulator and with `-demoSteps`, the app uses pretend steps so screens can be checked without a phone.
