@@ -11,12 +11,18 @@ struct MeView: View {
             Section {
                 HStack(spacing: 14) {
                     ZStack(alignment: .bottomTrailing) {
-                        Text("A").font(.title2.weight(.semibold)).foregroundStyle(Theme.cream)
-                            .frame(width: 60, height: 60).background(Theme.ink, in: Circle())
-                        PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
-                            .padding(3).background(Theme.peach, in: RoundedRectangle(cornerRadius: 6))
-                            .offset(x: 6, y: 6)
+                        if let initial = game.player?.ownerName.first {
+                            Text(String(initial).uppercased()).font(.title2.weight(.semibold)).foregroundStyle(Theme.cream)
+                                .frame(width: 60, height: 60).background(Theme.ink, in: Circle())
+                            PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
+                                .padding(3).background(Theme.peach, in: RoundedRectangle(cornerRadius: 6))
+                                .offset(x: 6, y: 6)
+                        } else {
+                            PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 6)
+                                .frame(width: 60, height: 60).background(Theme.peach, in: Circle())
+                        }
                     }
+                    .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("You and \(game.catName)").font(.headline).foregroundStyle(Theme.ink)
                         if let since = game.player?.createdAt {
