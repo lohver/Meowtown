@@ -355,3 +355,19 @@ final class WallStyleTests: XCTestCase {
         XCTAssertEqual(WallStyle.cream.paint(SceneArt.livingRoomDay), SceneArt.livingRoomDay)
     }
 }
+
+final class WanderTests: XCTestCase {
+    func testOnlyWandersWhenAllowedAndAwayLongEnough() {
+        XCTAssertNil(Wander.trip(hoursAway: 8, allowed: false, friendIDs: ["sam"], seed: 3))
+        XCTAssertNil(Wander.trip(hoursAway: 2, allowed: true, friendIDs: ["sam"], seed: 3))
+        XCTAssertNil(Wander.trip(hoursAway: 8, allowed: true, friendIDs: [], seed: 3))
+        XCTAssertEqual(Wander.trip(hoursAway: 8, allowed: true, friendIDs: ["sam"], seed: 3)?.friendID, "sam")
+    }
+
+    func testSameReturnSameTrip() {
+        let a = Wander.trip(hoursAway: 9, allowed: true, friendIDs: ["a", "b", "c"], seed: 12345)
+        let b = Wander.trip(hoursAway: 9, allowed: true, friendIDs: ["c", "b", "a"], seed: 12345)
+        XCTAssertEqual(a?.friendID, b?.friendID)
+        XCTAssertEqual(a?.souvenir, b?.souvenir)
+    }
+}

@@ -114,6 +114,6 @@ struct TownPlaceholder: View {
         .padding(16)
         .background(Theme.cream)
         .navigationDestination(isPresented: .constant(DemoOptions.screen == "friends")) { FriendsListView() }
-        .navigationDestination(isPresented: .constant(DemoOptions.screen == "visit")) { VisitView(friendID: "jamie") }
+        .navigationDestination(isPresented: .constant(DemoOptions.screen == "visit")) { VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie") }
     }
 }

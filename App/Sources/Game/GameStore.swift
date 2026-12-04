@@ -402,6 +402,20 @@ final class GameStore {
         }
     }
 
+    /// One notification about friends (a visit, a gift, a note), within the same daily cap and quiet hours.
+    func notifyVisit(title: String, body: String) {
+        guard !isInForeground, let player, player.wants(.visit) else { return }
+        let record = todayRecord(goalTarget: player.goalTarget)
+        var budget = NoticeBudget(cap: player.notificationsPerDay, sent: record.noticesSent, nudgeSent: record.nudgeSent)
+        guard budget.allows(.visit, hour: calendar.component(.hour, from: now())) else { return }
+        budget.record(.visit)
+        record.noticesSent = budget.sent
+        save()
+        let notifier = notifier
+        let id = "visit-\(now().timeIntervalSince1970)"
+        noticeTask = Task { await notifier.post(id: id, title: title, body: body) }
+    }
+
     func setNotice(_ kind: NoticeKind, on: Bool) {
         guard let player else { return }
         switch kind {

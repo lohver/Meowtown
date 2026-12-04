@@ -102,6 +102,12 @@ enum AppLaunch {
 /// Launch options for previews, screenshots and testing on the simulator. Ignored in normal use.
 enum DemoOptions {
     /// `-demoHour 20` pins the clock to that hour today, so screenshots show a chosen time of day.
+    static func value(after flag: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: flag), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
+    }
+
     static func clock() -> () -> Date {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-demoHour"), args.indices.contains(i + 1), let hour = Int(args[i + 1]) else {
@@ -143,6 +149,9 @@ struct AppRoot: View {
             game.startObserving()
             await game.refresh()
             await friends.refresh()
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-wandered") { friends.pretendWanderedHome() }
+            #endif
         }
         .onReceive(NotificationCenter.default.publisher(for: .friendAccepted)) { _ in
             Task { await friends.refresh() }

@@ -12,6 +12,8 @@ final class FriendsStore {
     private(set) var inbox: [Mail] = []
     private(set) var errorMessage: String?
     private(set) var isLoading = false
+    /// Set when your cat came home from a friend's while you were away.
+    var welcomeHome: (friend: Friend, souvenir: FindKind)?
 
     @ObservationIgnored let service: FriendsService
     @ObservationIgnored private let context: ModelContext
@@ -61,6 +63,7 @@ final class FriendsStore {
             }
             try await service.clearInbox(arrived.map(\.id))
             await flushOutbox()
+            checkWanderedHome()
             if let me = game.profileForFriends() { try await service.publish(cat: me) }
             errorMessage = nil
         } catch {
@@ -85,6 +88,15 @@ final class FriendsStore {
               let data = try? JSONEncoder().encode(mail) else { return }
         context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: false))
         if mail.kind == .gift, let find = mail.find { game.receiveGift(find) }
+        if let friend = friend(mail.fromFriendID) {
+            switch mail.kind {
+            case .gift: game.notifyVisit(title: String(localized: "\(friend.name) left you a gift"),
+                                         body: String(localized: "\(friend.catName) dropped by. Open Meowtown to see it."))
+            case .note: game.notifyVisit(title: String(localized: "A note from \(friend.name)"),
+                                         body: String(localized: "It's on your corkboard."))
+            default: game.notifyVisit(title: String(localized: "\(friend.catName) dropped by"), body: String(localized: "Open Meowtown to say hello."))
+            }
+        }
     }
 
     private func flushOutbox() async {
@@ -100,6 +112,27 @@ final class FriendsStore {
             }
         }
     }
+
+    /// Your cat is always home when you open the app. If she went visiting while you were away, she brings a souvenir.
+    private func checkWanderedHome() {
+        guard let player = game.player, game.isInForeground else { return }
+        let now = Date()
+        defer { player.lastOpenedAt = now }
+        guard let last = player.lastOpenedAt else { return }
+        let hours = now.timeIntervalSince(last) / 3_600
+        guard let trip = Wander.trip(hoursAway: hours, allowed: player.mochiCanWander,
+                                     friendIDs: friends.filter { FriendRules.canVisit($0, hour: 14) }.map(\.id),
+                                     seed: Int(last.timeIntervalSince1970 / 60)),
+              let friend = friend(trip.friendID) else { return }
+        game.receiveGift(trip.souvenir)
+        welcomeHome = (friend, trip.souvenir)
+    }
+
+    #if DEBUG
+    func pretendWanderedHome() {
+        if let sam = friend("sam") { welcomeHome = (sam, .twig) }
+    }
+    #endif
 
     // MARK: - Things you do
 

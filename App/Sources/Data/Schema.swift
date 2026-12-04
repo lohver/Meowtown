@@ -38,6 +38,7 @@ enum MeowtownSchemaV1: VersionedSchema {
         var wakeAlarmData: Data = Data()
         var wakeAlarmID: String?
         var ownerName: String = ""
+        var lastOpenedAt: Date?
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
 

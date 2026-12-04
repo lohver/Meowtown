@@ -83,6 +83,9 @@ struct HomeView: View {
                         RestDayCard(streakSafe: streakSafe)
                     case .normal, .goalReached: WalkCard()
                     }
+                    if let home = friends.welcomeHome {
+                        WelcomeHomeCard(friend: home.friend, souvenir: home.souvenir)
+                    }
                     ForEach(friends.visitors) { VisitorCard(visitor: $0) }
                     if game.isDayOne {
                         ColinWelcome()

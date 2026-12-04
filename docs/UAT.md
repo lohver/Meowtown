@@ -50,6 +50,8 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-30 Add a friend asks for your first name, then shows the link and QR code. [testUAT30_addAFriend]
 - UAT-31 Block Sam: he leaves the list. [testUAT31_block]
 - UAT-34 A friend's cat visiting you shows in the room with Say hello. [testUAT34_visitorAtHome]
+- UAT-36 Coming back after hours away: your cat is home with a souvenir from a friend's house; Put it on the shelf closes the card. [testUAT36_welcomeHome]
+- UAT-37 Visiting Sam while Kiwi is out: an empty room, no cat actions, and you can still leave a gift. [testUAT37_friendsCatIsOut]
 - UAT-35 Visiting Jamie shows her own room (blue walls), with Pepper and your cat. [testUAT35_friendsHaveTheirOwnRoom]
 
 ## Accessibility

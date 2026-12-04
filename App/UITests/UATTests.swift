@@ -403,6 +403,20 @@ final class UATTests: XCTestCase {
         wait(text("Pepper and Mochi in Jamie's room"))
     }
 
+    func testUAT36_welcomeHome() {
+        launch("-demoPlayer", "-demoHour", "9", "-wandered")
+        wait(text("spent some time at Sam's"), 15)
+        app.buttons["Put it on the shelf"].tap()
+        XCTAssertFalse(text("spent some time at Sam's").waitForExistence(timeout: 2))
+    }
+
+    func testUAT37_friendsCatIsOut() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit", "-visitFriend", "sam")
+        wait(text("can still nap here and leave a gift"))
+        XCTAssertFalse(app.buttons["Slow blink"].exists)
+        wait(app.buttons["Leave a gift or a note"])
+    }
+
     // MARK: - Accessibility
 
     func testUAT32_accessibilityAudit() throws {

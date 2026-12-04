@@ -339,15 +339,21 @@ struct VisitView: View {
         if let friend = friends.friend(friendID) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    let isHome = friend.status.activity == .atHome || friend.status.activity == .asleep
                     RoomScene(room: friend.status.room, evening: game.isEvening, shelf: [], coat: friend.coat, pose: .sitting,
-                              guests: [game.player?.coat ?? .calico], wall: friend.wall ?? .cream,
-                              accessibilityText: Text("\(friend.catName) and \(game.catName) in \(friend.name)'s room"))
-                    SpeechBubble(text: message ?? String(localized: "\(game.catName) came along. \(friend.catName) is watching you both."))
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                        action(.slowBlink, String(localized: "Slow blink"), "eye", friend)
-                        action(.headRub, String(localized: "Head rub"), "hand.raised", friend)
-                        action(.playTogether, String(localized: "Play"), "wand.and.stars", friend)
-                        action(.treat, String(localized: "Treat"), "fish", friend)
+                              guests: [game.player?.coat ?? .calico], wall: friend.wall ?? .cream, showsCat: isHome,
+                              accessibilityText: Text(isHome ? "\(friend.catName) and \(game.catName) in \(friend.name)'s room"
+                                                      : "\(game.catName) in \(friend.name)'s room. \(friend.catName) is out."))
+                    if isHome {
+                        SpeechBubble(text: message ?? String(localized: "\(game.catName) came along. \(friend.catName) is watching you both."))
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                            action(.slowBlink, String(localized: "Slow blink"), "eye", friend)
+                            action(.headRub, String(localized: "Head rub"), "hand.raised", friend)
+                            action(.playTogether, String(localized: "Play"), "wand.and.stars", friend)
+                            action(.treat, String(localized: "Treat"), "fish", friend)
+                        }
+                    } else {
+                        SpeechBubble(text: String(localized: "\(friend.statusLine(friendName: { friends.friend($0)?.catName })). \(game.catName) can still nap here and leave a gift."))
                     }
                     Button("Leave a gift or a note") { leavingGift = true }
                         .buttonStyle(PrimaryButtonStyle())
@@ -493,6 +499,31 @@ struct VisitorCard: View {
             .frame(minHeight: Theme.touch)
             .disabled(said)
         }
+        .card()
+    }
+}
+
+// MARK: - Welcome home (H1)
+
+/// Your cat came home from a friend's while you were away, with a souvenir.
+struct WelcomeHomeCard: View {
+    @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
+    let friend: Friend
+    let souvenir: FindKind
+
+    var body: some View {
+        let sex = game.player?.sex ?? .ratherNotSay
+        let subject = sex.subject.prefix(1).uppercased() + sex.subject.dropFirst()
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(game.catName)'s home! \(subject) spent some time at \(friend.name)'s.")
+                .font(.pixel(17, relativeTo: .headline)).foregroundStyle(Theme.ink)
+            Text("\(subject) napped with \(friend.catName) and brought you \(souvenir.withArticle).")
+                .font(.subheadline).foregroundStyle(Theme.ink2)
+            Button("Put it on the shelf") { friends.welcomeHome = nil }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 }

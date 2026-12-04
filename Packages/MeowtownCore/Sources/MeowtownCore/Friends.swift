@@ -152,3 +152,17 @@ public enum FriendRules {
         mail.filter { $0.fromFriendID != friendID }
     }
 }
+
+/// While you're away, your cat may wander to a friend's house and come home with a souvenir.
+/// She's always home when you open the app.
+public enum Wander {
+    public static let minimumHoursAway = 4.0
+    public static let souvenirs: [FindKind] = [.twig, .shell, .leaf, .flower]
+
+    /// Which friend she visited, if she went out. Deterministic for a given return time, so a refresh doesn't change it.
+    public static func trip(hoursAway: Double, allowed: Bool, friendIDs: [String], seed: Int) -> (friendID: String, souvenir: FindKind)? {
+        guard allowed, hoursAway >= minimumHoursAway, !friendIDs.isEmpty else { return nil }
+        let index = abs(seed) % friendIDs.count
+        return (friendIDs.sorted()[index], souvenirs[abs(seed / 7) % souvenirs.count])
+    }
+}

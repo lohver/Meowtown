@@ -62,5 +62,20 @@ final class FriendsStoreTests: XCTestCase {
         await store.refresh()
         XCTAssertEqual(store.visitors.map(\.catName), ["Tofu"])
     }
+
+    func testVisitNotificationsRespectTheCap() async throws {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let context = ModelContext(container)
+        let notifier = RecordingNotifier()
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()) ?? Date()
+        let game = GameStore(steps: DemoStepSource(today: DaySteps(walking: 0, running: 0)), context: context, now: { noon }, notifier: notifier)
+        await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        game.setNotificationsPerDay(1)
+        game.isInForeground = false
+        let store = FriendsStore(service: DemoFriendsService(), context: context, game: game)
+        await store.refresh()
+        await game.noticeTask?.value
+        XCTAssertEqual(notifier.sent.count, 1, "Three letters arrive, one notification")
+    }
 }
 
