@@ -14,9 +14,11 @@ struct MeowtownApp: App {
             Group {
                 switch launch {
                 case .ready(let container, let game, let friends):
-                    AppRoot(game: game)
-                        .environment(friends)
-                        .modelContainer(container)
+                    FoldReader {
+                        AppRoot(game: game)
+                            .environment(friends)
+                            .modelContainer(container)
+                    }
                 case .failed(let message):
                     StartupErrorView(message: message) { launch = AppLaunch.make() }
                 }
@@ -116,6 +118,15 @@ enum DemoOptions {
             return Date.init
         }
         return { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date() }
+    }
+
+    /// `-duoOpen` frames the app at the open iPhone Duo's size with a fold down the middle (debug builds only).
+    static var simulatesDuo: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-duoOpen")
+        #else
+        false
+        #endif
     }
 
     /// `-screen name` opens a particular screen at launch, for screenshots.

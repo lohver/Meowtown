@@ -37,6 +37,7 @@ targets:
           UIColorName: ""
         UIAppFonts: [PixelifySans-Regular.ttf, PixelifySans-SemiBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSHealthShareUsageDescription: Meowtown reads your steps, wheelchair pushes and distance so your cat can explore when you move. They stay on your phone.
         NSCameraUsageDescription: Meowtown uses your camera so you can take photos with your cat in them.
         NSPhotoLibraryAddUsageDescription: Meowtown saves your photos with your cat to your photo library.
@@ -49,6 +50,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+      configs:
+        # Debug builds also run on iPad so the open iPhone Duo can be simulated (-duoOpen). The App Store build is iPhone only.
+        Debug:
+          TARGETED_DEVICE_FAMILY: "1,2"
   MeowtownWidgets:
     type: app-extension
     platform: iOS
@@ -82,6 +87,9 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+      configs:
+        Debug:
+          TARGETED_DEVICE_FAMILY: "1,2"
   MeowtownTests:
     type: bundle.unit-test
     platform: iOS

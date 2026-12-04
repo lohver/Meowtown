@@ -21,96 +21,25 @@ struct HomeView: View {
     @Environment(FriendsStore.self) private var friends
     @State private var bubble = ""
 
+    @Environment(\.fold) private var fold
+
     var body: some View {
         let mochiRoom = game.mochiRoom
         let current = viewing ?? mochiRoom
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(subtitle: stepsLine, title: current.displayName, onBell: { showingActivity = true }, onMe: { showingMe = true }) {
+                ScreenHeader(subtitle: stepsLine, title: fold.isOpen ? pairTitle(current) : current.displayName,
+                             onBell: { showingActivity = true }, onMe: { showingMe = true }) {
                     Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
                 }
-                ZStack(alignment: .topTrailing) {
-                    RoomScene(room: current, evening: game.isEvening, shelf: game.shelfKinds,
-                              coat: game.player?.coat ?? .calico,
-                              pose: current == mochiRoom ? game.mochiPose : .sitting,
-                              outfits: game.player?.outfitsWorn ?? [],
-                              furniture: current == .livingRoom ? game.placedFurniture : [],
-                              wall: game.player?.wall ?? .cream,
-                              corkboardNotes: friends.corkboard.count,
-                              onCorkboard: { showingGuestBook = true },
-                              guests: current == .livingRoom ? friends.visitors.map(\.coat) : [],
-                              showsCat: current == mochiRoom,
-                              accessibilityText: sceneDescription(current: current, mochiRoom: mochiRoom))
-                        .accessibilityIdentifier("roomScene")
-                        .onTapGesture { if current == mochiRoom { openActions() } }
-                        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
-                            if !actionsOpen { swipe(value.translation.width, from: current) }
-                        })
-                        .accessibilityAddTraits(current == mochiRoom ? .isButton : [])
-                        .accessibilityHint(current == mochiRoom ? Text("Opens things to do with \(game.catName)") : Text(""))
-                    Button { showingCosy = true } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                            .frame(width: Theme.touch, height: Theme.touch)
-                            .background(Color.white.opacity(0.88), in: Circle())
-                    }
-                    .padding(10)
-                    .accessibilityLabel(Text("Cosy mode, full screen"))
-                    if current == .livingRoom {
-                        Button { showingDecorate = true } label: {
-                            Image(systemName: "sofa")
-                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                .frame(width: Theme.touch, height: Theme.touch)
-                                .background(Color.white.opacity(0.88), in: Circle())
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(Text("Decorate"))
-                    }
-                    if current == .kitchen {
-                        Button { showingKitchen = true } label: {
-                            Image(systemName: "frying.pan")
-                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                .frame(width: Theme.touch, height: Theme.touch)
-                                .background(Color.white.opacity(0.88), in: Circle())
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(Text("Cook treats"))
-                    }
-                }
-                RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
-                        mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
-                if let error = game.loadError {
-                    ErrorCard(message: error) { Task { await game.refresh() } }
-                }
-                if actionsOpen {
-                    ActionBar(message: $bubble, onPlay: { showingPlay = true }, onDressUp: { showingDressUp = true },
-                              onPhoto: { showingPhoto = true }, onClose: { withAnimation { actionsOpen = false } })
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                if fold.isOpen {
+                    openDuo(current: current, mochiRoom: mochiRoom)
                 } else {
-                    switch game.dayState {
-                    case .noSteps: NoStepsCard()
-                    case .zoomies: ZoomiesCard()
-                    case .restDay(let streakSafe):
-                        WalkCard()
-                        RestDayCard(streakSafe: streakSafe)
-                    case .normal: WalkCard()
-                    case .goalReached:
-                        WalkCard()
-                        Button("Make today's postcard") { showingPostcard = true }
-                            .buttonStyle(PrimaryButtonStyle())
-                    }
-                    if let home = friends.welcomeHome {
-                        WelcomeHomeCard(friend: home.friend, souvenir: home.souvenir)
-                    }
-                    ForEach(friends.visitors) { VisitorCard(visitor: $0) }
-                    if game.isDayOne {
-                        ColinWelcome()
-                    } else if current == mochiRoom {
-                        Label("Tap \(game.catName) to pet or play", systemImage: "hand.tap")
-                            .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
-                    }
+                    roomView(current, mochiRoom: mochiRoom)
+                    RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
+                            mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
+                    dayCards
+                    friendCards(current: current, mochiRoom: mochiRoom)
                 }
             }
             .padding(16)
@@ -140,6 +69,149 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showingGuestBook) { GuestBookView() }
         .navigationDestination(isPresented: $showingActivity) { ActivityView() }
         .onAppear { if actionsOpen && bubble.isEmpty { bubble = greeting } }
+    }
+
+    // MARK: - Pieces shared by the phone and the open Duo
+
+    private func roomView(_ room: RoomKind, mochiRoom: RoomKind) -> some View {
+        ZStack(alignment: .topTrailing) {
+            RoomScene(room: room, evening: game.isEvening, shelf: game.shelfKinds,
+                      coat: game.player?.coat ?? .calico,
+                      pose: room == mochiRoom ? game.mochiPose : .sitting,
+                      outfits: game.player?.outfitsWorn ?? [],
+                      furniture: room == .livingRoom ? game.placedFurniture : [],
+                      wall: game.player?.wall ?? .cream,
+                      corkboardNotes: friends.corkboard.count,
+                      onCorkboard: { showingGuestBook = true },
+                      guests: room == .livingRoom ? friends.visitors.map(\.coat) : [],
+                      showsCat: room == mochiRoom,
+                      accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom))
+                .accessibilityIdentifier("roomScene")
+                .onTapGesture { if room == mochiRoom { openActions() } }
+                .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+                    if !actionsOpen { swipe(value.translation.width, from: room) }
+                })
+                .accessibilityAddTraits(room == mochiRoom ? .isButton : [])
+                .accessibilityHint(room == mochiRoom ? Text("Opens things to do with \(game.catName)") : Text(""))
+            Button { showingCosy = true } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    .frame(width: Theme.touch, height: Theme.touch)
+                    .background(Color.white.opacity(0.88), in: Circle())
+            }
+            .padding(10)
+            .accessibilityLabel(Text("Cosy mode, full screen"))
+            if room == .livingRoom {
+                Button { showingDecorate = true } label: {
+                    Image(systemName: "sofa")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: Theme.touch, height: Theme.touch)
+                        .background(Color.white.opacity(0.88), in: Circle())
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(Text("Decorate"))
+            }
+            if room == .kitchen {
+                Button { showingKitchen = true } label: {
+                    Image(systemName: "frying.pan")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: Theme.touch, height: Theme.touch)
+                        .background(Color.white.opacity(0.88), in: Circle())
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(Text("Cook treats"))
+            }
+        }
+    }
+
+    /// The walk and today's state, or the action bar while Mochi's is open.
+    @ViewBuilder private var dayCards: some View {
+        if let error = game.loadError {
+            ErrorCard(message: error) { Task { await game.refresh() } }
+        }
+        if actionsOpen && !fold.isOpen {
+            actionBar
+        } else {
+            switch game.dayState {
+            case .noSteps: NoStepsCard()
+            case .zoomies: ZoomiesCard()
+            case .restDay(let streakSafe):
+                WalkCard()
+                RestDayCard(streakSafe: streakSafe)
+            case .normal: WalkCard()
+            case .goalReached:
+                WalkCard()
+                Button("Make today's postcard") { showingPostcard = true }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+        }
+    }
+
+    private var actionBar: some View {
+        ActionBar(message: $bubble, onPlay: { showingPlay = true }, onDressUp: { showingDressUp = true },
+                  onPhoto: { showingPhoto = true }, onClose: { withAnimation { actionsOpen = false } })
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Visitors, welcome home and the tip line.
+    @ViewBuilder private func friendCards(current: RoomKind, mochiRoom: RoomKind) -> some View {
+        if !actionsOpen || fold.isOpen {
+            if let home = friends.welcomeHome {
+                WelcomeHomeCard(friend: home.friend, souvenir: home.souvenir)
+            }
+            ForEach(friends.visitors) { VisitorCard(visitor: $0) }
+            if game.isDayOne {
+                ColinWelcome()
+            } else if current == mochiRoom || fold.isOpen {
+                Label("Tap \(game.catName) to pet or play", systemImage: "hand.tap")
+                    .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    // MARK: - Open Duo
+
+    /// Rooms in neighbouring pairs: living room and kitchen, bedroom and bathroom, then the attic.
+    private var pairs: [[RoomKind]] {
+        stride(from: 0, to: game.rooms.count, by: 2).map { Array(game.rooms[$0..<min($0 + 2, game.rooms.count)]) }
+    }
+
+    private func pair(for room: RoomKind) -> [RoomKind] {
+        pairs.first { $0.contains(room) } ?? [room]
+    }
+
+    private func pairTitle(_ room: RoomKind) -> String {
+        ListFormatter.localizedString(byJoining: pair(for: room).map(\.displayName))
+    }
+
+    /// Two neighbouring rooms either side of the fold, joined by a doorway. Everything tappable stays in a half.
+    @ViewBuilder private func openDuo(current: RoomKind, mochiRoom: RoomKind) -> some View {
+        let rooms = pair(for: current)
+        let mochiOnRight = rooms.count > 1 && rooms[1] == mochiRoom
+        FoldSplit {
+            roomView(rooms[0], mochiRoom: mochiRoom)
+        } trailing: {
+            if rooms.count > 1 {
+                roomView(rooms[1], mochiRoom: mochiRoom)
+            } else {
+                NextRoomCard { showingHouse = true }
+            }
+        }
+        FoldSplit {
+            VStack(alignment: .leading, spacing: 14) {
+                RoomBar(rooms: pairs.map { $0[0] }, current: Binding(get: { rooms[0] }, set: { viewing = $0 }),
+                        mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
+                if actionsOpen && !mochiOnRight { actionBar }
+                dayCards
+            }
+        } trailing: {
+            VStack(alignment: .leading, spacing: 14) {
+                if actionsOpen && mochiOnRight { actionBar }
+                friendCards(current: current, mochiRoom: mochiRoom)
+            }
+        }
     }
 
     private func openActions() {
@@ -365,6 +437,20 @@ struct RestDayCard: View {
                 .font(.subheadline).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+}
+
+/// On the open Duo, when the last room has no neighbour yet: a nudge to build one.
+struct NextRoomCard: View {
+    var onHouse: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Room for one more").font(.headline).foregroundStyle(Theme.ink)
+            Text("Build the next room with spare finds and it will sit here.").font(.subheadline).foregroundStyle(Theme.ink2)
+            Button("Open the house", action: onHouse).buttonStyle(SecondaryButtonStyle())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 }

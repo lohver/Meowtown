@@ -10,6 +10,7 @@ struct TownView: View {
     @State private var addingFriend = false
     @State private var showingProjects = DemoOptions.screen == "projects"
     @State private var showingPostcard = DemoOptions.screen == "townPostcard"
+    @Environment(\.fold) private var fold
 
     var body: some View {
         let town = game.town
@@ -17,28 +18,34 @@ struct TownView: View {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(subtitle: String(localized: "\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored"),
                              title: townName) { EmptyView() }
-                HStack(spacing: 10) {
-                    Button { showingFriends = true } label: {
-                        Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
+                // On the open Duo the buttons sit either side of the fold; the map may cross it because it pans.
+                FoldSplit(alignment: .center) {
+                    HStack(spacing: 10) {
+                        Button { showingFriends = true } label: {
+                            Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        Button { showingProjects = true } label: {
+                            Label("Projects", systemImage: "building.columns").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
                     }
-                    .buttonStyle(SecondaryButtonStyle())
-                    Button { showingProjects = true } label: {
-                        Label("Projects", systemImage: "building.columns").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
+                } trailing: {
+                    if fold.isOpen { shareButton }
                 }
                 map(town)
-                Button { showingPostcard = true } label: {
-                    Label("Share your town", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(SecondaryButtonStyle())
+                if !fold.isOpen { shareButton }
                 if friends.friends.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
-                            .font(.subheadline).foregroundStyle(Theme.ink)
-                        Button("Add a friend") { addingFriend = true }.buttonStyle(PrimaryButtonStyle())
+                    FoldSplit {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
+                                .font(.subheadline).foregroundStyle(Theme.ink)
+                            Button("Add a friend") { addingFriend = true }.buttonStyle(PrimaryButtonStyle())
+                        }
+                        .card()
+                    } trailing: {
+                        EmptyView()
                     }
-                    .card()
                 }
                 Label(town.isAllExplored ? String(localized: "Every bit of land is explored.")
                                          : String(localized: "Walk to clear more clouds. \(town.stepsToNextArea.formatted()) steps to the next area."),
@@ -85,6 +92,13 @@ struct TownView: View {
                     .presentationDetents([.medium, .large])
             }
         }
+    }
+
+    private var shareButton: some View {
+        Button { showingPostcard = true } label: {
+            Label("Share your town", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
     }
 
     private var townName: String {
