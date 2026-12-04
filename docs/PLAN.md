@@ -12,14 +12,14 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Local persistence (SwiftData), item ownership with a source (earned, gift, purchase)
 
 ### Stage 2: Mochi at home
-- [ ] Pixel sprite engine (sprites as text grids, coats, outfits, animation)
-- [ ] Onboarding: Colin, name, sex, coat, Health and notification explainers
-- [ ] Room view, room bar, house view, Mochi's daily rhythm
+- [x] Pixel sprite engine (sprites as text grids, coats, outfits; animation still to do)
+- [ ] Onboarding: Colin, name, sex, coat, Health explainer (done); notification explainer and day-one goal screen (to do)
+- [x] Room view, room bar, house view, Mochi's daily rhythm
 - [ ] Walk card, finds, shelf, souvenirs, rest days, Zoomies
-- [ ] Tap Mochi: pet, play, treat, dress up, photo with Mochi
+- [x] Tap Mochi: pet, play, treat, dress up, photo with Mochi
 - [ ] Decorate and room themes (earned items only)
-- [ ] Collection, diary, Mochi cam, history, goal settings
-- [ ] Cosy mode
+- [x] Collection, diary, Mochi cam, history, goal settings, Me, privacy, settings, delete account
+- [x] Cosy mode
 - [ ] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications, wake-up alarm
 
 ### Stage 3: Friends
@@ -44,3 +44,7 @@ Shop, Meowtown Club, real cat portraits. Prices set after seeing retention.
 
 ## Phase 3: Community cats
 Charity partner, community goal, community and adoptable cat visitors.
+
+## How screens are checked
+
+Every CI run takes screenshots on the simulator (`scripts/screenshots.sh`) and pushes them to the `screenshots` branch. Fetch with `git fetch origin +refs/heads/screenshots:refs/remotes/origin/screenshots` and compare with the board.

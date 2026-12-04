@@ -17,6 +17,10 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 - [ ] Finds arrive at the right thresholds
 
 ## Feel
+- [ ] Tap Mochi opens the action bar; Pet gives a soft purr you can feel
+- [ ] Play: dragging the feather feels responsive and Mochi chases it
+- [ ] Photo with Mochi: camera opens, Mochi can be dragged and pinched, the saved photo has Mochi in the same place
+- [ ] Cosy mode keeps the screen on only while charging
 - [ ] Mochi's animations feel smooth, pixels look crisp at every size
 - [ ] Head rub and play gestures feel natural
 - [ ] Text is readable at your usual text size, and at the largest
