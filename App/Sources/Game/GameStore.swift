@@ -248,6 +248,8 @@ final class GameStore {
     }
 
     var town: TownMap { TownMap(exploreSteps: player?.exploreSteps ?? 0) }
+    /// Buildings finished with friends, standing in your town.
+    var builtBuildings: [BuildingKind] { (player?.projects ?? []).filter(\.isFinished).compactMap(\.kind) }
 
     /// What came home today, for the postcard.
     var todaysFinds: [FindKind] {
@@ -300,6 +302,20 @@ final class GameStore {
         demo.hasFinishedOnboarding = true
         demo.createdAt = calendar.date(byAdding: .day, value: -61, to: now()) ?? now()
         demo.exploreSteps = 15_180
+        var park = BuildingKind.park.makeProject(id: "demo-park", starter: "me", friends: ["jamie", "sam"])
+        park?.record(by: "jamie", kind: .fish, count: 8)
+        park?.record(by: "sam", kind: .yarn, count: 8)
+        park?.record(by: "me", kind: .leaf, count: 4)
+        var hawker = BuildingKind.hawkerCentre.makeProject(id: "demo-hawker", starter: "jamie",
+                                                           friends: ["me", "sam", "priya", "weiling"])
+        hawker?.record(by: "priya", kind: .wood, count: 20)
+        hawker?.record(by: "me", kind: .stone, count: 10)
+        hawker?.record(by: "sam", kind: .fish, count: 9)
+        var cafe = BuildingKind.cafe.makeProject(id: "demo-cafe", starter: "me", friends: ["priya"])
+        cafe?.record(by: "priya", kind: .fish, count: 12)
+        cafe?.record(by: "me", kind: .yarn, count: 12)
+        demo.projects = [park, hawker, cafe].compactMap { $0 }
+        demo.openedProjectsRaw = "demo-cafe"
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
         demo.catsMetRaw = "biscuit,duchess,kopi,you"

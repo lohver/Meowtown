@@ -41,6 +41,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var lastOpenedAt: Date?
         var wallRaw: String = "cream"
         var exploreSteps: Int = 0
+        var projectsData: Data = Data()
+        var openedProjectsRaw: String = ""
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
 
@@ -191,6 +193,11 @@ enum MeowtownMigrationPlan: SchemaMigrationPlan {
 }
 
 extension Player {
+    var projects: [Project] {
+        get { (try? JSONDecoder().decode([Project].self, from: projectsData)) ?? [] }
+        set { projectsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
     var wall: WallStyle { WallStyle(rawValue: wallRaw) ?? .cream }
 
     /// Rooms built so far, in house order. Every house starts with the living room.

@@ -115,6 +115,8 @@ struct ActivityView: View {
         case .visit: return String(localized: "\(name) and \(cat) dropped by")
         case .groupPhoto: return String(localized: "\(name) took a group photo with your cat")
         case .wanderedIn: return String(localized: "\(cat) wandered over for a nap")
+        case .projectInvite: return String(localized: "\(name) started the \(mail.project?.kind?.name.lowercased() ?? "project") with you")
+        case .chipIn: return String(localized: "\(name) chipped in to a project")
         }
     }
 }

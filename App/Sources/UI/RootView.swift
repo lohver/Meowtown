@@ -7,7 +7,7 @@ enum AppTab: Hashable { case home, town, collection }
 struct RootView: View {
     @State private var tab: AppTab = {
         switch DemoOptions.screen {
-        case "town", "friends", "visit": return .town
+        case "town", "friends", "visit", "projects": return .town
         case "collection": return .collection
         default: return .home
         }

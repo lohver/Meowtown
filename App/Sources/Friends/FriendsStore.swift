@@ -89,12 +89,16 @@ final class FriendsStore {
               let data = try? JSONEncoder().encode(mail) else { return }
         context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: false))
         if mail.kind == .gift, let find = mail.find { game.receiveGift(find) }
+        if mail.kind == .projectInvite || mail.kind == .chipIn { receiveProjectMail(mail) }
         if let friend = friend(mail.fromFriendID) {
             switch mail.kind {
             case .gift: game.notifyVisit(title: String(localized: "\(friend.name) left you a gift"),
                                          body: String(localized: "\(friend.catName) dropped by. Open Meowtown to see it."))
             case .note: game.notifyVisit(title: String(localized: "A note from \(friend.name)"),
                                          body: String(localized: "It's on your corkboard."))
+            case .projectInvite: game.notifyVisit(title: String(localized: "\(friend.name) started a project with you"),
+                                                  body: String(localized: "Chip in some spare finds when you can."))
+            case .chipIn: break
             default: game.notifyVisit(title: String(localized: "\(friend.catName) dropped by"), body: String(localized: "Open Meowtown to say hello."))
             }
         }
@@ -134,6 +138,83 @@ final class FriendsStore {
         if let sam = friend("sam") { welcomeHome = (sam, .twig) }
     }
     #endif
+
+    // MARK: - Projects with friends
+
+    /// Projects you're part of. Every builder keeps a copy; chip-ins are sent to all of them.
+    var projects: [Project] { game.player?.projects ?? [] }
+    /// A building that just finished, shown once.
+    var justOpened: Project?
+
+    func names(of project: Project) -> String {
+        let others = project.builders.filter { $0 != Self.meID }.map { friend($0)?.name ?? String(localized: "a friend") }
+        return ListFormatter.localizedString(byJoining: others)
+    }
+
+    /// Starts a project with chosen friends. Returns a message if it can't start.
+    @discardableResult
+    func startProject(_ kind: BuildingKind, with friendIDs: [String]) async -> String? {
+        guard let player = game.player,
+              let project = kind.makeProject(id: UUID().uuidString, starter: Self.meID, friends: friendIDs) else {
+            return kind.isLarge ? String(localized: "The hawker centre needs at least 4 friends.") : String(localized: "Choose at least one friend.")
+        }
+        player.projects = player.projects + [project]
+        save()
+        for id in friendIDs {
+            queue(Mail(kind: .projectInvite, fromFriendID: Self.meID, project: project), to: id)
+        }
+        await flushOutbox()
+        save()
+        return nil
+    }
+
+    /// Gives spare finds to a project. Only spares leave the shelf; builders see that you chipped in, never how much.
+    @discardableResult
+    func chipIn(_ gifts: [FindKind: Int], to projectID: String) async -> Int {
+        guard let player = game.player, var project = player.projects.first(where: { $0.id == projectID }) else { return 0 }
+        var given = 0
+        for (kind, wanted) in gifts {
+            var sent = 0
+            for _ in 0..<min(wanted, project.stillNeeded(kind)) where game.giveAway(kind) { sent += 1 }
+            guard sent > 0 else { continue }
+            project.record(by: Self.meID, kind: kind, count: sent)
+            given += sent
+            for id in project.builders where id != Self.meID {
+                queue(Mail(kind: .chipIn, fromFriendID: Self.meID, find: kind, projectID: projectID, count: sent), to: id)
+            }
+        }
+        store(project)
+        await flushOutbox()
+        save()
+        return given
+    }
+
+    private func receiveProjectMail(_ mail: Mail) {
+        guard let player = game.player else { return }
+        // Services deliver projects as seen from this phone: "me" is you.
+        if mail.kind == .projectInvite, let project = mail.project, !player.projects.contains(where: { $0.id == project.id }) {
+            player.projects = player.projects + [project]
+        } else if mail.kind == .chipIn, let id = mail.projectID, let kind = mail.find, let count = mail.count,
+                  var project = player.projects.first(where: { $0.id == id }) {
+            project.record(by: mail.fromFriendID, kind: kind, count: count)
+            store(project)
+        }
+    }
+
+    private func store(_ project: Project) {
+        guard let player = game.player else { return }
+        player.projects = player.projects.map { $0.id == project.id ? project : $0 }
+        let opened = Set(player.openedProjectsRaw.split(separator: ",").map(String.init))
+        if project.isFinished && !opened.contains(project.id) {
+            player.openedProjectsRaw = (opened + [project.id]).joined(separator: ",")
+            justOpened = project
+        }
+    }
+
+    private func queue(_ mail: Mail, to friendID: String) {
+        guard let data = try? JSONEncoder().encode(mail) else { return }
+        context.insert(MailItem(mailID: mail.id, data: data, isOutgoing: true, toFriendID: friendID))
+    }
 
     // MARK: - Things you do
 

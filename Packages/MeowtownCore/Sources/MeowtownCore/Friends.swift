@@ -96,7 +96,7 @@ public struct CatStatus: Codable, Equatable, Sendable {
 
 /// Something a friend leaves for you: a visit, a gift, a note or a photo.
 public struct Mail: Codable, Equatable, Identifiable, Sendable {
-    public enum Kind: String, Codable, Sendable { case visit, gift, note, groupPhoto, wanderedIn }
+    public enum Kind: String, Codable, Sendable { case visit, gift, note, groupPhoto, wanderedIn, projectInvite, chipIn }
 
     public static let maxNoteLength = 120
 
@@ -106,13 +106,20 @@ public struct Mail: Codable, Equatable, Identifiable, Sendable {
     public var find: FindKind?
     public var note: String?
     public var created: Date
+    /// For projects: the project an invite carries, or the one a chip-in is for, and how many.
+    public var project: Project?
+    public var projectID: String?
+    public var count: Int?
 
     public init(id: String = UUID().uuidString, kind: Kind, fromFriendID: String, find: FindKind? = nil,
-                note: String? = nil, created: Date = Date()) {
+                note: String? = nil, created: Date = Date(), project: Project? = nil, projectID: String? = nil, count: Int? = nil) {
         self.id = id
         self.kind = kind
         self.fromFriendID = fromFriendID
         self.find = find
+        self.project = project
+        self.projectID = projectID
+        self.count = count
         self.note = note.map(FriendRules.cleanNote).flatMap { $0.isEmpty ? nil : $0 }
         self.created = created
     }

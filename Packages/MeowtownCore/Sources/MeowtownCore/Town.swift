@@ -59,7 +59,15 @@ public struct Neighbourhood: Codable, Equatable, Identifiable, Sendable {
 public struct Project: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var building: String
-    public var builders: [String]               // player ids
+    public var builders: [String]               // player ids; "me" is you on your own phone
+
+    public var kind: BuildingKind? { BuildingKind(rawValue: building) }
+
+    /// Swaps one player id for another, for when a project travels between phones.
+    public mutating func rename(_ from: String, to: String) {
+        builders = builders.map { $0 == from ? to : $0 }
+        if contributors.contains(from) { contributors.remove(from); contributors.insert(to) }
+    }
     public var needs: [FindKind: Int]
     public private(set) var given: [FindKind: Int] = [:]
     /// Who chipped in. Friends see that someone chipped in, never how much.
@@ -83,6 +91,17 @@ public struct Project: Codable, Equatable, Identifiable, Sendable {
 
     public var isFinished: Bool { needs.keys.allSatisfy { stillNeeded($0) == 0 } }
 
+    /// Records a chip-in that arrived from another builder. Never takes more than is still needed.
+    @discardableResult
+    public mutating func record(by player: String, kind: FindKind, count: Int) -> Int {
+        guard builders.contains(player) else { return 0 }
+        let amount = min(max(0, count), stillNeeded(kind))
+        guard amount > 0 else { return 0 }
+        given[kind, default: 0] += amount
+        contributors.insert(player)
+        return amount
+    }
+
     /// A builder chips in spares from their shelf. Only what's still needed is taken.
     /// Returns how many were actually given.
     @discardableResult
@@ -93,5 +112,60 @@ public struct Project: Codable, Equatable, Identifiable, Sendable {
         given[kind, default: 0] += amount
         contributors.insert(player)
         return amount
+    }
+}
+
+/// The buildings you can make with friends.
+public enum BuildingKind: String, Codable, CaseIterable, Sendable {
+    case park, cafe, fountain, catTreePlaza, hawkerCentre
+
+    public var name: String {
+        switch self {
+        case .park: return "Park"
+        case .cafe: return "Café"
+        case .fountain: return "Fountain"
+        case .catTreePlaza: return "Cat-tree plaza"
+        case .hawkerCentre: return "Hawker centre"
+        }
+    }
+
+    /// Small projects take a few days with a friend or two. The hawker centre takes weeks with 4 to 8 friends.
+    public var needs: [FindKind: Int] {
+        switch self {
+        case .park: return [.fish: 12, .yarn: 8, .leaf: 12]
+        case .cafe: return [.fish: 12, .yarn: 12]
+        case .fountain: return [.shell: 10, .leaf: 10]
+        case .catTreePlaza: return [.yarn: 10, .twig: 12]
+        case .hawkerCentre: return [.wood: 40, .stone: 30, .fish: 30]
+        }
+    }
+
+    public var isLarge: Bool { self == .hawkerCentre }
+    public var friendsNeeded: ClosedRange<Int> { isLarge ? 4...8 : 1...7 }
+
+    public var whenItOpens: String {
+        switch self {
+        case .park: return "Butterflies and flowers start showing up as finds, and cats can meet at the pond."
+        case .cafe: return "Friends' cats drop in for a saucer of milk, and your cat brings home more yarn."
+        case .fountain: return "Shells turn up more often, and the square gets a sparkly fountain."
+        case .catTreePlaza: return "A giant cat tree where friends' cats climb and nap together."
+        case .hawkerCentre: return "Friends' cats meet here at lunchtime, and each builder gets a stall to decorate."
+        }
+    }
+
+    /// Where it stands in the town, near your house.
+    public var tile: TownMap.Tile {
+        switch self {
+        case .park: return TownMap.Tile(13, 12)
+        case .cafe: return TownMap.Tile(8, 11)
+        case .fountain: return TownMap.Tile(11, 8)
+        case .catTreePlaza: return TownMap.Tile(11, 15)
+        case .hawkerCentre: return TownMap.Tile(9, 13)
+        }
+    }
+
+    public func makeProject(id: String, starter: String, friends: [String]) -> Project? {
+        guard friendsNeeded.contains(friends.count) else { return nil }
+        return Project(id: id, building: rawValue, builders: [starter] + friends, needs: needs)
     }
 }

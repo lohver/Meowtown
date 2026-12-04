@@ -77,5 +77,27 @@ final class FriendsStoreTests: XCTestCase {
         await game.noticeTask?.value
         XCTAssertEqual(notifier.sent.count, 1, "Three letters arrive, one notification")
     }
+
+    func testStartingAndChippingInToAProject() async throws {
+        let (store, game, service) = try await make()
+        await store.refresh()
+        let error = await store.startProject(.cafe, with: ["priya"])
+        XCTAssertNil(error)
+        XCTAssertEqual(store.projects.count, 1)
+        XCTAssertEqual(service.sent.last?.0.kind, .projectInvite)
+        game.addFindsForTesting([.fish: 5])
+        let id = store.projects[0].id
+        let given = await store.chipIn([.fish: 10], to: id)
+        XCTAssertGreaterThan(given, 0)
+        XCTAssertEqual(game.shelf.count(of: .fish), 1, "Only spares go, the shelf keeps one")
+        XCTAssertEqual(service.sent.last?.0.kind, .chipIn)
+    }
+
+    func testHawkerCentreNeedsFourFriends() async throws {
+        let (store, _, _) = try await make()
+        await store.refresh()
+        let error = await store.startProject(.hawkerCentre, with: ["jamie", "sam"])
+        XCTAssertNotNil(error)
+    }
 }
 

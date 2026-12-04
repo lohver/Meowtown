@@ -421,3 +421,29 @@ final class TownMapTests: XCTestCase {
         XCTAssertEqual(all.count, TownMap.landmarks.count)
     }
 }
+
+final class ProjectTests: XCTestCase {
+    func testSmallProjectsNeedAFriendLargeNeedFour() {
+        XCTAssertNil(BuildingKind.park.makeProject(id: "p", starter: "me", friends: []))
+        XCTAssertNotNil(BuildingKind.park.makeProject(id: "p", starter: "me", friends: ["jamie"]))
+        XCTAssertNil(BuildingKind.hawkerCentre.makeProject(id: "h", starter: "me", friends: ["a", "b", "c"]))
+        XCTAssertNotNil(BuildingKind.hawkerCentre.makeProject(id: "h", starter: "me", friends: ["a", "b", "c", "d"]))
+    }
+
+    func testChipInsFromFriendsNeverOverfill() {
+        guard var park = BuildingKind.park.makeProject(id: "p", starter: "me", friends: ["jamie"]) else { return XCTFail() }
+        XCTAssertEqual(park.record(by: "jamie", kind: .fish, count: 50), 12)
+        XCTAssertEqual(park.record(by: "stranger", kind: .leaf, count: 5), 0, "Only builders can chip in")
+        XCTAssertEqual(park.stillNeeded(.fish), 0)
+        XCTAssertTrue(park.contributors.contains("jamie"))
+    }
+
+    func testFinishing() {
+        guard var cafe = BuildingKind.cafe.makeProject(id: "c", starter: "me", friends: ["sam"]) else { return XCTFail() }
+        cafe.record(by: "sam", kind: .fish, count: 12)
+        XCTAssertFalse(cafe.isFinished)
+        cafe.record(by: "me", kind: .yarn, count: 12)
+        XCTAssertTrue(cafe.isFinished)
+        XCTAssertEqual(cafe.percentDone, 100)
+    }
+}

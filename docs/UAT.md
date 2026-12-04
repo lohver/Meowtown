@@ -36,6 +36,9 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-43 A walk uncovers new land: "New land found!" with the place and its finds; Explore it closes it. [testUAT43_newLand]
 - UAT-44 Town on day one: just your house, and a welcome with Add a friend. [testUAT44_townDayOne]
 
+- UAT-45 Projects: see what's being built with whom; open the park and chip in spare finds. [testUAT45_projects]
+- UAT-46 Start a project: pick the fountain, choose a friend, start it; it appears under Building now. [testUAT46_startAProject]
+
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
 - UAT-17 Souvenirs: open the fish and see where it was found. [testUAT17_souvenirDetail]

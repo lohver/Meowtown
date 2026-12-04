@@ -42,11 +42,15 @@ final class CloudKitFriendsService: FriendsService {
     func inbox() async throws -> [Mail] {
         try await ready()
         let changes = try await privateDB.recordZoneChanges(inZoneWith: myZone, since: nil)
+        let me = try await myUserID()
         return changes.modificationResultsByID.values.compactMap { result in
             guard case .success(let modification) = result,
                   modification.record.recordType == "Mail",
-                  let data = modification.record["data"] as? Data else { return nil }
-            return try? JSONDecoder().decode(Mail.self, from: data)
+                  let data = modification.record["data"] as? Data,
+                  var mail = try? JSONDecoder().decode(Mail.self, from: data) else { return nil }
+            // Projects travel with real ids; on this phone, you are "me".
+            mail.project?.rename(me, to: FriendsStore.meID)
+            return mail
         }
     }
 
@@ -60,7 +64,9 @@ final class CloudKitFriendsService: FriendsService {
     func send(_ mail: Mail, to friendID: String) async throws {
         try await ready()
         var outgoing = mail
-        outgoing.fromFriendID = try await myUserID()
+        let me = try await myUserID()
+        outgoing.fromFriendID = me
+        outgoing.project?.rename(FriendsStore.meID, to: me)
         let zone = CKRecordZone.ID(zoneName: Self.zoneName, ownerName: friendID)
         let record = CKRecord(recordType: "Mail", recordID: CKRecord.ID(recordName: mail.id, zoneID: zone))
         record["data"] = try JSONEncoder().encode(outgoing) as CKRecordValue

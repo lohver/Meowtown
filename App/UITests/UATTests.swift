@@ -266,6 +266,37 @@ final class UATTests: XCTestCase {
         wait(app.buttons["Add a friend"])
     }
 
+    func testUAT45_projects() {
+        launch("-demoPlayer", "-screen", "projects")
+        wait(text("Building now"))
+        let park = button("Park")
+        wait(park)
+        park.tap()
+        wait(text("When it opens"))
+        app.buttons["Chip in some finds"].tap()
+        wait(app.navigationBars.firstMatch)
+        let plus = app.buttons["Increment"].firstMatch
+        if plus.waitForExistence(timeout: 3) && plus.isEnabled { plus.tap() }
+        let give = button("Give")
+        wait(give)
+    }
+
+    func testUAT46_startAProject() {
+        launch("-demoPlayer", "-screen", "projects")
+        let start = app.buttons["Start a project"]
+        wait(start)
+        start.tap()
+        wait(button("Fountain"))
+        button("Fountain").tap()
+        let start2 = button("Start the fountain")
+        wait(start2)
+        XCTAssertFalse(start2.isEnabled, "Needs a friend")
+        app.switches.firstMatch.tap()
+        XCTAssertTrue(button("Start the fountain with 1 friend").isEnabled)
+        button("Start the fountain with 1 friend").tap()
+        wait(button("Fountain"))
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {

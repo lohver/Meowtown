@@ -8,6 +8,7 @@ struct TownView: View {
     @State private var zoom: CGFloat = 1
     @State private var showingFriends = DemoOptions.screen == "friends" || DemoOptions.screen == "visit"
     @State private var addingFriend = false
+    @State private var showingProjects = DemoOptions.screen == "projects"
 
     var body: some View {
         let town = game.town
@@ -18,6 +19,10 @@ struct TownView: View {
                 HStack(spacing: 10) {
                     Button { showingFriends = true } label: {
                         Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    Button { showingProjects = true } label: {
+                        Label("Projects", systemImage: "building.columns").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(SecondaryButtonStyle())
                 }
@@ -59,7 +64,13 @@ struct TownView: View {
                 FriendsListView()
             }
         }
+        .navigationDestination(isPresented: $showingProjects) { ProjectsView() }
         .sheet(isPresented: $addingFriend) { AddFriendView() }
+        .sheet(isPresented: Binding(get: { friends.justOpened != nil }, set: { if !$0 { friends.justOpened = nil } })) {
+            if let project = friends.justOpened {
+                ProjectOpenedView(project: project).presentationDetents([.medium])
+            }
+        }
         .sheet(isPresented: Binding(get: { !game.pendingLand.isEmpty }, set: { if !$0 { game.pendingLand = [] } })) {
             if let place = game.pendingLand.first {
                 NewLandView(place: place) { game.pendingLand.removeFirst() }
@@ -82,6 +93,18 @@ struct TownView: View {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: side, height: side)
                     house(at: TownMap.homeTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"), coat: game.player?.coat ?? .calico)
+                    ForEach(game.builtBuildings, id: \.self) { building in
+                        if town.isUncovered(building.tile) {
+                            Text(building.localizedName)
+                                .font(.system(size: max(8, tile * 0.45), weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 3).padding(.vertical, tile * 0.3)
+                                .background(Color(hex: 0xFFF1DD), in: RoundedRectangle(cornerRadius: 3))
+                                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color(hex: 0x8A5A3A), lineWidth: 1.5))
+                                .offset(x: CGFloat(building.tile.x) * tile, y: CGFloat(building.tile.y) * tile)
+                                .accessibilityLabel(Text("\(building.localizedName), built with friends"))
+                        }
+                    }
                     ForEach(Array(friends.friends.enumerated()), id: \.element.id) { index, friend in
                         let spot = TownMap.houseTile(forFriendAt: index)
                         if town.isUncovered(spot) {
