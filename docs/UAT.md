@@ -19,7 +19,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-05 Move between rooms with the arrows; the title follows. [testUAT05_moveBetweenRooms]
 - UAT-06 Tap the cat: Pet, Play, Treat, Dress up and Photo appear; Pet shows a purr. [testUAT06_petTheCat]
 - UAT-07 Play: open the play screen and finish with Done playing. [testUAT07_play]
-- UAT-08 Treat uses a spare fish and says so. [testUAT08_treat]
+- UAT-08 Treat gives a treat from the jar first, then a spare fish, and says which. [testUAT08_treat]
 - UAT-09 Dress up: put on an earned outfit, then take it off. [testUAT09_dressUp]
 - UAT-10 House: open it and go into the kitchen. [testUAT10_houseToKitchen]
 - UAT-11 Build the bathroom by chipping in finds; it becomes a room you can enter. [testUAT11_buildARoom]

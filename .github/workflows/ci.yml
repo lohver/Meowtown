@@ -52,6 +52,8 @@ jobs:
         run: |
           mkdir -p Screenshots/duo
           xcrun simctl list devicetypes > Screenshots/duo/device-types.txt
+          # Which Xcodes and simulator runtimes this runner has, so we know when the iPhone Duo SDK (Xcode 27.1) arrives.
+          { ls -d /Applications/Xcode*.app; echo; xcrun simctl list runtimes; for x in /Applications/Xcode_27*.app; do [ -d "$x" ] && DEVELOPER_DIR="$x/Contents/Developer" xcrun simctl list devicetypes | grep -i duo; done; } > Screenshots/duo/xcodes.txt 2>&1 || true
           TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import sys,json; t=[x['identifier'] for x in json.load(sys.stdin)['devicetypes'] if 'duo' in x['name'].lower()]; print(t[-1] if t else '')")
           RUNTIME=$(xcrun simctl list runtimes available -j | python3 -c "import sys,json; r=[x['identifier'] for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS']; print(r[-1] if r else '')")
           if [ -z "$TYPE" ]; then echo "No Duo simulator on this runner" | tee Screenshots/duo/NOT-AVAILABLE.txt; exit 0; fi

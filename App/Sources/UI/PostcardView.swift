@@ -238,6 +238,8 @@ struct TownPostcardCard: View {
         }
         .padding(16)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("townPostcard")
     }
 
     private var caption: String {

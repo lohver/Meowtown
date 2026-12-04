@@ -143,6 +143,8 @@ final class UATTests: XCTestCase {
         scene.tap()
         wait(app.buttons["Treat"])
         app.buttons["Treat"].tap()
+        wait(text("loved the fish biscuit"))  // the demo jar has one; the jar comes before a plain fish
+        app.buttons["Treat"].tap()
         wait(text("loved that fish"))
     }
 
@@ -328,7 +330,10 @@ final class UATTests: XCTestCase {
         share.tap()
         wait(text("Friends' names are left off."))
         wait(text("explored"))
-        XCTAssertFalse(text("Jamie").exists, "No friend is named on the postcard")
+        let card = app.descendants(matching: .any)["townPostcard"]
+        wait(card)
+        XCTAssertFalse(card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Jamie'")).firstMatch.exists,
+                       "No friend is named on the postcard")
         wait(button("Share postcard"))
     }
 
