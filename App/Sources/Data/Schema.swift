@@ -137,7 +137,15 @@ extension DayRecord {
 enum Persistence {
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let schema = Schema(versionedSchema: MeowtownSchemaV1.self)
-        let config = ModelConfiguration("Meowtown", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+        let config: ModelConfiguration
+        if inMemory {
+            config = ModelConfiguration("Meowtown", schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        } else {
+            // On a fresh install the Application Support folder doesn't exist yet; create it first.
+            let folder = URL.applicationSupportDirectory
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            config = ModelConfiguration("Meowtown", schema: schema, url: folder.appending(path: "Meowtown.store"), cloudKitDatabase: .none)
+        }
         return try ModelContainer(for: schema, migrationPlan: MeowtownMigrationPlan.self, configurations: [config])
     }
 }

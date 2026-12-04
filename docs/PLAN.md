@@ -5,11 +5,11 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 ## Phase 1: Launch (free, full game)
 
 ### Stage 1: Foundations
-- [ ] Repo docs, CI on GitHub Actions (macOS), XcodeGen project
-- [ ] `MeowtownCore` package: steps, goal, finds, streaks, bond, play energy, seats, fog and neighbourhoods, projects, with unit tests
-- [ ] App shell: four tabs, header with bell and avatar, design tokens and fonts
-- [ ] HealthKit step reading, background delivery, permission flow
-- [ ] Local persistence (SwiftData), item ownership with a source (earned, gift, purchase)
+- [x] Repo docs, CI on GitHub Actions (macOS), XcodeGen project
+- [x] `MeowtownCore` package: steps, goal, finds, streaks, bond, play energy, seats, fog and neighbourhoods, projects, with unit tests
+- [x] App shell: tabs (Shop joins in Phase 2), header with bell and avatar, design tokens, Pixelify Sans
+- [x] HealthKit step reading, background delivery, permission flow
+- [x] Local persistence (SwiftData), item ownership with a source (earned, gift, purchase)
 
 ### Stage 2: Mochi at home
 - [ ] Pixel sprite engine (sprites as text grids, coats, outfits, animation)

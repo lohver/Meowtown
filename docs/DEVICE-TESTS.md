@@ -9,6 +9,8 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 - [ ] Run on your Duo
 
 ## Steps
+- [ ] First launch: Colin's welcome, naming, coat choice, then the Health explainer and Apple's prompt
+- [ ] Choosing Don't Allow in the Health prompt still lets you in, and the app explains how to turn steps on later
 - [ ] Health permission prompt appears after our explainer
 - [ ] Today's steps match the Health app within a minute or two
 - [ ] Steps keep updating with the app closed (walk, then check the widget and Live Activity)

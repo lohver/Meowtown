@@ -2,6 +2,10 @@
 
 Newest first.
 
+- 2026-12-04: Phase 1 launches with three tabs (Home, Town, Collection). The Shop tab arrives with Phase 2 so there is no empty shop at launch.
+- 2026-12-04: The app uses a light appearance only for now; the pixel scenes are designed for light. Dark mode can be revisited after launch.
+- 2026-12-04: On the simulator and with `-demoSteps`, the app uses pretend steps so screens can be checked without a phone.
+
 - 2026-12-04: Launch with the full free game (Phase 1). Shop and Club in Phase 2, community cats in Phase 3. Storage supports paid items from day one.
 - 2026-12-04: The town grows in "neighbourhoods" (not chapters). Progress counts per neighbourhood.
 - 2026-12-04: Club rule: more ways to enjoy, never more progress. Town size is never sold.
