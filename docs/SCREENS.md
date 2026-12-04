@@ -19,7 +19,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 ## 2. A day with Mochi
 
 - 1. Morning, in the living room. Today's steps sit above the room name on every room view, so step progress is always visible; the full walk card appears whenever there's room. The room bar under the scene shows where you are and where Mochi is: arrows or a swipe move between rooms, and House opens the whole house. The bell and your picture sit at the top right of every main screen. On the room itself, the sofa button at the top left decorates, and the eye and full-screen buttons at the top right open Mochi's view and Cosy mode.
-- 2. Mochi wanders. Home opens on whichever room she's in, following a gentle daily rhythm. The room bar shows Kitchen, 2 of 3. Room views are titled by room; only the house view is titled Mochi's house.
+- 2. Mochi wanders. Home opens on whichever room she's in, following a gentle daily rhythm. The room bar shows Kitchen and where Mochi is; the dots show which room you're in. Room views are titled by room; only the house view is titled Mochi's house.
 - 3. On the walk. Lock Screen widgets show steps at a glance, and the Live Activity has Mochi walking along the progress bar.
 - 4. In other apps. The Dynamic Island keeps Mochi and your step count in view.
 - 5. Milestone. At 5,000 steps the island opens up: Mochi found a ball of yarn.

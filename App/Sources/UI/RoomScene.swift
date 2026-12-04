@@ -181,6 +181,7 @@ struct RoomBar: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
+            .accessibilityValue(Text(rooms.count > 1 ? spokenPosition : ""))
             if rooms.count > 1 {
                 arrow(systemName: "chevron.right", label: String(localized: "Next room"), offset: 1)
             }
@@ -202,9 +203,14 @@ struct RoomBar: View {
 
     private var statusLine: String {
         if rooms.count == 1 { return String(localized: "Your only room so far") }
-        let position = String(localized: "\(index + 1) of \(rooms.count).")
-        if current == mochiRoom { return position + " " + String(localized: "\(catName) is here") }
-        return position + " " + String(localized: "\(catName) is in the \(mochiRoom.displayName.lowercased())")
+        // The dots already show which room this is, so the line just says where your cat is.
+        if current == mochiRoom { return String(localized: "\(catName) is here") }
+        return String(localized: "\(catName) is in the \(mochiRoom.displayName.lowercased())")
+    }
+
+    /// VoiceOver can't see the dots, so it still hears the position.
+    private var spokenPosition: String {
+        String(localized: "Room \(index + 1) of \(rooms.count)")
     }
 
     private func arrow(systemName: String, label: String, offset: Int) -> some View {
