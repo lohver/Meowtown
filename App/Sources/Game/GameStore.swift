@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import WidgetKit
 import MeowtownCore
 
 /// A find Mochi just brought back, shown once as a little celebration.
@@ -24,9 +25,16 @@ final class GameStore {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored let notifier: NoticePosting
+    /// False while the app is in the background, when finds arrive as notifications instead of a celebration.
+    @ObservationIgnored var isInForeground = true
+    /// The latest batch of notifications being handed to the system. Tests wait on it.
+    @ObservationIgnored private(set) var noticeTask: Task<Void, Never>?
 
-    init(steps: StepSource, context: ModelContext, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(steps: StepSource, context: ModelContext, calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
+         notifier: NoticePosting? = nil) {
         self.steps = steps
+        self.notifier = notifier ?? RecordingNotifier()
         self.context = context
         self.calendar = calendar
         self.now = now
@@ -96,6 +104,7 @@ final class GameStore {
         guard player == nil else { return }
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
         demo.hasFinishedOnboarding = true
+        demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         context.insert(demo)
         for (kind, count) in [(FindKind.fish, 4), (.yarn, 3), (.leaf, 6), (.flower, 3), (.wood, 12), (.stone, 5), (.shell, 4), (.twig, 7), (.goldenBell, 1)] {
             context.insert(FindStock(kind: kind, count: count))
@@ -166,17 +175,102 @@ final class GameStore {
 
         // Award each threshold once per day.
         var awarded = record.findsAwarded
+        var newFinds: [NewFind] = []
         for threshold in findSchedule.crossed(from: oldFindSteps, to: newFindSteps) where !awarded.contains(threshold.steps) {
             awarded.append(threshold.steps)
             let kind = threshold.reward ?? surprise(for: record.day)
             addFind(kind)
             record.findKinds.append(kind)
-            pendingFinds.append(NewFind(kind: threshold.reward, atSteps: threshold.steps))
+            let find = NewFind(kind: threshold.reward, atSteps: threshold.steps)
+            pendingFinds.append(find)
+            newFinds.append(find)
             Log.game.info("Find at \(threshold.steps): \(kind.rawValue, privacy: .public)")
         }
         record.findsAwarded = awarded
         record.steps = max(record.steps, latest.total)
         record.findSteps = max(record.findSteps, newFindSteps)
+        save()
+        sendNotices(for: newFinds, record: record, player: player)
+    }
+
+    // MARK: - Notifications
+
+    /// Finds and the evening nudge, within the day's cap. Only while the app is in the background:
+    /// in the app, the celebration shows instead.
+    private func sendNotices(for finds: [NewFind], record: DayRecord, player: Player) {
+        guard !isInForeground else { return }
+        let hour = calendar.component(.hour, from: now())
+        var budget = NoticeBudget(cap: player.notificationsPerDay, sent: record.noticesSent, nudgeSent: record.nudgeSent)
+        var outgoing: [(id: String, title: String, body: String)] = []
+        let name = player.catName
+        let total = record.steps.formatted()
+
+        if !finds.isEmpty, player.wants(.find), budget.allows(.find, hour: hour) {
+            budget.record(.find)
+            let title: String
+            if finds.count > 1 {
+                title = String(localized: "\(name) found \(finds.count) things")
+            } else if let kind = finds[0].kind {
+                title = String(localized: "\(name) found \(kind.withArticle)")
+            } else {
+                title = String(localized: "\(name) brought you a surprise")
+            }
+            outgoing.append(("find-\(record.day.timeIntervalSince1970)-\(finds[0].atSteps)", title,
+                             String(localized: "\(total) steps so far today. Open Meowtown to see it on the shelf.")))
+        }
+
+        if player.wants(.eveningNudge), budget.allows(.eveningNudge, hour: hour),
+           EveningNudge.shouldNudge(steps: record.steps, goal: record.goalTarget, hour: hour) {
+            budget.record(.eveningNudge)
+            let left = (record.goalTarget - record.steps).formatted()
+            outgoing.append(("nudge-\(record.day.timeIntervalSince1970)", String(localized: "Nearly there"),
+                             String(localized: "\(left) more steps and \(name) brings home today's surprise.")))
+        }
+
+        guard !outgoing.isEmpty else { return }
+        record.noticesSent = budget.sent
+        record.nudgeSent = budget.nudgeSent
+        save()
+        let notifier = notifier
+        noticeTask = Task {
+            for notice in outgoing { await notifier.post(id: notice.id, title: notice.title, body: notice.body) }
+        }
+    }
+
+    func setNotice(_ kind: NoticeKind, on: Bool) {
+        guard let player else { return }
+        switch kind {
+        case .find: player.notifyFinds = on
+        case .visit: player.notifyVisits = on
+        case .eveningNudge: player.notifyNudge = on
+        }
+        save()
+    }
+
+    /// Saves the wake-up alarm and schedules it with the system. Returns a friendly message if it couldn't be set.
+    func setWakeAlarm(_ alarm: WakeAlarm) async -> String? {
+        guard let player else { return nil }
+        guard #available(iOS 26.0, *) else { return nil }
+        do {
+            let id = try await WakeAlarmScheduler.apply(alarm, catName: player.catName, coatRaw: player.coatRaw,
+                                                        replacing: player.wakeAlarmID)
+            player.wakeAlarm = alarm
+            player.wakeAlarmID = id
+            save()
+            return nil
+        } catch {
+            var off = alarm
+            off.isOn = false
+            player.wakeAlarm = off
+            player.wakeAlarmID = nil
+            save()
+            Log.app.error("Alarm not set: \(error.localizedDescription, privacy: .public)")
+            return (error as? LocalizedError)?.errorDescription ?? String(localized: "The alarm couldn't be set. Please try again.")
+        }
+    }
+
+    func setPurrHaptics(_ on: Bool) {
+        player?.purrHaptics = on
         save()
     }
 
@@ -316,6 +410,9 @@ final class GameStore {
 
     /// Removes everything saved on this phone. Used by "Delete account and data".
     func deleteEverything() {
+        if #available(iOS 26.0, *), let id = player?.wakeAlarmID, let uuid = UUID(uuidString: id) {
+            WakeAlarmScheduler.cancel(uuid)
+        }
         do {
             try context.delete(model: DayRecord.self)
             try context.delete(model: FindStock.self)
@@ -328,6 +425,8 @@ final class GameStore {
         player = nil
         today = DaySteps(walking: 0, running: 0)
         WidgetSync.endAll()
+        SnapshotStore.clear()
+        WidgetCenter.shared.reloadAllTimelines()
         pendingFinds = []
     }
 

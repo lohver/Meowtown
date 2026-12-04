@@ -80,4 +80,77 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.shelf.count(of: .fish), 0)
         XCTAssertTrue(store.recentDays(10).isEmpty)
     }
+
+    // MARK: - Notifications
+
+    private func makeNoticeStore(hour: Int) throws -> (GameStore, DemoStepSource, RecordingNotifier) {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let source = DemoStepSource(today: DaySteps(walking: 0, running: 0), history: [7_000])
+        let notifier = RecordingNotifier()
+        let clock = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        let store = GameStore(steps: source, context: ModelContext(container), now: { clock }, notifier: notifier)
+        return (store, source, notifier)
+    }
+
+    func testFindNotificationOnlyInBackground() async throws {
+        let (store, source, notifier) = try makeNoticeStore(hour: 10)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+
+        source.today = DaySteps(walking: 2_100, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        XCTAssertTrue(notifier.sent.isEmpty, "In the app, the celebration shows instead")
+
+        store.isInForeground = false
+        source.today = DaySteps(walking: 5_200, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        XCTAssertEqual(notifier.sent.count, 1)
+        XCTAssertEqual(notifier.sent.first?.title, "Mochi found a ball of yarn")
+    }
+
+    func testDailyCapIsRespected() async throws {
+        let (store, source, notifier) = try makeNoticeStore(hour: 10)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        store.setNotificationsPerDay(1)
+        store.isInForeground = false
+
+        source.today = DaySteps(walking: 2_100, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        source.today = DaySteps(walking: 5_200, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        XCTAssertEqual(notifier.sent.count, 1)
+    }
+
+    func testFindsCanBeTurnedOff() async throws {
+        let (store, source, notifier) = try makeNoticeStore(hour: 10)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.setNotice(.find, on: false)
+        store.isInForeground = false
+        source.today = DaySteps(walking: 2_100, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        XCTAssertTrue(notifier.sent.isEmpty)
+    }
+
+    func testOneEveningNudgeWhenClose() async throws {
+        let (store, source, notifier) = try makeNoticeStore(hour: 19)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        store.setNotice(.find, on: false)
+        store.isInForeground = false
+
+        source.today = DaySteps(walking: 5_100, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        source.today = DaySteps(walking: 5_600, running: 0)
+        await store.refresh()
+        await store.noticeTask?.value
+        XCTAssertEqual(notifier.sent.map(\.title), ["Nearly there"])
+    }
 }
+

@@ -22,6 +22,7 @@ shot() {
 }
 
 shot onboarding
+shot onboarding-notifications -screen notifyOnboarding
 shot home-morning -demoPlayer -demoHour 9
 shot home-afternoon -demoPlayer -demoHour 14
 shot home-evening -demoPlayer -demoHour 20
@@ -34,3 +35,5 @@ shot me -demoPlayer -screen me
 shot cosy -demoPlayer -demoHour 20 -screen cosy
 shot town -demoPlayer -screen town
 shot widgets -demoPlayer -demoHour 14 -screen widgets
+shot notification-settings -demoPlayer -screen notificationSettings
+shot wake-alarm -demoPlayer -screen wakeAlarm

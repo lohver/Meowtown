@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AlarmKit
 import MeowtownCore
 
 @main
@@ -8,6 +9,9 @@ struct MeowtownWidgetBundle: WidgetBundle {
     var body: some Widget {
         MochiWidget()
         WalkLiveActivity()
+        if #available(iOS 26.0, *) {
+            WakeAlarmLiveActivity()
+        }
     }
 }
 
@@ -79,6 +83,46 @@ struct WalkLiveActivity: Widget {
                 Text(WalkText.compact(state)).font(.caption.weight(.semibold)).foregroundStyle(Theme.walk)
             } minimal: {
                 PixelSprite(grid: SpriteGrids.head, coat: coat, scale: 2)
+            }
+        }
+    }
+}
+
+// MARK: - Wake-up alarm snooze
+
+/// Shown while the wake-up alarm is snoozing. AlarmKit needs this for alarms that can snooze.
+@available(iOS 26.0, *)
+struct WakeAlarmLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: AlarmAttributes<WakeUpMetadata>.self) { context in
+            let coat = Coat(rawValue: context.attributes.metadata?.coatRaw ?? "") ?? .calico
+            let name = context.attributes.metadata?.catName ?? String(localized: "Your cat")
+            HStack(spacing: 12) {
+                PixelSprite(grid: SpriteGrids.sleep, coat: coat, scale: 3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Snoozing").font(.headline).foregroundStyle(Theme.ink)
+                    Text("\(name) will try again in \(WakeAlarm.snoozeMinutes) minutes.")
+                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .activityBackgroundTint(Theme.cream)
+        } dynamicIsland: { context in
+            let coat = Coat(rawValue: context.attributes.metadata?.coatRaw ?? "") ?? .calico
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    PixelSprite(grid: SpriteGrids.head, coat: coat, scale: 4)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text("Snoozing for \(WakeAlarm.snoozeMinutes) minutes").font(.subheadline)
+                }
+            } compactLeading: {
+                PixelSprite(grid: SpriteGrids.head, coat: coat, scale: 2)
+            } compactTrailing: {
+                Image(systemName: "moon.zzz.fill").foregroundStyle(Theme.walk)
+            } minimal: {
+                Image(systemName: "alarm.fill").foregroundStyle(Theme.walk)
             }
         }
     }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 import MeowtownCore
 
@@ -21,8 +22,9 @@ struct MeowtownApp: App {
             .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, case .ready(_, let game) = launch {
-                Task { await game.refresh() }
+            if case .ready(_, let game) = launch {
+                game.isInForeground = phase == .active
+                if phase == .active { Task { await game.refresh() } }
             }
         }
     }
@@ -40,7 +42,10 @@ enum AppLaunch {
         do {
             let container = try Persistence.makeContainer(inMemory: args.contains("-inMemory"))
             let source: StepSource = useDemo ? DemoStepSource() : HealthKitStepSource()
-            let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock())
+            let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock(),
+                                 notifier: LocalNotifier())
+            // HealthKit can wake the app in the background; finds then arrive as notifications.
+            game.isInForeground = UIApplication.shared.applicationState != .background
             if args.contains("-demoPlayer") { game.seedDemoPlayerIfNeeded() }
             return .ready(container, game)
         } catch {
@@ -85,6 +90,10 @@ struct AppRoot: View {
             if game.player?.hasFinishedOnboarding == true {
                 if DemoOptions.screen == "widgets" {
                     WidgetGalleryView()
+                } else if DemoOptions.screen == "notificationSettings" {
+                    NavigationStack { NotificationSettingsView() }
+                } else if DemoOptions.screen == "wakeAlarm" {
+                    NavigationStack { WakeAlarmView() }
                 } else {
                     RootView()
                 }

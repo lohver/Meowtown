@@ -18,7 +18,7 @@ struct ActionBar: View {
                 action(String(localized: "Pet"), "hand.raised") {
                     game.cuddle()
                     message = String(localized: "Purrrr. \(game.catName) leans into the head rub.")
-                    Haptics.purr()
+                    if game.player?.purrHaptics ?? true { Haptics.purr() }
                 }
                 action(String(localized: "Play"), "wand.and.stars") { onPlay() }
                 action(String(localized: "Treat"), "fish") {

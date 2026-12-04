@@ -31,6 +31,12 @@ enum MeowtownSchemaV1: VersionedSchema {
         var quietHours: Bool
         var catsMetRaw: String
         var walkActivityEnabled: Bool
+        var notifyFinds: Bool = true
+        var notifyVisits: Bool = true
+        var notifyNudge: Bool = true
+        var purrHaptics: Bool = true
+        var wakeAlarmData: Data = Data()
+        var wakeAlarmID: String?
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -52,6 +58,12 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.quietHours = true
             self.catsMetRaw = "you"
             self.walkActivityEnabled = true
+            self.notifyFinds = true
+            self.notifyVisits = true
+            self.notifyNudge = true
+            self.purrHaptics = true
+            self.wakeAlarmData = Data()
+            self.wakeAlarmID = nil
         }
     }
 
@@ -99,6 +111,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var goalTarget: Int
         var findsAwardedRaw: String
         var findKindsRaw: String
+        var noticesSent: Int = 0
+        var nudgeSent: Bool = false
 
         init(day: Date, goalTarget: Int) {
             self.day = day
@@ -107,6 +121,8 @@ enum MeowtownSchemaV1: VersionedSchema {
             self.goalTarget = goalTarget
             self.findsAwardedRaw = ""
             self.findKindsRaw = ""
+            self.noticesSent = 0
+            self.nudgeSent = false
         }
 
         var metGoal: Bool { steps >= goalTarget }
@@ -128,6 +144,19 @@ enum MeowtownMigrationPlan: SchemaMigrationPlan {
 }
 
 extension Player {
+    var wakeAlarm: WakeAlarm {
+        get { (try? JSONDecoder().decode(WakeAlarm.self, from: wakeAlarmData)) ?? WakeAlarm() }
+        set { wakeAlarmData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    func wants(_ kind: NoticeKind) -> Bool {
+        switch kind {
+        case .find: return notifyFinds
+        case .visit: return notifyVisits
+        case .eveningNudge: return notifyNudge
+        }
+    }
+
     var wornHat: Outfit? { wornHatRaw.flatMap(Outfit.init(rawValue:)) }
     var wornNeck: Outfit? { wornNeckRaw.flatMap(Outfit.init(rawValue:)) }
     var outfitsWorn: [Outfit] { [wornHat, wornNeck].compactMap { $0 } }

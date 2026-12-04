@@ -13,14 +13,15 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 
 ### Stage 2: Mochi at home
 - [x] Pixel sprite engine (sprites as text grids, coats, outfits; animation still to do)
-- [ ] Onboarding: Colin, name, sex, coat, Health explainer (done); notification explainer and day-one goal screen (to do)
+- [ ] Onboarding: Colin, name, sex, coat, Health explainer, notification explainer (done); day-one goal screen (to do)
 - [x] Room view, room bar, house view, Mochi's daily rhythm
 - [ ] Walk card, finds, shelf, souvenirs, rest days, Zoomies
 - [x] Tap Mochi: pet, play, treat, dress up, photo with Mochi
 - [ ] Decorate and room themes (earned items only)
 - [x] Collection, diary, Mochi cam, history, goal settings, Me, privacy, settings, delete account
 - [x] Cosy mode
-- [ ] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications, wake-up alarm
+- [x] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications (finds, evening nudge, daily cap, quiet overnight), wake-up alarm (AlarmKit, iOS 26)
+- [ ] Visit notifications (with friends, Stage 3)
 
 ### Stage 3: Friends
 - [ ] CloudKit sync and friend links, invite link and App Clip

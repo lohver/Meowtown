@@ -189,3 +189,47 @@ final class DiaryTests: XCTestCase {
         XCTAssertTrue(lines[0].contains("a golden bell"))
     }
 }
+
+final class NoticeTests: XCTestCase {
+    func testCapIsRespected() {
+        var budget = NoticeBudget(cap: 1)
+        XCTAssertTrue(budget.allows(.find, hour: 10))
+        budget.record(.find)
+        XCTAssertFalse(budget.allows(.find, hour: 10))
+        XCTAssertFalse(budget.allows(.eveningNudge, hour: 19))
+    }
+
+    func testOnlyOneEveningNudge() {
+        var budget = NoticeBudget(cap: 5)
+        budget.record(.eveningNudge)
+        XCTAssertFalse(budget.allows(.eveningNudge, hour: 19))
+        XCTAssertTrue(budget.allows(.find, hour: 19))
+    }
+
+    func testNothingOvernight() {
+        let budget = NoticeBudget(cap: 5)
+        XCTAssertFalse(budget.allows(.find, hour: 23))
+        XCTAssertFalse(budget.allows(.find, hour: 3))
+        XCTAssertTrue(budget.allows(.find, hour: 7))
+        XCTAssertFalse(budget.allows(.find, hour: 22))
+    }
+
+    func testUnknownCapFallsBackToThree() {
+        XCTAssertEqual(NoticeBudget(cap: 9).cap, 3)
+    }
+
+    func testEveningNudgeOnlyWhenClose() {
+        XCTAssertTrue(EveningNudge.shouldNudge(steps: 5_000, goal: 7_000, hour: 19))
+        XCTAssertFalse(EveningNudge.shouldNudge(steps: 3_000, goal: 7_000, hour: 19))
+        XCTAssertFalse(EveningNudge.shouldNudge(steps: 7_000, goal: 7_000, hour: 19))
+        XCTAssertFalse(EveningNudge.shouldNudge(steps: 6_000, goal: 7_000, hour: 15))
+        XCTAssertFalse(EveningNudge.shouldNudge(steps: 6_000, goal: 7_000, hour: 21))
+    }
+
+    func testWakeAlarmClampsValues() {
+        let alarm = WakeAlarm(isOn: true, hour: 30, minute: -5, weekdays: [0, 2, 9])
+        XCTAssertEqual(alarm.hour, 23)
+        XCTAssertEqual(alarm.minute, 0)
+        XCTAssertEqual(alarm.weekdays, [2])
+    }
+}

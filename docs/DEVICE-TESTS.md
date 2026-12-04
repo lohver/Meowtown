@@ -29,3 +29,11 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 - [ ] Opening the Duo moves the room onto the big screen without restarting
 - [ ] Nothing important sits on the fold
 - [ ] Folded positions are detected (seated, book, standing)
+
+## Widgets, Live Activity, notifications and alarm
+- Add the small and medium widgets and the Lock Screen widgets. They show today's steps and the next find, and update within about 30 minutes of walking.
+- Walk with the app closed: the walk appears on the Lock Screen and in the Dynamic Island, and ends when you reach your goal. Settings > Walk on the Lock Screen turns it off.
+- With the app closed, walk past 2,000 steps: a notification says what your cat found. Never more than your daily cap, and nothing between 10 pm and 7 am.
+- In the evening (6 to 9 pm), at 70% or more of your goal, one "Nearly there" nudge.
+- Set the wake-up alarm a few minutes ahead. It rings on silent, with Stop and Snooze. Snooze shows the sleeping cat for 9 minutes.
+- Delete account: the alarm is cancelled and the widgets go back to their empty state.

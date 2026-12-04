@@ -230,23 +230,163 @@ struct NotificationSettingsView: View {
     var body: some View {
         Form {
             Section {
+                toggle(.find, String(localized: "Finds"), String(localized: "When \(game.catName) brings something home."))
+                toggle(.visit, String(localized: "Visits"), String(localized: "When a friend's cat drops by."))
+                toggle(.eveningNudge, String(localized: "Evening nudge"),
+                       String(localized: "One gentle reminder in the evening if you're close to your goal."))
+            } header: {
+                Text("What you hear about")
+            }
+
+            Section {
                 Picker(String(localized: "At most per day"), selection: Binding(
                     get: { game.player?.notificationsPerDay ?? 3 },
                     set: { game.setNotificationsPerDay($0) })) {
-                    Text("1").tag(1)
-                    Text("3").tag(3)
-                    Text("5").tag(5)
+                    ForEach(NoticeBudget.allowedCaps, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel(Text("Notifications at most per day"))
             } header: {
                 Text("At most per day")
             } footer: {
-                Text("Finds, visits and one evening nudge if you're close to your goal. Never more.")
+                Text("Never more than this, and nothing between 10 pm and 7 am.")
+            }
+
+            Section {
+                Toggle(isOn: Binding(get: { game.player?.purrHaptics ?? true }, set: { game.setPurrHaptics($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Purring")
+                        Text("A soft buzz when you pet \(game.catName).").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+            }
+
+            if #available(iOS 26.0, *) {
+                Section {
+                    NavigationLink { WakeAlarmView() } label: {
+                        LabeledContent(String(localized: "Wake-up alarm"), value: alarmSummary)
+                    }
+                }
             }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
         .navigationTitle(Text("Notifications"))
+    }
+
+    private var alarmSummary: String {
+        guard let alarm = game.player?.wakeAlarm, alarm.isOn else { return String(localized: "Off") }
+        return WakeAlarmView.timeText(alarm)
+    }
+
+    private func toggle(_ kind: NoticeKind, _ title: String, _ detail: String) -> some View {
+        Toggle(isOn: Binding(get: { game.player?.wants(kind) ?? true }, set: { game.setNotice(kind, on: $0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.footnote).foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+}
+
+/// An optional real alarm with the cat. Stop and Snooze only.
+struct WakeAlarmView: View {
+    @Environment(GameStore.self) private var game
+    @State private var alarm = WakeAlarm()
+    @State private var time = Date()
+    @State private var message: String?
+    @State private var isSaving = false
+    @State private var loaded = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(String(localized: "Wake-up alarm"), isOn: $alarm.isOn)
+            } footer: {
+                Text("\(game.catName) wakes you up. It rings like any alarm, even on silent, with Stop and Snooze only.")
+            }
+
+            if alarm.isOn {
+                Section {
+                    DatePicker(String(localized: "Time"), selection: $time, displayedComponents: .hourAndMinute)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Days")
+                        HStack(spacing: 6) {
+                            ForEach(Self.dayOrder, id: \.self) { day in
+                                dayButton(day)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            if let message {
+                Section {
+                    Text(message).foregroundStyle(Theme.danger)
+                    Button("Try again") { Task { await save() } }
+                }
+            }
+
+            Section {
+                Button {
+                    Task { await save() }
+                } label: {
+                    if isSaving { ProgressView() } else { Text("Save") }
+                }
+                .disabled(isSaving)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Wake-up alarm"))
+        .onAppear {
+            guard !loaded, let saved = game.player?.wakeAlarm else { return }
+            loaded = true
+            alarm = saved
+            time = Calendar.current.date(bySettingHour: saved.hour, minute: saved.minute, second: 0, of: Date()) ?? Date()
+        }
+    }
+
+    private func dayButton(_ day: Int) -> some View {
+        let on = alarm.weekdays.contains(day)
+        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        let full = Calendar.current.standaloneWeekdaySymbols
+        return Button {
+            if on { alarm.weekdays.remove(day) } else { alarm.weekdays.insert(day) }
+        } label: {
+            Text(symbols[day - 1])
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(on ? Theme.cream : Theme.ink)
+                .background(on ? Theme.ink : Theme.card, in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(full[day - 1]))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Weekdays in the order of the user's calendar.
+    static var dayOrder: [Int] {
+        let first = Calendar.current.firstWeekday
+        return (0..<7).map { (first - 1 + $0) % 7 + 1 }
+    }
+
+    static func timeText(_ alarm: WakeAlarm) -> String {
+        let date = Calendar.current.date(bySettingHour: alarm.hour, minute: alarm.minute, second: 0, of: Date()) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func save() async {
+        isSaving = true
+        defer { isSaving = false }
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
+        var updated = alarm
+        updated.hour = parts.hour ?? 7
+        updated.minute = parts.minute ?? 0
+        if updated.weekdays.isEmpty { updated.weekdays = Set(1...7) }
+        message = await game.setWakeAlarm(updated)
+        if message == nil { alarm = updated } else { alarm.isOn = false }
     }
 }
 
