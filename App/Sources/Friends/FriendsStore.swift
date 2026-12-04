@@ -38,7 +38,7 @@ final class FriendsStore {
     func friend(_ id: String) -> Friend? { friends.first { $0.id == id } }
 
     /// How friends' records refer to you. CloudKit maps your user record to this when reading friends' status.
-    static let meID = "me"
+    nonisolated static let meID = "me"
 
     /// Friends' cats visiting you now, up to the seats in your house.
     var visitors: [Friend] {

@@ -6,7 +6,7 @@ import MeowtownCore
 /// Friends' zones appear in the shared database. Only your cat's profile and mail live here: never steps or Health data.
 @MainActor
 final class CloudKitFriendsService: FriendsService {
-    static let containerID = "iCloud.com.lohver.meowtown"
+    nonisolated static let containerID = "iCloud.com.lohver.meowtown"
     private static let zoneName = "Home"
     private static let profileName = "me"
 
