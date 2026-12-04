@@ -4,6 +4,7 @@ import MeowtownCore
 /// Cats you've met and souvenirs Mochi has found.
 struct CollectionView: View {
     @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
     @State private var tab = 0
 
     var body: some View {
@@ -24,6 +25,19 @@ struct CollectionView: View {
 
     private var cats: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+            ForEach(friends.friends) { friend in
+                VStack(spacing: 6) {
+                    PixelSprite(grid: SpriteGrids.head, coat: friend.coat, scale: 5)
+                    Text(friend.catName).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text("\(friend.name)'s cat").font(.caption2).foregroundStyle(Theme.ink2)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 112)
+                .padding(6)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityElement(children: .combine)
+            }
             ForEach(CatCatalogue.entries) { entry in
                 let met = game.catsMet.contains(entry.id)
                 let isYours = entry.id == "you"
@@ -33,7 +47,8 @@ struct CollectionView: View {
                         .opacity(met ? 1 : 0.25)
                     Text(isYours ? game.catName : (met ? entry.name : "???")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                     Text(met ? entry.note : entry.hint).font(.caption2).foregroundStyle(Theme.ink2)
-                        .multilineTextAlignment(.center).lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 112)
                 .padding(6)

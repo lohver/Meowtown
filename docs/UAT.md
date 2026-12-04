@@ -54,6 +54,12 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-32 Apple's accessibility audit on Home, Collection and Me. [testUAT32_accessibilityAudit]
 - UAT-33 Home at the largest text size: nothing important is cut off. [testUAT33_largestText]
 
+## Found by the first run (28 of 33 passed)
+- UAT-16 No cat in the collection could ever be met: nothing added cats. Fixed: friends' cats join when you add the friend, and Biscuit follows you home on your first goal day (as on the board). Drizzle, Duchess and Kopi arrive with rain, cat parties and community cats.
+- UAT-30 The QR code was invisible to VoiceOver. Fixed: it's labelled now.
+- UAT-01, 03, 04 The welcome card is read as one card, so the test now looks for it as a card (test fix).
+- Accessibility audit: cat hints in Collection were cut off at large text sizes, rows in Me cut off their values, and the walk card's progress bar was a tiny separate element. Fixed: hints wrap, Me rows stack at large sizes, the walk card reads as one.
+
 ## Found while writing these
 - Goal settings offer Distance and Wheelchair pushes, but the app only reads steps from Health. To fix before launch: read distance and wheelchair pushes too.
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.

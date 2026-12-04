@@ -60,10 +60,17 @@ struct MeView: View {
     }
 
     private func row(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).foregroundStyle(Theme.ink)
-            Spacer()
-            Text(value).foregroundStyle(Theme.ink2)
+        // Stacks the value under the title at large text sizes instead of cutting either off.
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(title).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(value).foregroundStyle(Theme.ink2)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(Theme.ink)
+                if !value.isEmpty { Text(value).foregroundStyle(Theme.ink2) }
+            }
         }
     }
 }

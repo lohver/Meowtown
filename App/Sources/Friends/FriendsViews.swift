@@ -209,12 +209,11 @@ struct AddFriendView: View {
                         }
                     } else if let link {
                         if let qr = QRCode.image(for: link.absoluteString) {
-                            Image(decorative: qr, scale: 1).interpolation(.none).resizable()
+                            Image(qr, scale: 1, label: Text("QR code for your invite link")).interpolation(.none).resizable()
                                 .frame(width: 220, height: 220)
                                 .padding(16)
                                 .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
                                 .frame(maxWidth: .infinity)
-                                .accessibilityLabel(Text("QR code for your invite link"))
                         }
                         ShareLink(item: link) { Label("Share invite link", systemImage: "square.and.arrow.up") }
                             .buttonStyle(PrimaryButtonStyle())

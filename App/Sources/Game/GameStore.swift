@@ -197,6 +197,14 @@ final class GameStore {
 
     var catsMet: Set<String> { Set((player?.catsMetRaw ?? "you").split(separator: ",").map(String.init)) }
 
+    /// Adds a cat to the collection. Friends' cats are met when you add the friend; Biscuit follows you home
+    /// the first time you reach your goal.
+    func meetCat(_ id: String) {
+        guard let player, !catsMet.contains(id) else { return }
+        player.catsMetRaw = (Array(catsMet) + [id]).sorted().joined(separator: ",")
+        save()
+    }
+
     var shelfKinds: Set<FindKind> {
         let s = shelf
         return Set(FindKind.allCases.filter { s.count(of: $0) > 0 })
@@ -254,6 +262,7 @@ final class GameStore {
         demo.hasFinishedOnboarding = true
         demo.wakeAlarm = WakeAlarm(isOn: true, hour: 7, minute: 0, weekdays: [2, 3, 4, 5, 6])
         demo.builtRooms = [.livingRoom, .kitchen, .bedroom]
+        demo.catsMetRaw = "biscuit,duchess,kopi,you"
         let perch = OwnedItem(itemID: Furniture.windowPerch.rawValue, category: .furniture, source: .earned)
         perch.roomRaw = RoomKind.livingRoom.rawValue
         context.insert(perch)
@@ -334,6 +343,7 @@ final class GameStore {
         for threshold in findSchedule.crossed(from: oldFindSteps, to: newFindSteps) where !awarded.contains(threshold.steps) {
             awarded.append(threshold.steps)
             let kind = threshold.reward ?? surprise(for: record.day)
+            if threshold.reward == nil { meetCat("biscuit") }
             addFind(kind)
             record.findKinds.append(kind)
             let find = NewFind(kind: threshold.reward, atSteps: threshold.steps)

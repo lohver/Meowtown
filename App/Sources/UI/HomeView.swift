@@ -159,7 +159,7 @@ struct WalkCard: View {
             }
             ProgressView(value: game.goalProgress)
                 .tint(Theme.walk)
-                .accessibilityLabel(Text("Progress to today's goal"))
+                .accessibilityHidden(true)
             Text(nextLine).font(.footnote).foregroundStyle(Theme.ink2)
             if case .restDay = game.dayState {
                 Text("A quieter day. That's fine.").font(.footnote).foregroundStyle(Theme.ink2)
@@ -170,6 +170,7 @@ struct WalkCard: View {
             }
         }
         .card()
+        .accessibilityElement(children: .combine)
     }
 
     private var nextLine: String {

@@ -172,5 +172,15 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.shelf.count(of: .fish), 1, "The shelf keeps one of each")
         XCTAssertEqual(store.totalGuestSeats, 4)
     }
+
+    func testBiscuitFollowsYouHomeOnYourFirstGoal() async throws {
+        let (store, source) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        XCTAssertFalse(store.catsMet.contains("biscuit"))
+        source.today = DaySteps(walking: 7_100, running: 0)
+        await store.refresh()
+        XCTAssertTrue(store.catsMet.contains("biscuit"))
+    }
 }
 

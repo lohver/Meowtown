@@ -42,7 +42,10 @@ final class FriendsStore {
         defer { isLoading = false }
         do {
             let remote = try await service.friends()
-            for friend in remote where !isBlocked(friend.id) { upsert(friend) }
+            for friend in remote where !isBlocked(friend.id) {
+                upsert(friend)
+                game.meetCat("friend:\(friend.id)")
+            }
             let arrived = try await service.inbox()
             for mail in arrived where !isBlocked(mail.fromFriendID) {
                 receive(mail)
