@@ -1,0 +1,214 @@
+import Foundation
+import Observation
+import SwiftData
+import MeowtownCore
+
+/// A find Mochi just brought back, shown once as a little celebration.
+struct NewFind: Identifiable, Equatable {
+    let id = UUID()
+    let kind: FindKind?   // nil is the goal surprise
+    let atSteps: Int
+}
+
+/// The app's game state. Reads steps, awards finds, and keeps the saved data in step with the rules in MeowtownCore.
+@MainActor
+@Observable
+final class GameStore {
+    private(set) var player: Player?
+    private(set) var today = DaySteps(walking: 0, running: 0)
+    private(set) var isLoading = false
+    private(set) var loadError: String?
+    var pendingFinds: [NewFind] = []
+
+    @ObservationIgnored let steps: StepSource
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let now: () -> Date
+
+    init(steps: StepSource, context: ModelContext, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+        self.steps = steps
+        self.context = context
+        self.calendar = calendar
+        self.now = now
+        self.player = try? context.fetch(FetchDescriptor<Player>()).first
+    }
+
+    // MARK: - Derived values for the UI
+
+    var goal: DailyGoal { player?.goal ?? DailyGoal(target: 5_000) }
+    var findSchedule: FindSchedule { FindSchedule.make(goal: goal.target, spreadAcrossGoal: player?.spreadFinds ?? false) }
+    var stepsForFinds: Int { findSteps(walking: today.walking, running: today.running) }
+    var nextFind: FindThreshold? { findSchedule.next(after: stepsForFinds) }
+    var goalProgress: Double { goal.target > 0 ? min(1, Double(today.total) / Double(goal.target)) : 0 }
+    var isRunningNow: Bool { today.running > 0 }
+
+    var shelf: Shelf {
+        var shelf = Shelf()
+        for stock in (try? context.fetch(FetchDescriptor<FindStock>())) ?? [] {
+            if let kind = FindKind(rawValue: stock.kindRaw) { shelf.add(kind, count: stock.count) }
+        }
+        return shelf
+    }
+
+    // MARK: - Onboarding
+
+    /// Creates the player when onboarding finishes. The goal is suggested from the last two weeks of steps.
+    func adopt(catName: String, sex: CatSex, coat: Coat) async {
+        let history = (try? await steps.dailyTotals(lastDays: 14)) ?? []
+        let goal = DailyGoal.suggested(fromRecentDailyTotals: history)
+        let name = catName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newPlayer = Player(catName: name.isEmpty ? String(localized: "Mochi") : name, sex: sex, coat: coat, goal: goal)
+        newPlayer.hasFinishedOnboarding = true
+        context.insert(newPlayer)
+        save()
+        player = newPlayer
+        await refresh()
+    }
+
+    // MARK: - Steps
+
+    /// Reads today's steps and awards any finds crossed since the last read. Safe to call often.
+    func refresh() async {
+        guard let player else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let latest = try await steps.steps(on: now())
+            loadError = nil
+            apply(latest, for: player)
+        } catch {
+            loadError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Something went wrong reading your steps.")
+            Log.health.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func startObserving() {
+        steps.startObserving { [weak self] in
+            guard let self else { return }
+            Task { await self.refresh() }
+        }
+    }
+
+    private func apply(_ latest: DaySteps, for player: Player) {
+        let record = todayRecord(goalTarget: player.goalTarget)
+        let oldFindSteps = record.findSteps
+        let newFindSteps = findSteps(walking: latest.walking, running: latest.running)
+        today = latest
+
+        guard newFindSteps > oldFindSteps || latest.total > record.steps else { return }
+
+        // Bond and play energy grow with new steps.
+        let newSteps = max(0, latest.total - record.steps)
+        var energy = player.playEnergy
+        energy.addSteps(newSteps)
+        player.playEnergy = energy
+        var bond = player.bond
+        bond.add(newSteps / 500)
+        player.bond = bond
+
+        // Award each threshold once per day.
+        var awarded = record.findsAwarded
+        for threshold in findSchedule.crossed(from: oldFindSteps, to: newFindSteps) where !awarded.contains(threshold.steps) {
+            awarded.append(threshold.steps)
+            let kind = threshold.reward ?? surprise(for: record.day)
+            addFind(kind)
+            pendingFinds.append(NewFind(kind: threshold.reward, atSteps: threshold.steps))
+            Log.game.info("Find at \(threshold.steps): \(kind.rawValue, privacy: .public)")
+        }
+        record.findsAwarded = awarded
+        record.steps = max(record.steps, latest.total)
+        record.findSteps = max(record.findSteps, newFindSteps)
+        save()
+    }
+
+    /// The goal surprise. Deterministic per day so a refresh never changes it.
+    private func surprise(for day: Date) -> FindKind {
+        let pool: [FindKind] = [.leaf, .flower, .shell, .twig, .wood, .stone]
+        let dayNumber = calendar.ordinality(of: .day, in: .era, for: day) ?? 0
+        return dayNumber % 23 == 0 ? .goldenBell : pool[dayNumber % pool.count]
+    }
+
+    private func addFind(_ kind: FindKind) {
+        let raw = kind.rawValue
+        let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
+        if let stock = try? context.fetch(descriptor).first {
+            stock.count += 1
+        } else {
+            context.insert(FindStock(kind: kind, count: 1))
+        }
+    }
+
+    private func todayRecord(goalTarget: Int) -> DayRecord {
+        let day = calendar.startOfDay(for: now())
+        let descriptor = FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day == day })
+        if let existing = try? context.fetch(descriptor).first { return existing }
+        let record = DayRecord(day: day, goalTarget: goalTarget)
+        context.insert(record)
+        return record
+    }
+
+    /// Recent days, newest last, for history and streaks.
+    func recentDays(_ count: Int) -> [DayRecord] {
+        var descriptor = FetchDescriptor<DayRecord>(sortBy: [SortDescriptor(\.day, order: .reverse)])
+        descriptor.fetchLimit = count
+        return ((try? context.fetch(descriptor)) ?? []).reversed()
+    }
+
+    var streak: Int { Streak.current(daysMetGoal: recentDays(60).map(\.metGoal)) }
+
+    // MARK: - Mochi
+
+    /// Cuddles grow the bond a little. Returns false if there's no player yet.
+    @discardableResult
+    func cuddle() -> Bool {
+        guard let player else { return false }
+        var bond = player.bond
+        bond.add(1)
+        player.bond = bond
+        save()
+        return true
+    }
+
+    /// Uses one play. Returns false when Mochi is out of play energy.
+    func play() -> Bool {
+        guard let player else { return false }
+        var energy = player.playEnergy
+        guard energy.play() else { return false }
+        player.playEnergy = energy
+        var bond = player.bond
+        bond.add(2)
+        player.bond = bond
+        save()
+        return true
+    }
+
+    // MARK: - Settings and deletion
+
+    func updateGoal(_ goal: DailyGoal, spreadFinds: Bool) {
+        player?.goal = goal
+        player?.spreadFinds = spreadFinds
+        save()
+    }
+
+    /// Removes everything saved on this phone. Used by "Delete account and data".
+    func deleteEverything() {
+        do {
+            try context.delete(model: DayRecord.self)
+            try context.delete(model: FindStock.self)
+            try context.delete(model: OwnedItem.self)
+            try context.delete(model: Player.self)
+            try context.save()
+        } catch {
+            Log.data.error("Delete failed: \(error.localizedDescription, privacy: .public)")
+        }
+        player = nil
+        today = DaySteps(walking: 0, running: 0)
+        pendingFinds = []
+    }
+
+    private func save() {
+        do { try context.save() } catch {
+            Log.data.error("Save failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}

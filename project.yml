@@ -9,33 +9,54 @@ packages:
     path: Packages/MeowtownCore
 settings:
   base:
-    SWIFT_VERSION: "5.10"
+    SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 targets:
   Meowtown:
     type: application
     platform: iOS
     sources:
       - App/Sources
-      - path: App/Resources
-        optional: true
+      - App/Resources
     dependencies:
       - package: MeowtownCore
+    entitlements:
+      path: App/Meowtown.entitlements
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Meowtown
-        UILaunchScreen: {}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UIAppFonts: [PixelifySans-Regular.ttf, PixelifySans-SemiBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSHealthShareUsageDescription: Meowtown reads your steps so Mochi can explore when you walk. Your step counts stay on your phone.
+        NSHealthShareUsageDescription: Meowtown reads your steps so your cat can explore when you walk. Your step counts stay on your phone.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+  MeowtownTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [App/Tests]
+    dependencies:
+      - target: Meowtown
+      - package: MeowtownCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown.tests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Meowtown:
     build:
       targets:
         Meowtown: all
+    test:
+      targets: [MeowtownTests]

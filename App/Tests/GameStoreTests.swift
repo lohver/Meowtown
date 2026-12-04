@@ -1,0 +1,83 @@
+import XCTest
+import SwiftData
+import MeowtownCore
+@testable import Meowtown
+
+@MainActor
+final class GameStoreTests: XCTestCase {
+    private func makeStore(today: DaySteps = DaySteps(walking: 0, running: 0)) throws -> (GameStore, DemoStepSource) {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let source = DemoStepSource(today: today, history: [6_400, 6_600, 6_500])
+        let store = GameStore(steps: source, context: ModelContext(container))
+        return (store, source)
+    }
+
+    func testAdoptSuggestsGoalFromHistory() async throws {
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "  Pepper ", sex: .girl, coat: .black)
+        XCTAssertEqual(store.player?.catName, "Pepper")
+        XCTAssertEqual(store.goal.target, 6_500)
+        XCTAssertEqual(store.player?.hasFinishedOnboarding, true)
+    }
+
+    func testEmptyNameBecomesMochi() async throws {
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "   ", sex: .ratherNotSay, coat: .calico)
+        XCTAssertEqual(store.player?.catName, "Mochi")
+    }
+
+    func testFindsAwardedOncePerThreshold() async throws {
+        let (store, source) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+
+        source.today = DaySteps(walking: 2_100, running: 0)
+        await store.refresh()
+        XCTAssertEqual(store.shelf.count(of: .fish), 1)
+        XCTAssertEqual(store.pendingFinds.count, 1)
+
+        // A second refresh at the same steps must not award again.
+        await store.refresh()
+        XCTAssertEqual(store.shelf.count(of: .fish), 1)
+
+        source.today = DaySteps(walking: 7_100, running: 0)
+        await store.refresh()
+        XCTAssertEqual(store.shelf.count(of: .yarn), 1)
+        XCTAssertNil(store.nextFind)
+        XCTAssertEqual(store.pendingFinds.count, 3)
+    }
+
+    func testRunningCountsDoubleForFinds() async throws {
+        let (store, source) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .boy, coat: .ginger)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        source.today = DaySteps(walking: 1_000, running: 600)
+        await store.refresh()
+        XCTAssertEqual(store.stepsForFinds, 2_200)
+        XCTAssertEqual(store.shelf.count(of: .fish), 1)
+        XCTAssertLessThan(store.goalProgress, 0.25)
+    }
+
+    func testPlayUsesEnergyAndCuddlesGrowBond() async throws {
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        XCTAssertTrue(store.play())
+        XCTAssertTrue(store.play())
+        XCTAssertTrue(store.play())
+        XCTAssertFalse(store.play())
+        let before = store.player?.bondPoints ?? 0
+        store.cuddle()
+        XCTAssertEqual(store.player?.bondPoints, before + 1)
+    }
+
+    func testDeleteEverything() async throws {
+        let (store, source) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        source.today = DaySteps(walking: 3_000, running: 0)
+        await store.refresh()
+        store.deleteEverything()
+        XCTAssertNil(store.player)
+        XCTAssertEqual(store.shelf.count(of: .fish), 0)
+        XCTAssertTrue(store.recentDays(10).isEmpty)
+    }
+}

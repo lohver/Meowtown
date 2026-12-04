@@ -1,0 +1,143 @@
+import Foundation
+import SwiftData
+import MeowtownCore
+
+/// Version 1 of what's saved on the phone. Add a new version and a migration stage for any change.
+enum MeowtownSchemaV1: VersionedSchema {
+    static var versionIdentifier = Schema.Version(1, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [Player.self, FindStock.self, OwnedItem.self, DayRecord.self]
+    }
+
+    /// The player and their cat. There is only ever one.
+    @Model
+    final class Player {
+        var createdAt: Date
+        var catName: String
+        var sexRaw: String
+        var coatRaw: String
+        var goalTarget: Int
+        var goalMeasureRaw: String
+        var spreadFinds: Bool
+        var bondPoints: Int
+        var playEnergyData: Data
+        var hasFinishedOnboarding: Bool
+        var notificationsPerDay: Int
+
+        init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
+            self.createdAt = Date()
+            self.catName = catName
+            self.sexRaw = sex.rawValue
+            self.coatRaw = coat.rawValue
+            self.goalTarget = goal.target
+            self.goalMeasureRaw = goal.measure.rawValue
+            self.spreadFinds = false
+            self.bondPoints = 0
+            self.playEnergyData = (try? JSONEncoder().encode(PlayEnergy())) ?? Data()
+            self.hasFinishedOnboarding = false
+            self.notificationsPerDay = 3
+        }
+    }
+
+    /// How many of each find the player has. The shelf keeps one of each.
+    @Model
+    final class FindStock {
+        @Attribute(.unique) var kindRaw: String
+        var count: Int
+
+        init(kind: FindKind, count: Int) {
+            self.kindRaw = kind.rawValue
+            self.count = count
+        }
+    }
+
+    /// Outfits, furniture, room themes. `sourceRaw` says how it was got: earned, gift, purchase or club.
+    @Model
+    final class OwnedItem {
+        @Attribute(.unique) var itemID: String
+        var categoryRaw: String
+        var sourceRaw: String
+        var acquiredAt: Date
+        /// For furniture: the room it's placed in, and where. Nil when put away.
+        var roomRaw: String?
+        var x: Double
+        var y: Double
+
+        init(itemID: String, category: ItemCategory, source: ItemSource) {
+            self.itemID = itemID
+            self.categoryRaw = category.rawValue
+            self.sourceRaw = source.rawValue
+            self.acquiredAt = Date()
+            self.roomRaw = nil
+            self.x = 0
+            self.y = 0
+        }
+    }
+
+    /// One day of walking. Steps are stored only on this phone.
+    @Model
+    final class DayRecord {
+        @Attribute(.unique) var day: Date
+        var steps: Int
+        var findSteps: Int
+        var goalTarget: Int
+        var findsAwardedRaw: String
+
+        init(day: Date, goalTarget: Int) {
+            self.day = day
+            self.steps = 0
+            self.findSteps = 0
+            self.goalTarget = goalTarget
+            self.findsAwardedRaw = ""
+        }
+
+        var metGoal: Bool { steps >= goalTarget }
+    }
+}
+
+enum ItemCategory: String, Codable, Sendable {
+    case outfit, furniture, roomTheme
+}
+
+typealias Player = MeowtownSchemaV1.Player
+typealias FindStock = MeowtownSchemaV1.FindStock
+typealias OwnedItem = MeowtownSchemaV1.OwnedItem
+typealias DayRecord = MeowtownSchemaV1.DayRecord
+
+enum MeowtownMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [MeowtownSchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
+}
+
+extension Player {
+    var sex: CatSex { CatSex(rawValue: sexRaw) ?? .ratherNotSay }
+    var coat: Coat { Coat(rawValue: coatRaw) ?? .calico }
+    var goal: DailyGoal {
+        get { DailyGoal(target: goalTarget, measure: GoalMeasure(rawValue: goalMeasureRaw) ?? .steps) }
+        set { goalTarget = newValue.target; goalMeasureRaw = newValue.measure.rawValue }
+    }
+    var bond: Bond {
+        get { Bond(points: bondPoints) }
+        set { bondPoints = newValue.points }
+    }
+    var playEnergy: PlayEnergy {
+        get { (try? JSONDecoder().decode(PlayEnergy.self, from: playEnergyData)) ?? PlayEnergy() }
+        set { playEnergyData = (try? JSONEncoder().encode(newValue)) ?? playEnergyData }
+    }
+}
+
+extension DayRecord {
+    var findsAwarded: [Int] {
+        get { findsAwardedRaw.split(separator: ",").compactMap { Int($0) } }
+        set { findsAwardedRaw = newValue.map(String.init).joined(separator: ",") }
+    }
+}
+
+/// Builds the on-device store. Health data never goes to iCloud, so this store is local only.
+enum Persistence {
+    static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: MeowtownSchemaV1.self)
+        let config = ModelConfiguration("Meowtown", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+        return try ModelContainer(for: schema, migrationPlan: MeowtownMigrationPlan.self, configurations: [config])
+    }
+}
