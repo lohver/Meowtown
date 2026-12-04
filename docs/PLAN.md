@@ -24,7 +24,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications (finds, evening nudge, daily cap, quiet overnight), wake-up alarm (AlarmKit, iOS 26)
 - [ ] Visit notifications (with friends, Stage 3)
 
-- [ ] Goal by distance or wheelchair pushes: read them from Health (found in UAT)
+- [x] Goal by distance or wheelchair pushes: read from Health; pushes count like steps (found in UAT)
 
 ### Stage 3: Friends
 - [ ] CloudKit sync and friend links, invite link and App Clip

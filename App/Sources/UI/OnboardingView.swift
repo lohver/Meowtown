@@ -96,7 +96,7 @@ struct OnboardingView: View {
             Text("Meowtown reads your step count from Apple Health. Each step you take fills \(displayName)'s paw meter and sends \(sex?.object ?? "them") off exploring.")
                 .foregroundStyle(Theme.ink2)
             VStack(alignment: .leading, spacing: 10) {
-                Label("We only read your steps and how fast you run.", systemImage: "heart")
+                Label("We only read your steps, wheelchair pushes, distance and how fast you run.", systemImage: "heart")
                 Label("Your numbers stay on your phone. Friends see \(displayName), not your steps.", systemImage: "lock")
             }
             .font(.subheadline).foregroundStyle(Theme.ink)

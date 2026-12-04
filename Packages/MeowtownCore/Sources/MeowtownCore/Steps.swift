@@ -14,6 +14,22 @@ public struct DailyGoal: Codable, Equatable, Sendable {
         self.measure = measure
     }
 
+    /// How far through the goal you are. Steps and pushes count together; distance is in metres.
+    public func progress(steps: Int, metres: Int) -> Double {
+        guard target > 0 else { return 0 }
+        let done = measure == .distance ? metres : steps
+        return min(1, Double(done) / Double(target))
+    }
+
+    public func isReached(steps: Int, metres: Int) -> Bool { progress(steps: steps, metres: metres) >= 1 }
+
+    /// Sensible limits for each measure. Distance is in metres.
+    public static func range(for measure: GoalMeasure) -> ClosedRange<Int> {
+        measure == .distance ? 1_000...30_000 : 1_000...30_000
+    }
+
+    public static func step(for measure: GoalMeasure) -> Int { measure == .distance ? 500 : 500 }
+
     /// The gentle goal suggested on day one, from the last two weeks of daily totals.
     /// Rounded to the nearest 500, never below 3,000. No history gives 5,000.
     public static func suggested(fromRecentDailyTotals totals: [Int]) -> DailyGoal {

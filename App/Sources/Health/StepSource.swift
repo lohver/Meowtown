@@ -2,10 +2,13 @@ import Foundation
 import HealthKit
 
 /// Steps for one day, split so running can count double towards finds.
+/// Today's movement. Wheelchair pushes count like steps everywhere, so nobody is left out of finds.
 struct DaySteps: Equatable, Sendable {
     var walking: Int
     var running: Int
-    var total: Int { walking + running }
+    var pushes: Int = 0
+    var metres: Int = 0
+    var total: Int { walking + running + pushes }
 }
 
 enum StepSourceError: LocalizedError, Equatable {
@@ -41,6 +44,9 @@ final class HealthKitStepSource: StepSource {
     private let store = HKHealthStore()
     private let stepType = HKQuantityType(.stepCount)
     private let runningSpeed = HKQuantityType(.runningSpeed)
+    private let pushType = HKQuantityType(.pushCount)
+    private let distanceType = HKQuantityType(.distanceWalkingRunning)
+    private let wheelchairDistance = HKQuantityType(.distanceWheelchair)
     private var observer: HKObserverQuery?
     private let requestedKey = "health.requestedAccess"
 
@@ -51,7 +57,7 @@ final class HealthKitStepSource: StepSource {
     func requestAccess() async throws {
         guard Self.isAvailable else { throw StepSourceError.unavailable }
         do {
-            try await store.requestAuthorization(toShare: [], read: [stepType, runningSpeed])
+            try await store.requestAuthorization(toShare: [], read: [stepType, runningSpeed, pushType, distanceType, wheelchairDistance])
             UserDefaults.standard.set(true, forKey: requestedKey)
         } catch {
             Log.health.error("Authorisation failed: \(error.localizedDescription, privacy: .public)")
@@ -66,7 +72,10 @@ final class HealthKitStepSource: StepSource {
         let total = try await sum(from: start, to: end)
         let running = try await runningSteps(from: start, to: end)
         let run = min(running, total)
-        return DaySteps(walking: total - run, running: run)
+        let pushes = try await sum(pushType, unit: .count(), from: start, to: end)
+        let metres = try await sum(distanceType, unit: .meter(), from: start, to: end)
+            + sum(wheelchairDistance, unit: .meter(), from: start, to: end)
+        return DaySteps(walking: total - run, running: run, pushes: pushes, metres: metres)
     }
 
     func dailyTotals(lastDays days: Int) async throws -> [Int] {
@@ -105,13 +114,17 @@ final class HealthKitStepSource: StepSource {
     // MARK: - Queries
 
     private func sum(from start: Date, to end: Date) async throws -> Int {
+        try await sum(stepType, unit: .count(), from: start, to: end)
+    }
+
+    private func sum(_ type: HKQuantityType, unit: HKUnit, from start: Date, to end: Date) async throws -> Int {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         let descriptor = HKStatisticsQueryDescriptor(
-            predicate: HKSamplePredicate.quantitySample(type: stepType, predicate: predicate),
+            predicate: HKSamplePredicate.quantitySample(type: type, predicate: predicate),
             options: .cumulativeSum)
         do {
             let result = try await descriptor.result(for: store)
-            return Int(result?.sumQuantity()?.doubleValue(for: .count()) ?? 0)
+            return Int(result?.sumQuantity()?.doubleValue(for: unit) ?? 0)
         } catch {
             if (error as? HKError)?.code == .errorNoData { return 0 }
             Log.health.error("Step sum failed: \(error.localizedDescription, privacy: .public)")

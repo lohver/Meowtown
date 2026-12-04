@@ -44,3 +44,8 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 - Visit the friend, leave a spare find and a note. On their phone, pull to refresh Friends or reopen the app: the find is on the shelf, the note is on the corkboard and in the guest book.
 - Block the friend: their notes go from the guest book, and they leave your friends list.
 - Turn on airplane mode and leave a note: it says nothing went wrong, and sends when you're back online.
+
+## Distance and wheelchair pushes
+- Me > Daily goal > Distance: Home shows km, and the bar fills with distance walked.
+- With wheelchair pushes in Health (an Apple Watch set to wheelchair use), pushes add to the day and bring finds like steps.
+- The Health permission sheet lists steps, wheelchair pushes, walking and running distance, wheelchair distance and running speed.

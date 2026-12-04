@@ -132,7 +132,7 @@ struct HomeView: View {
     }
 
     private var stepsLine: String {
-        String(localized: "\(game.today.total.formatted()) of \(game.goal.target.formatted()) steps")
+        game.goalLine
     }
 
     private func sceneDescription(current: RoomKind, mochiRoom: RoomKind) -> Text {
@@ -159,7 +159,7 @@ struct WalkCard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(game.dayState == .goalReached ? "Goal reached" : "Today's walk").font(.headline).foregroundStyle(Theme.ink)
                 Spacer()
-                Text("\(game.today.total.formatted()) of \(game.goal.target.formatted())")
+                Text(game.goalLine)
                     .font(.subheadline).foregroundStyle(Theme.ink2)
             }
             ProgressView(value: game.goalProgress)
@@ -320,7 +320,7 @@ struct ZoomiesCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("Today").font(.caption).foregroundStyle(Theme.ink2)
-                    Text("\(game.today.total.formatted()) of \(game.goal.target.formatted())").font(.subheadline).foregroundStyle(Theme.ink)
+                    Text(game.goalLine).font(.subheadline).foregroundStyle(Theme.ink)
                 }
             }
             ProgressView(value: game.goalProgress).tint(Theme.walk)

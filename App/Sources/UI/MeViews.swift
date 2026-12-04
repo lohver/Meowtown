@@ -39,7 +39,7 @@ struct MeView: View {
                     row(String(localized: "Guest book"), friends.guestBook.count == 1 ? String(localized: "1 note") : String(localized: "\(friends.guestBook.count) notes"))
                 }
                 NavigationLink { HistoryView() } label: { row(String(localized: "History"), String(localized: "This week")) }
-                NavigationLink { GoalSettingsView() } label: { row(String(localized: "Daily goal"), "\(game.goal.target.formatted()) steps") }
+                NavigationLink { GoalSettingsView() } label: { row(String(localized: "Daily goal"), GameStore.amount(game.goal.target, game.goal.measure)) }
                 NavigationLink { PrivacySettingsView() } label: { row(String(localized: "Privacy and sharing"), "") }
                 NavigationLink { SettingsView() } label: { row(String(localized: "Settings"), "") }
                 NavigationLink { HelpView() } label: { row(String(localized: "Help and support"), "") }
@@ -127,10 +127,11 @@ struct GoalSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Stepper(value: $target, in: 1_000...30_000, step: 500) {
+                Stepper(value: $target, in: DailyGoal.range(for: measure), step: DailyGoal.step(for: measure)) {
                     VStack(alignment: .leading) {
-                        Text("Steps per day").font(.footnote).foregroundStyle(Theme.ink2)
-                        Text(target.formatted()).font(.title.weight(.bold)).foregroundStyle(Theme.ink)
+                        Text(measure == .distance ? "Distance per day" : (measure == .wheelchairPushes ? "Pushes and steps per day" : "Steps per day"))
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                        Text(GameStore.amount(target, measure)).font(.title.weight(.bold)).foregroundStyle(Theme.ink)
                     }
                 }
             }

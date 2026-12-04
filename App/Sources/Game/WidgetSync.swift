@@ -38,7 +38,7 @@ enum WidgetSync {
         }
         let state = activityState(from: game)
         let content = ActivityContent(state: state, staleDate: Calendar.current.date(byAdding: .hour, value: 2, to: Date()))
-        let reachedGoal = game.today.total >= game.goal.target
+        let reachedGoal = game.goalReached
 
         if let current = Activity<WalkActivityAttributes>.activities.first {
             Task {

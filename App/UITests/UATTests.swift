@@ -266,6 +266,18 @@ final class UATTests: XCTestCase {
         wait(text("7,500"))
     }
 
+    func testUAT38_distanceGoal() {
+        launch("-demoPlayer", "-demoHour", "14")
+        openMe()
+        button("Daily goal").tap()
+        let distance = app.buttons["Distance"]
+        wait(distance)
+        distance.tap()
+        wait(text("Distance per day"))
+        back()
+        wait(text("km"))
+    }
+
     func testUAT20_notificationCap() {
         launch("-demoPlayer", "-screen", "notificationSettings")
         wait(app.buttons["1"])

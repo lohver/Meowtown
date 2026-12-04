@@ -49,7 +49,27 @@ final class GameStore {
     var findSchedule: FindSchedule { FindSchedule.make(goal: goal.target, spreadAcrossGoal: player?.spreadFinds ?? false) }
     var stepsForFinds: Int { findSteps(walking: today.walking, running: today.running) }
     var nextFind: FindThreshold? { findSchedule.next(after: stepsForFinds) }
-    var goalProgress: Double { goal.target > 0 ? min(1, Double(today.total) / Double(goal.target)) : 0 }
+    var goalProgress: Double { goal.progress(steps: today.total, metres: today.metres) }
+    var goalReached: Bool { goal.isReached(steps: today.total, metres: today.metres) }
+
+    /// "5,180 of 7,000 steps", "4.2 of 5 km" or "3,100 of 5,000 pushes".
+    var goalLine: String { "\(goalDone) of \(GameStore.amount(goal.target, goal.measure))" }
+
+    /// Today's amount in the goal's unit, without the unit name.
+    var goalDone: String {
+        switch goal.measure {
+        case .distance: return (Double(today.metres) / 1_000).formatted(.number.precision(.fractionLength(1)))
+        default: return today.total.formatted()
+        }
+    }
+
+    static func amount(_ value: Int, _ measure: GoalMeasure) -> String {
+        switch measure {
+        case .steps: return String(localized: "\(value.formatted()) steps")
+        case .wheelchairPushes: return String(localized: "\(value.formatted()) pushes")
+        case .distance: return String(localized: "\((Double(value) / 1_000).formatted(.number.precision(.fractionLength(0...1)))) km")
+        }
+    }
     /// Running in the last ten minutes: the zoomies.
     var isRunningNow: Bool {
         guard let lastRunAt else { return false }
@@ -63,7 +83,7 @@ final class GameStore {
     var dayState: DayState {
         guard player != nil else { return .normal }
         if isRunningNow { return .zoomies }
-        if today.total >= goal.target { return .goalReached }
+        if goalReached { return .goalReached }
         if today.total == 0 && hour >= 11 && loadError == nil { return .noSteps }
         if hour >= 18 && Double(today.total) < Double(goal.target) * 0.4 {
             // A single quiet day never breaks the streak; two in a row does.

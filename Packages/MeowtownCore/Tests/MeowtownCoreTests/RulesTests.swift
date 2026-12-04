@@ -371,3 +371,16 @@ final class WanderTests: XCTestCase {
         XCTAssertEqual(a?.souvenir, b?.souvenir)
     }
 }
+
+final class GoalMeasureTests: XCTestCase {
+    func testDistanceGoalsUseMetres() {
+        let goal = DailyGoal(target: 5_000, measure: .distance)
+        XCTAssertEqual(goal.progress(steps: 9_000, metres: 2_500), 0.5)
+        XCTAssertTrue(goal.isReached(steps: 0, metres: 5_200))
+    }
+
+    func testStepAndPushGoalsCountTogether() {
+        let goal = DailyGoal(target: 6_000, measure: .wheelchairPushes)
+        XCTAssertEqual(goal.progress(steps: 3_000, metres: 0), 0.5)
+    }
+}

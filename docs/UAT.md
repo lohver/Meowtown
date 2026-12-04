@@ -35,6 +35,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 ## Me and settings
 - UAT-18 Diary and history open from Me. [testUAT18_diaryAndHistory]
 - UAT-19 Change the daily goal; Me shows the new goal. [testUAT19_changeGoal]
+- UAT-38 Switch the daily goal to distance; it's shown in km. Wheelchair pushes count like steps for finds and goals. [testUAT38_distanceGoal]
 - UAT-20 Notifications: choose at most 1 a day. [testUAT20_notificationCap]
 - UAT-21 Wake-up alarm shows the time and days. [testUAT21_wakeAlarm]
 - UAT-22 Delete account: the button stays off until "delete" is typed; afterwards onboarding starts again. [testUAT22_deleteAccount]
@@ -69,6 +70,6 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - Accessibility: the Say hello button was smaller than 44 points. Fixed. The audit now fails the build for missing labels, small tap areas, cut-off text and wrong traits.
 
 ## Found while writing these
-- Goal settings offer Distance and Wheelchair pushes, but the app only reads steps from Health. To fix before launch: read distance and wheelchair pushes too.
+- Goal settings offered Distance and Wheelchair pushes, but the app only read steps from Health. Fixed: distance and wheelchair pushes are read too; pushes count like steps for finds, and a distance goal shows in km.
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.
 - Two help texts gave different paths to the Health settings. Fixed: both say the same now.
