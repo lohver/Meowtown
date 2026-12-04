@@ -228,7 +228,7 @@ extension RoomKind {
             : String(localized: "Adds \(seats) seats for visiting cats.")
         switch self {
         case .livingRoom: return seatLine
-        case .kitchen: return String(localized: "\(catName) has breakfast here in the mornings. ") + seatLine
+        case .kitchen: return String(localized: "Cook treats from your finds and give them as gifts. ") + seatLine
         case .bedroom: return String(localized: "A soft bed for afternoon naps. ") + seatLine
         case .bathroom: return String(localized: "Bath time, and a mirror for trying on outfits. ") + seatLine
         case .attic: return String(localized: "A cosy spot under the roof for napping guests. ") + seatLine
