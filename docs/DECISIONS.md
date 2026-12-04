@@ -1,0 +1,17 @@
+# Decisions
+
+Newest first.
+
+- 2026-12-04: Launch with the full free game (Phase 1). Shop and Club in Phase 2, community cats in Phase 3. Storage supports paid items from day one.
+- 2026-12-04: The town grows in "neighbourhoods" (not chapters). Progress counts per neighbourhood.
+- 2026-12-04: Club rule: more ways to enjoy, never more progress. Town size is never sold.
+- 2026-12-04: "Mochi's view" (the cat's-eye view) is a Club perk; "Mochi cam" (pictures Mochi takes) is free.
+- 2026-12-04: Shop uses straight prices, no virtual currency.
+- 2026-12-04: Regional signature buildings; a finished project appears in every builder's town, including friends abroad.
+- 2026-12-04: Phone screens never mention the Duo. Duo extras always have a phone equivalent or are pure extras.
+- 2026-12-04: Developer account should be a company named after a studio, not the app. Name "Meowtown" is provisional until trademark and App Store checks.
+- Earlier: Steps never leave the phone; no rankings; rooms are built by walking, never bought; kitten sex chosen by the player (girl, boy, rather not say).
+
+## Known mismatches on the board
+
+- Play energy: the phone shows 3 plays, the Duo play screen shows 4 bars. Code uses 3.

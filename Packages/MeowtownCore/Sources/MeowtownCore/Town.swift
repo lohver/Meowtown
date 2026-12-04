@@ -1,0 +1,97 @@
+import Foundation
+
+/// An area of land under clouds. Walking clears areas one at a time.
+public struct LandArea: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var stepsToClear: Int
+    public var stepsWalked: Int = 0
+
+    public init(id: String, name: String, stepsToClear: Int, stepsWalked: Int = 0) {
+        self.id = id
+        self.name = name
+        self.stepsToClear = stepsToClear
+        self.stepsWalked = stepsWalked
+    }
+
+    public var isClear: Bool { stepsWalked >= stepsToClear }
+    public var stepsLeft: Int { max(0, stepsToClear - stepsWalked) }
+}
+
+/// A neighbourhood of the town, such as Home meadow or Riverside market.
+public struct Neighbourhood: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var areas: [LandArea]
+
+    public init(id: String, name: String, areas: [LandArea]) {
+        self.id = id
+        self.name = name
+        self.areas = areas
+    }
+
+    /// Share of the neighbourhood explored, 0 to 100, counting partly cleared areas.
+    public var percentExplored: Int {
+        let total = areas.reduce(0) { $0 + $1.stepsToClear }
+        guard total > 0 else { return 100 }
+        let done = areas.reduce(0) { $0 + min($1.stepsWalked, $1.stepsToClear) }
+        return Int((Double(done) / Double(total) * 100).rounded(.down))
+    }
+
+    public var isComplete: Bool { areas.allSatisfy(\.isClear) }
+    public var nextArea: LandArea? { areas.first { !$0.isClear } }
+
+    /// Apply steps to areas in order. Returns ids of areas cleared by these steps, and any steps left over.
+    public mutating func walk(_ steps: Int) -> (cleared: [String], leftover: Int) {
+        var remaining = max(0, steps)
+        var cleared: [String] = []
+        for i in areas.indices where remaining > 0 && !areas[i].isClear {
+            let used = min(remaining, areas[i].stepsLeft)
+            areas[i].stepsWalked += used
+            remaining -= used
+            if areas[i].isClear { cleared.append(areas[i].id) }
+        }
+        return (cleared, remaining)
+    }
+}
+
+/// A building made with friends from spare finds. Projects never fail or expire.
+public struct Project: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var building: String
+    public var builders: [String]               // player ids
+    public var needs: [FindKind: Int]
+    public private(set) var given: [FindKind: Int] = [:]
+    /// Who chipped in. Friends see that someone chipped in, never how much.
+    public private(set) var contributors: Set<String> = []
+
+    public init(id: String, building: String, builders: [String], needs: [FindKind: Int]) {
+        self.id = id
+        self.building = building
+        self.builders = builders
+        self.needs = needs
+    }
+
+    public func stillNeeded(_ kind: FindKind) -> Int { max(0, (needs[kind] ?? 0) - (given[kind] ?? 0)) }
+
+    public var percentDone: Int {
+        let total = needs.values.reduce(0, +)
+        guard total > 0 else { return 100 }
+        let done = needs.keys.reduce(0) { $0 + min(given[$1] ?? 0, needs[$1] ?? 0) }
+        return Int((Double(done) / Double(total) * 100).rounded(.down))
+    }
+
+    public var isFinished: Bool { needs.keys.allSatisfy { stillNeeded($0) == 0 } }
+
+    /// A builder chips in spares from their shelf. Only what's still needed is taken.
+    /// Returns how many were actually given.
+    @discardableResult
+    public mutating func chipIn(by player: String, kind: FindKind, count: Int, from shelf: inout Shelf) -> Int {
+        guard builders.contains(player) else { return 0 }
+        let amount = min(count, stillNeeded(kind), shelf.spares(of: kind))
+        guard amount > 0, shelf.giveSpares(kind, count: amount) else { return 0 }
+        given[kind, default: 0] += amount
+        contributors.insert(player)
+        return amount
+    }
+}

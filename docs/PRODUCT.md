@@ -1,0 +1,74 @@
+# Game rules
+
+These are the rules the code follows. Figures marked (tune) are starting values to adjust after testing.
+
+## Steps
+
+- Daily steps come from Apple Health (HealthKit). Read only: step count, and optionally walking distance and wheelchair pushes. Nothing is written back.
+- Step data stays on the phone. It is never synced to iCloud, never shared with friends unless the user turns on "Show my step count", and never used for ads.
+- Daily goal: set on day one from the average of the last two weeks (rounded to the nearest 500, minimum 3,000). Day one with no history: 5,000. The user can change it. Default after setup in the mock-ups: 7,000.
+- Goal can count steps, or distance, or wheelchair pushes instead of steps.
+- Rest days never punish. Streaks survive rest days (a streak counts days at goal; a day below goal pauses it, two in a row ends it) (tune).
+
+## Finds
+
+- Mochi heads out exploring at the first threshold and brings back finds at thresholds across the goal: by default 2,000 (fish), 5,000 (yarn) and the goal (a surprise). With "Spread finds across my goal" on, thresholds sit at 30%, 70% and 100% of the goal.
+- Running steps (cadence above a running threshold, from HealthKit) count double towards finds, shown as "Zoomies". Not double for the goal.
+- Find kinds: fish, yarn, leaf, flower, wood, stone, shell, twig, lantern, plus rare ones (golden bell). The surprise at the goal can be a rare find, an outfit, or a stray cat who follows Mochi home.
+- Mochi's shelf keeps one of each kind. Extra copies are spares. Only spares can be given to projects or friends.
+
+## Mochi
+
+- One cat per player at launch. Name, sex (girl, boy, rather not say; wording follows the choice; neutral before choosing) and coat (ginger, calico, black, tuxedo) chosen on day one.
+- Mochi moves between rooms in a gentle daily rhythm (kitchen in the morning, bedroom after lunch, living room in the evening). Home opens on whichever room she is in.
+- Actions when you tap her: Pet (hold for a head rub, stroke to brush), Play (feather wand), Treat, Dress up, Photo.
+- Play energy: up to 3 plays stored; every 1,000 steps refills one (tune).
+- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies).
+- Mochi is always home when you open the app, even if she was visiting a friend.
+
+## Home
+
+- The house starts with 3 rooms: living room, kitchen, bedroom. More rooms (bathroom, attic) are built with finds, never bought.
+- Each room has seats for visiting cats. Cat furniture adds seats; decorations never take a seat. Starting living room: Mochi plus 3 guests.
+- Decorate: drag items, put away, room themes.
+
+## Friends and visits
+
+- Friends are added by invite link (App Clip), code or QR. Only added friends can visit. Never strangers.
+- Friends' cats visit when there is a free seat. Mochi wanders to friends while you're away (setting). Quiet hours: no visits 10 pm to 8 am (setting).
+- Three or more guests make a cat party. A party can bring a rare visitor (Duchess) within the hour; everyone present gets her in their collection.
+- You can visit a friend's room, interact with their cat (slow blink, head rub, play together, treat), leave a gift (a spare find plus a note), and take a group photo.
+- Blocking a friend removes their house from your town quietly. Things built together stay for both.
+
+## Town
+
+- The Town tab is a map that grows out from your house. Friends' houses sit around yours, closest friends nearest.
+- Clouds cover unexplored land. Walking clears it: each area needs a step amount (about 2,000-2,500) (tune).
+- The town grows in neighbourhoods. The first is Home meadow. Progress counts per neighbourhood. When one is fully explored, a road opens to the next (Riverside market). Nothing resets.
+- When there is no new land for you, Mochi can help a friend explore: your steps clear their clouds and they keep what she uncovers.
+- Projects: buildings built with chosen friends using spare finds. Small projects take a few days; large ones (the hawker centre) take weeks with 4-8 friends. Projects never fail or expire. Friends see "Alvin chipped in", never how much. A finished building appears in every builder's town, including friends abroad.
+- Regional signature buildings: Singapore gets the hawker centre at launch.
+
+## Collection
+
+- Cats you've met (40 at launch) and souvenirs. Undiscovered entries show a hint of how to find them. Rare cats have conditions (Drizzle: 3,000 steps in the rain).
+
+## Memories
+
+- Mochi's diary: one entry per day, a few lines in Mochi's words, the day's steps and finds, and the day's Mochi cam pictures.
+- Mochi cam: pictures Mochi takes herself at moments that matter (a find, a visitor, new land). Free for everyone.
+- Postcards and the town postcard can be shared. Friends' names are hidden unless that friend agrees.
+
+## Notifications
+
+- At most 3 a day by default (choice of 1, 3 or 5). One evening nudge if close to the goal, never more.
+- Optional wake-up alarm (AlarmKit), Stop and Snooze only.
+
+## Cosy mode
+
+- Full-screen ambient view of the house. Protects the screen (slow pixel shift, lower frame rate), dims at night, keeps the screen on only while charging (tune).
+
+## Later phases (not at launch)
+
+- Phase 2: Shop (looks only, straight prices, no virtual currency), Meowtown Club (monthly looks, town styles, Mochi's view, second cat sooner, Cosy mode extras, unlimited memories), real cat portraits.
+- Phase 3: community cats goal, community cat visitors, adoptable cats, charity share of Club revenue.

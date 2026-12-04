@@ -1,0 +1,146 @@
+import XCTest
+@testable import MeowtownCore
+
+final class StepsTests: XCTestCase {
+    func testSuggestedGoal() {
+        XCTAssertEqual(DailyGoal.suggested(fromRecentDailyTotals: []).target, 5_000)
+        XCTAssertEqual(DailyGoal.suggested(fromRecentDailyTotals: [6_300, 6_500]).target, 6_500)
+        XCTAssertEqual(DailyGoal.suggested(fromRecentDailyTotals: [1_000, 1_200]).target, 3_000)
+        XCTAssertEqual(DailyGoal.suggested(fromRecentDailyTotals: [0, 7_000]).target, 7_000)
+    }
+
+    func testDefaultFindSchedule() {
+        let s = FindSchedule.make(goal: 7_000, spreadAcrossGoal: false)
+        XCTAssertEqual(s.thresholds.map(\.steps), [2_000, 5_000, 7_000])
+        XCTAssertEqual(s.crossed(from: 1_900, to: 5_100).map(\.reward), [.fish, .yarn])
+        XCTAssertEqual(s.next(after: 5_000)?.steps, 7_000)
+        XCTAssertNil(s.next(after: 7_000))
+    }
+
+    func testSmallGoalSkipsLaterThresholds() {
+        let s = FindSchedule.make(goal: 4_000, spreadAcrossGoal: false)
+        XCTAssertEqual(s.thresholds.map(\.steps), [2_000, 4_000])
+    }
+
+    func testSpreadSchedule() {
+        let s = FindSchedule.make(goal: 10_000, spreadAcrossGoal: true)
+        XCTAssertEqual(s.thresholds.map(\.steps), [3_000, 7_000, 10_000])
+    }
+
+    func testZoomiesDoubleRunning() {
+        XCTAssertEqual(findSteps(walking: 1_000, running: 500), 2_000)
+    }
+}
+
+final class ShelfAndProjectTests: XCTestCase {
+    func testShelfKeepsOneOfEach() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 4)
+        XCTAssertEqual(shelf.spares(of: .fish), 3)
+        XCTAssertFalse(shelf.giveSpares(.fish, count: 4))
+        XCTAssertTrue(shelf.giveSpares(.fish, count: 3))
+        XCTAssertEqual(shelf.count(of: .fish), 1)
+    }
+
+    func testChipInTakesOnlySparesAndWhatIsNeeded() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 5)
+        var park = Project(id: "park", building: "Park", builders: ["alvin", "jamie"], needs: [.fish: 3])
+        XCTAssertEqual(park.chipIn(by: "alvin", kind: .fish, count: 10, from: &shelf), 3)
+        XCTAssertEqual(shelf.count(of: .fish), 2)
+        XCTAssertTrue(park.isFinished)
+        XCTAssertEqual(park.percentDone, 100)
+        XCTAssertEqual(park.contributors, ["alvin"])
+    }
+
+    func testOutsidersCannotChipIn() {
+        var shelf = Shelf()
+        shelf.add(.leaf, count: 3)
+        var park = Project(id: "park", building: "Park", builders: ["alvin"], needs: [.leaf: 2])
+        XCTAssertEqual(park.chipIn(by: "stranger", kind: .leaf, count: 2, from: &shelf), 0)
+        XCTAssertEqual(shelf.count(of: .leaf), 3)
+    }
+}
+
+final class MochiTests: XCTestCase {
+    func testBondNeverDrops() {
+        var bond = Bond()
+        bond.add(60)
+        bond.add(-100)
+        XCTAssertEqual(bond.points, 60)
+        XCTAssertEqual(bond.level, 2)
+    }
+
+    func testBondLevelFour() {
+        XCTAssertEqual(Bond(points: 320).levelName, "Best buddies")
+        XCTAssertEqual(Bond(points: 500).level, 5)
+    }
+
+    func testPlayEnergyRefills() {
+        var energy = PlayEnergy(plays: 0)
+        energy.addSteps(2_500)
+        XCTAssertEqual(energy.plays, 2)
+        energy.addSteps(5_000)
+        XCTAssertEqual(energy.plays, 3)
+        XCTAssertTrue(energy.play())
+        XCTAssertEqual(energy.plays, 2)
+    }
+
+    func testStreakSurvivesOneRestDay() {
+        XCTAssertEqual(Streak.current(daysMetGoal: [true, true, false, true]), 3)
+        XCTAssertEqual(Streak.current(daysMetGoal: [true, true, false, false, true]), 1)
+    }
+
+    func testDailyRhythm() {
+        let all: [RoomKind] = [.livingRoom, .kitchen, .bedroom]
+        XCTAssertEqual(DailyRhythm.room(atHour: 8, available: all), .kitchen)
+        XCTAssertEqual(DailyRhythm.room(atHour: 14, available: all), .bedroom)
+        XCTAssertEqual(DailyRhythm.room(atHour: 20, available: all), .livingRoom)
+        XCTAssertEqual(DailyRhythm.room(atHour: 8, available: [.livingRoom]), .livingRoom)
+    }
+
+    func testWordingFollowsSex() {
+        XCTAssertEqual(CatSex.girl.subject, "she")
+        XCTAssertEqual(CatSex.ratherNotSay.possessive, "their")
+    }
+}
+
+final class TownTests: XCTestCase {
+    func testSeatsAndVisits() {
+        var living = Room.startingHouse[0]
+        XCTAssertEqual(living.guestSeats, 3)
+        living.items.append(RoomItem(id: "perch", name: "Window perch", seats: 1))
+        living.items.append(RoomItem(id: "lantern", name: "Lantern"))
+        XCTAssertEqual(living.guestSeats, 4)
+        XCTAssertTrue(Visits.canArrive(guestsNow: 3, seats: 4, hour: 15))
+        XCTAssertFalse(Visits.canArrive(guestsNow: 4, seats: 4, hour: 15))
+        XCTAssertFalse(Visits.canArrive(guestsNow: 0, seats: 4, hour: 23))
+        XCTAssertTrue(Visits.isParty(guests: 3))
+    }
+
+    func testNeighbourhoodWalking() {
+        var meadow = Neighbourhood(id: "meadow", name: "Home meadow", areas: [
+            LandArea(id: "a", name: "Pond", stepsToClear: 2_000),
+            LandArea(id: "b", name: "Bamboo grove", stepsToClear: 2_000),
+        ])
+        let result = meadow.walk(3_000)
+        XCTAssertEqual(result.cleared, ["a"])
+        XCTAssertEqual(result.leftover, 0)
+        XCTAssertEqual(meadow.percentExplored, 75)
+        XCTAssertEqual(meadow.nextArea?.stepsLeft, 1_000)
+        let more = meadow.walk(1_500)
+        XCTAssertEqual(more.leftover, 500)
+        XCTAssertTrue(meadow.isComplete)
+    }
+}
+
+final class SpriteTests: XCTestCase {
+    func testGridsAreRectangular() {
+        for grid in [SpriteGrids.sit, SpriteGrids.walk, SpriteGrids.sleep, SpriteGrids.head] {
+            let widths = Set(grid.map(\.count))
+            XCTAssertEqual(widths.count, 1)
+        }
+        XCTAssertEqual(SpriteGrids.sit.count, 16)
+        XCTAssertEqual(SpriteGrids.sit[0].count, 17)
+    }
+}

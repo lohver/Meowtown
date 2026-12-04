@@ -1,0 +1,46 @@
+# Plan
+
+Alvin tests on device on Tuesday 8 December 2026. Until then everything is built and checked on CI (iOS Simulator). Items that need a real device are listed in `DEVICE-TESTS.md`.
+
+## Phase 1: Launch (free, full game)
+
+### Stage 1: Foundations
+- [ ] Repo docs, CI on GitHub Actions (macOS), XcodeGen project
+- [ ] `MeowtownCore` package: steps, goal, finds, streaks, bond, play energy, seats, fog and neighbourhoods, projects, with unit tests
+- [ ] App shell: four tabs, header with bell and avatar, design tokens and fonts
+- [ ] HealthKit step reading, background delivery, permission flow
+- [ ] Local persistence (SwiftData), item ownership with a source (earned, gift, purchase)
+
+### Stage 2: Mochi at home
+- [ ] Pixel sprite engine (sprites as text grids, coats, outfits, animation)
+- [ ] Onboarding: Colin, name, sex, coat, Health and notification explainers
+- [ ] Room view, room bar, house view, Mochi's daily rhythm
+- [ ] Walk card, finds, shelf, souvenirs, rest days, Zoomies
+- [ ] Tap Mochi: pet, play, treat, dress up, photo with Mochi
+- [ ] Decorate and room themes (earned items only)
+- [ ] Collection, diary, Mochi cam, history, goal settings
+- [ ] Cosy mode
+- [ ] Widgets, Lock Screen, Live Activity and Dynamic Island, notifications, wake-up alarm
+
+### Stage 3: Friends
+- [ ] CloudKit sync and friend links, invite link and App Clip
+- [ ] Visits, seats, cat parties, rare visitors, gifts, group photos
+- [ ] Activity, friend profiles, friend options, block
+- [ ] Postcards and sharing
+
+### Stage 4: Town
+- [ ] Town map, clouds, neighbourhoods, new land
+- [ ] Projects, chip in, openings, hawker centre
+- [ ] Friend's town, help a friend explore
+
+### Stage 5: Duo and polish
+- [ ] Open Duo layouts (two rooms, list and detail, side panels)
+- [ ] Postures: seated, book, standing, split view, Mochi in the fold, stepping out
+- [ ] Dynamic Type, VoiceOver, empty and error states, offline
+- [ ] App Store page text and screenshots
+
+## Phase 2: Money
+Shop, Meowtown Club, real cat portraits. Prices set after seeing retention.
+
+## Phase 3: Community cats
+Charity partner, community goal, community and adoptable cat visitors.

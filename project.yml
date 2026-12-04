@@ -1,0 +1,41 @@
+name: Meowtown
+options:
+  bundleIdPrefix: com.lohver
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  MeowtownCore:
+    path: Packages/MeowtownCore
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Meowtown:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - path: App/Resources
+        optional: true
+    dependencies:
+      - package: MeowtownCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Meowtown
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSHealthShareUsageDescription: Meowtown reads your steps so Mochi can explore when you walk. Your step counts stay on your phone.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lohver.meowtown
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  Meowtown:
+    build:
+      targets:
+        Meowtown: all

@@ -1,0 +1,25 @@
+# Device tests for Alvin
+
+Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
+
+## Setup (first time, on your Mac)
+- [ ] Clone the repo, install XcodeGen (`brew install xcodegen`), run `xcodegen generate`, open `Meowtown.xcodeproj`
+- [ ] Set your team under Signing for each target (personal team is fine for testing)
+- [ ] Turn on iCloud (CloudKit) and HealthKit capabilities if Xcode asks
+- [ ] Run on your Duo
+
+## Steps
+- [ ] Health permission prompt appears after our explainer
+- [ ] Today's steps match the Health app within a minute or two
+- [ ] Steps keep updating with the app closed (walk, then check the widget and Live Activity)
+- [ ] Finds arrive at the right thresholds
+
+## Feel
+- [ ] Mochi's animations feel smooth, pixels look crisp at every size
+- [ ] Head rub and play gestures feel natural
+- [ ] Text is readable at your usual text size, and at the largest
+
+## iPhone Duo
+- [ ] Opening the Duo moves the room onto the big screen without restarting
+- [ ] Nothing important sits on the fold
+- [ ] Folded positions are detected (seated, book, standing)
