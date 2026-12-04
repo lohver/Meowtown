@@ -115,7 +115,9 @@ struct RoomBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            arrow(systemName: "chevron.left", label: String(localized: "Previous room"), offset: -1)
+            if rooms.count > 1 {
+                arrow(systemName: "chevron.left", label: String(localized: "Previous room"), offset: -1)
+            }
             VStack(spacing: 4) {
                 Text(current.displayName).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 HStack(spacing: 4) {
@@ -129,7 +131,9 @@ struct RoomBar: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            arrow(systemName: "chevron.right", label: String(localized: "Next room"), offset: 1)
+            if rooms.count > 1 {
+                arrow(systemName: "chevron.right", label: String(localized: "Next room"), offset: 1)
+            }
             Button(action: onHouse) {
                 Label("House", systemImage: "house")
                     .font(.subheadline.weight(.semibold))

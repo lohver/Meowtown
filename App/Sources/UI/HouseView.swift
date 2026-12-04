@@ -170,6 +170,7 @@ struct BuildRoomView: View {
                     Text(kind.whenBuilt(catName: game.catName, seats: RoomRecipes.guestSeats(for: kind)))
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .card()
 
                 if let message {
