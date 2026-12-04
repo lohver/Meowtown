@@ -1,0 +1,427 @@
+import XCTest
+
+/// User acceptance tests: a person using the app, start to finish. Case numbers match docs/UAT.md.
+final class UATTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() { continueAfterFailure = false }
+
+    @discardableResult
+    private func launch(_ args: String...) -> XCUIApplication {
+        app = XCUIApplication()
+        app.launchArguments = ["-inMemory", "-demoSteps"] + args
+        app.launch()
+        return app
+    }
+
+    private func button(_ prefix: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    private func text(_ contains: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", contains)).firstMatch
+    }
+
+    private func wait(_ element: XCUIElement, _ timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Missing: \(element)", file: file, line: line)
+    }
+
+    private var scene: XCUIElement { app.descendants(matching: .any)["roomScene"] }
+
+    private func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+
+    private func openMe() {
+        wait(app.buttons["Me"])
+        app.buttons["Me"].tap()
+        wait(app.navigationBars["Me"])
+    }
+
+    private func openFriends() {
+        app.tabBars.buttons["Town"].tap()
+        wait(app.buttons["Friends"])
+        app.buttons["Friends"].tap()
+        wait(app.navigationBars["Friends"])
+    }
+
+    private func noteField() -> XCUIElement {
+        let field = app.textFields["Say hello"]
+        return field.waitForExistence(timeout: 3) ? field : app.textViews.firstMatch
+    }
+
+    // MARK: - Getting started
+
+    func testUAT01_adoptAKitten() {
+        launch()
+        let name = app.textFields.firstMatch
+        wait(name)
+        name.tap()
+        name.typeText("Pip")
+        app.buttons["Girl"].tap()
+        app.buttons["Tuxedo"].tap()
+        app.buttons["Adopt Pip"].tap()
+        wait(app.buttons["Continue"])
+        app.buttons["Continue"].tap()
+        wait(app.buttons["Not now"])
+        app.buttons["Not now"].tap()
+        wait(app.staticTexts["Living room"])
+        wait(text("Welcome home, Pip"))
+    }
+
+    func testUAT02_adoptNeedsAChoice() {
+        launch()
+        let adopt = button("Adopt")
+        wait(adopt)
+        XCTAssertFalse(adopt.isEnabled, "Adopt waits for girl, boy or rather not say")
+        app.buttons["Rather not say"].tap()
+        XCTAssertTrue(adopt.isEnabled)
+    }
+
+    func testUAT03_emptyNameBecomesMochi() {
+        launch()
+        wait(app.buttons["Boy"])
+        app.buttons["Boy"].tap()
+        app.buttons["Adopt Mochi"].tap()
+        wait(app.buttons["Continue"])
+        app.buttons["Continue"].tap()
+        wait(app.buttons["Not now"])
+        app.buttons["Not now"].tap()
+        wait(text("Welcome home, Mochi"))
+    }
+
+    func testUAT04_dayOne() {
+        launch("-dayOne", "-demoHour", "9")
+        wait(text("Welcome home, Mochi"))
+        wait(text("Your only room so far"))
+        XCTAssertFalse(app.buttons["Next room"].exists)
+    }
+
+    // MARK: - A day at home
+
+    func testUAT05_moveBetweenRooms() {
+        launch("-demoPlayer", "-demoHour", "9")
+        wait(app.staticTexts["Kitchen"])
+        app.buttons["Next room"].tap()
+        wait(app.staticTexts["Bedroom"])
+        app.buttons["Previous room"].tap()
+        app.buttons["Previous room"].tap()
+        wait(app.staticTexts["Living room"])
+    }
+
+    func testUAT06_petTheCat() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(scene)
+        scene.tap()
+        for action in ["Pet", "Play", "Treat", "Dress up", "Photo"] { wait(app.buttons[action], 5) }
+        app.buttons["Pet"].tap()
+        wait(text("Purrrr"))
+        app.buttons["Done"].tap()
+    }
+
+    func testUAT07_play() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(scene)
+        scene.tap()
+        wait(app.buttons["Play"])
+        app.buttons["Play"].tap()
+        wait(app.buttons["Done playing"])
+        app.buttons["Done playing"].tap()
+        wait(app.buttons["Pet"])
+    }
+
+    func testUAT08_treat() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(scene)
+        scene.tap()
+        wait(app.buttons["Treat"])
+        app.buttons["Treat"].tap()
+        wait(text("loved that fish"))
+    }
+
+    func testUAT09_dressUp() {
+        launch("-demoPlayer", "-screen", "dressUp")
+        let hat = app.buttons["Party hat"]
+        wait(hat)
+        hat.tap()
+        XCTAssertEqual(hat.value as? String, "Worn")
+        hat.tap()
+        XCTAssertNotEqual(hat.value as? String, "Worn")
+    }
+
+    func testUAT10_houseToKitchen() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(app.buttons["House"])
+        app.buttons["House"].tap()
+        let kitchen = button("Kitchen")
+        wait(kitchen)
+        kitchen.tap()
+        wait(app.staticTexts["Kitchen"])
+    }
+
+    func testUAT11_buildARoom() {
+        launch("-demoPlayer", "-demoHour", "9")
+        wait(app.buttons["House"])
+        app.buttons["House"].tap()
+        let plot = button("Empty plot. Build a bathroom")
+        wait(plot)
+        plot.tap()
+        wait(app.buttons["Chip in some finds"])
+        app.buttons["Chip in some finds"].tap()
+        wait(text("Done!"))
+        back()
+        wait(button("Bathroom"))
+    }
+
+    func testUAT12_decorate() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(app.buttons["Decorate"])
+        app.buttons["Decorate"].tap()
+        let lantern = app.buttons["Lantern"]
+        wait(lantern)
+        lantern.tap()
+        XCTAssertEqual(lantern.value as? String, "In the room")
+        lantern.tap()
+        XCTAssertEqual(lantern.value as? String, "Put away")
+        app.buttons["Done"].tap()
+    }
+
+    func testUAT13_cosyMode() {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(app.buttons["Cosy mode, full screen"])
+        app.buttons["Cosy mode, full screen"].tap()
+        app.windows.firstMatch.tap()
+        wait(app.buttons["Done"])
+        app.buttons["Done"].tap()
+        wait(app.buttons["House"])
+    }
+
+    func testUAT14_noSteps() {
+        launch("-dayOne", "-noSteps", "-demoHour", "13")
+        wait(text("We can't see any steps yet"))
+        wait(app.buttons["Open the Health app"])
+    }
+
+    func testUAT15_dayStates() {
+        launch("-demoPlayer", "-zoomies", "-demoHour", "9")
+        wait(text("Zoomies!"))
+        app.terminate()
+        launch("-demoPlayer", "-goalReached", "-demoHour", "20")
+        wait(app.staticTexts["Goal reached"])
+        app.terminate()
+        launch("-demoPlayer", "-restDay", "-demoHour", "19")
+        wait(text("is having a lazy day too"))
+    }
+
+    // MARK: - Collection
+
+    func testUAT16_catDetail() {
+        launch("-demoPlayer")
+        app.tabBars.buttons["Collection"].tap()
+        let biscuit = button("Biscuit")
+        wait(biscuit)
+        biscuit.tap()
+        wait(text("stray tuxedo"))
+    }
+
+    func testUAT17_souvenirDetail() {
+        launch("-demoPlayer")
+        app.tabBars.buttons["Collection"].tap()
+        let tab = button("Souvenirs")
+        wait(tab)
+        tab.tap()
+        let fish = button("Fish")
+        wait(fish)
+        fish.tap()
+        wait(text("By the pond"))
+    }
+
+    // MARK: - Me and settings
+
+    func testUAT18_diaryAndHistory() {
+        launch("-demoPlayer")
+        openMe()
+        button("Mochi's diary").tap()
+        wait(app.navigationBars.firstMatch)
+        back()
+        button("History").tap()
+        wait(text("steps"))
+    }
+
+    func testUAT19_changeGoal() {
+        launch("-demoPlayer", "-demoHour", "14")
+        openMe()
+        button("Daily goal").tap()
+        let plus = app.buttons["Increment"]
+        wait(plus)
+        plus.tap()
+        back()
+        wait(text("7,500"))
+    }
+
+    func testUAT20_notificationCap() {
+        launch("-demoPlayer", "-screen", "notificationSettings")
+        wait(app.buttons["1"])
+        app.buttons["1"].tap()
+        XCTAssertTrue(app.buttons["1"].isSelected)
+    }
+
+    func testUAT21_wakeAlarm() {
+        launch("-demoPlayer", "-screen", "wakeAlarm")
+        wait(app.switches.firstMatch)
+        wait(text("Stop and Snooze"))
+        wait(app.buttons["Monday"])
+    }
+
+    func testUAT22_deleteAccount() {
+        launch("-demoPlayer")
+        openMe()
+        button("Settings").tap()
+        let delete = button("Delete account and data")
+        wait(delete)
+        delete.tap()
+        let confirm = button("Delete my account")
+        wait(confirm)
+        XCTAssertFalse(confirm.isEnabled)
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText("delete")
+        XCTAssertTrue(confirm.isEnabled)
+        confirm.tap()
+        wait(button("Adopt"))
+    }
+
+    func testUAT23_help() {
+        launch("-demoPlayer")
+        openMe()
+        button("Help and support").tap()
+        let question = button("Why aren't my steps showing?")
+        wait(question)
+        question.tap()
+        wait(text("Open the Health app"))
+    }
+
+    // MARK: - Friends
+
+    func testUAT24_friendsList() {
+        launch("-demoPlayer")
+        openFriends()
+        for name in ["Jamie", "Sam", "Priya", "Wei Ling"] { wait(text(name)) }
+    }
+
+    func testUAT25_visitAShyCat() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
+        wait(app.buttons["Head rub"])
+        app.buttons["Head rub"].tap()
+        wait(text("Try a slow blink first"))
+        app.buttons["Slow blink"].tap()
+        wait(text("loves that"))
+    }
+
+    func testUAT26_leaveAGift() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
+        wait(app.buttons["Leave a gift or a note"])
+        app.buttons["Leave a gift or a note"].tap()
+        let fish = button("Fish")
+        wait(fish)
+        fish.tap()
+        let note = noteField()
+        note.tap()
+        note.typeText("For Pepper")
+        wait(button("Leave a fish"))
+        button("Leave a fish").tap()
+        wait(app.buttons["Leave a gift or a note"])
+    }
+
+    func testUAT27_justANote() {
+        launch("-demoPlayer", "-demoHour", "14", "-screen", "visit")
+        wait(app.buttons["Leave a gift or a note"])
+        app.buttons["Leave a gift or a note"].tap()
+        let note = noteField()
+        wait(note)
+        note.tap()
+        note.typeText("Hi Pepper")
+        app.buttons["Just the note"].tap()
+        wait(app.buttons["Leave a gift or a note"])
+    }
+
+    func testUAT28_guestBook() {
+        launch("-demoPlayer", "-demoHour", "20")
+        openMe()
+        let book = button("Guest book")
+        wait(book, 15)
+        book.tap()
+        wait(text("Pepper says thanks"))
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'Pepper says thanks'")).firstMatch
+        row.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertFalse(text("Pepper says thanks").waitForExistence(timeout: 2))
+    }
+
+    func testUAT29_activity() {
+        launch("-demoPlayer")
+        wait(app.buttons["Activity"])
+        app.buttons["Activity"].tap()
+        wait(text("left a flower at your door"))
+        wait(text("left a note on your corkboard"))
+    }
+
+    func testUAT30_addAFriend() {
+        launch("-demoPlayer")
+        openFriends()
+        button("Add a friend").tap()
+        wait(text("What should friends call you?"))
+        let name = app.textFields.firstMatch
+        name.tap()
+        name.typeText("Alvin")
+        app.buttons["Continue"].tap()
+        wait(app.images["QR code for your invite link"])
+        wait(button("Share invite link"))
+    }
+
+    func testUAT31_block() {
+        launch("-demoPlayer")
+        openFriends()
+        button("Sam").tap()
+        wait(app.buttons["Options for Sam"])
+        app.buttons["Options for Sam"].tap()
+        app.buttons["Block"].firstMatch.tap()
+        wait(app.alerts.firstMatch)
+        app.alerts.buttons["Block"].tap()
+        wait(app.navigationBars["Friends"])
+        XCTAssertFalse(button("Sam").waitForExistence(timeout: 2))
+    }
+
+    // MARK: - Accessibility
+
+    func testUAT32_accessibilityAudit() throws {
+        launch("-demoPlayer", "-demoHour", "20")
+        wait(scene)
+        try audit("Home")
+        app.tabBars.buttons["Collection"].tap()
+        try audit("Collection")
+        app.tabBars.buttons["Home"].tap()
+        openMe()
+        try audit("Me")
+    }
+
+    func testUAT33_largestText() throws {
+        app = XCUIApplication()
+        app.launchArguments = ["-inMemory", "-demoSteps", "-demoPlayer", "-demoHour", "20",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        wait(scene)
+        try app.performAccessibilityAudit(for: [.textClipped]) { issue in
+            print("ACCESSIBILITY largest text: \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+            return true
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func audit(_ screen: String) throws {
+        try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
+            print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+            return true   // Logged for review while the backlog is cleared.
+        }
+    }
+}

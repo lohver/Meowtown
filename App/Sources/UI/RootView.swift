@@ -31,6 +31,7 @@ struct RootView: View {
 
 /// The header on every main screen: a small line above a pixel title, with the bell and your picture on the right.
 struct ScreenHeader<Leading: View>: View {
+    @Environment(GameStore.self) private var game
     var subtitle: String
     var title: String
     var leading: Leading
@@ -67,11 +68,15 @@ struct ScreenHeader<Leading: View>: View {
             }
             .accessibilityLabel(Text("Activity"))
             Button(action: onMe) {
-                Text("A")
-                    .font(.headline)
-                    .foregroundStyle(Theme.cream)
-                    .frame(width: Theme.touch, height: Theme.touch)
-                    .background(Theme.ink, in: Circle())
+                Group {
+                    if let initial = game.player?.ownerName.first {
+                        Text(String(initial).uppercased()).font(.headline).foregroundStyle(Theme.cream)
+                    } else {
+                        PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
+                    }
+                }
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(game.player?.ownerName.isEmpty == false ? Theme.ink : Theme.card, in: Circle())
             }
             .accessibilityLabel(Text("Me"))
         }

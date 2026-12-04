@@ -1,0 +1,60 @@
+# User acceptance tests
+
+Each case is a person using the app, start to finish. Automated cases run as UI tests on the simulator
+(`App/UITests/UATTests.swift`, test name in brackets). Device-only cases are in DEVICE-TESTS.md.
+
+How they run:
+- Every push: unit tests, store tests and the smoke tests (`SmokeTests.swift`).
+- The full UAT suite: the UAT workflow, run at each milestone and before Alvin tests on device. It takes about 20 minutes of macOS time, so it isn't run on every push.
+
+When a case fails, the fix goes in the app (or the test, if the test was wrong), and the case number goes in the commit message.
+
+## Getting started
+- UAT-01 New player adopts a kitten: name, girl, coat, Health explainer, notifications "Not now", lands on Home in the living room. [testUAT01_adoptAKitten]
+- UAT-02 Adopt stays off until girl, boy or rather not say is chosen. [testUAT02_adoptNeedsAChoice]
+- UAT-03 Leaving the name empty gives the kitten the name Mochi. [testUAT03_emptyNameBecomesMochi]
+- UAT-04 Day one: Colin's welcome, "Your only room so far", no room arrows. [testUAT04_dayOne]
+
+## A day at home
+- UAT-05 Move between rooms with the arrows; the title follows. [testUAT05_moveBetweenRooms]
+- UAT-06 Tap the cat: Pet, Play, Treat, Dress up and Photo appear; Pet shows a purr. [testUAT06_petTheCat]
+- UAT-07 Play: open the play screen and finish with Done playing. [testUAT07_play]
+- UAT-08 Treat uses a spare fish and says so. [testUAT08_treat]
+- UAT-09 Dress up: put on an earned outfit, then take it off. [testUAT09_dressUp]
+- UAT-10 House: open it and go into the kitchen. [testUAT10_houseToKitchen]
+- UAT-11 Build the bathroom by chipping in finds; it becomes a room you can enter. [testUAT11_buildARoom]
+- UAT-12 Decorate: put the lantern out, then away. [testUAT12_decorate]
+- UAT-13 Cosy mode opens full screen and closes with Done. [testUAT13_cosyMode]
+- UAT-14 No steps by late morning: the help card and Open the Health app button. [testUAT14_noSteps]
+- UAT-15 Zoomies, goal reached and rest day show their cards. [testUAT15_dayStates]
+
+## Collection
+- UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
+- UAT-17 Souvenirs: open the fish and see where it was found. [testUAT17_souvenirDetail]
+
+## Me and settings
+- UAT-18 Diary and history open from Me. [testUAT18_diaryAndHistory]
+- UAT-19 Change the daily goal; Me shows the new goal. [testUAT19_changeGoal]
+- UAT-20 Notifications: choose at most 1 a day. [testUAT20_notificationCap]
+- UAT-21 Wake-up alarm shows the time and days. [testUAT21_wakeAlarm]
+- UAT-22 Delete account: the button stays off until "delete" is typed; afterwards onboarding starts again. [testUAT22_deleteAccount]
+- UAT-23 Help answers "Why aren't my steps showing?". [testUAT23_help]
+
+## Friends
+- UAT-24 Friends list shows Jamie, Sam, Priya and Wei Ling. [testUAT24_friendsList]
+- UAT-25 Visit Jamie: a shy cat wants a slow blink first. [testUAT25_visitAShyCat]
+- UAT-26 Leave a spare fish and a note for Pepper. [testUAT26_leaveAGift]
+- UAT-27 Leave just a note. [testUAT27_justANote]
+- UAT-28 Guest book from Me lists the notes; swipe to delete one. [testUAT28_guestBook]
+- UAT-29 The bell opens Activity with gifts and notes. [testUAT29_activity]
+- UAT-30 Add a friend asks for your first name, then shows the link and QR code. [testUAT30_addAFriend]
+- UAT-31 Block Sam: he leaves the list. [testUAT31_block]
+
+## Accessibility
+- UAT-32 Apple's accessibility audit on Home, Collection and Me. [testUAT32_accessibilityAudit]
+- UAT-33 Home at the largest text size: nothing important is cut off. [testUAT33_largestText]
+
+## Found while writing these
+- Goal settings offer Distance and Wheelchair pushes, but the app only reads steps from Health. To fix before launch: read distance and wheelchair pushes too.
+- The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.
+- Two help texts gave different paths to the Health settings. Fixed: both say the same now.

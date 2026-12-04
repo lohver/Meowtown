@@ -433,7 +433,7 @@ struct HelpView: View {
         List {
             Section(String(localized: "Common questions")) {
                 DisclosureGroup(String(localized: "Why aren't my steps showing?")) {
-                    Text("Open the Health app, tap your picture, then Privacy, Apps, Meowtown, and turn on Steps. Apple doesn't tell apps if access was refused, so we can't check for you.")
+                    Text("Open the Health app, tap your picture, then Apps, then Meowtown, and turn on Steps.")
                         .font(.footnote).foregroundStyle(Theme.ink2)
                 }
                 DisclosureGroup(String(localized: "Can friends see my steps?")) {

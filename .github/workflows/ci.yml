@@ -34,6 +34,7 @@ jobs:
           xcodebuild -project Meowtown.xcodeproj -scheme Meowtown \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -configuration Debug CODE_SIGNING_ALLOWED=NO \
+            -skip-testing:MeowtownUITests/UATTests \
             -resultBundlePath TestResults.xcresult test 2>&1 | grep -E "error:|warning: .*(Swift|deprecated)|Test Case|Executed|ACCESSIBILITY|\*\* (TEST|BUILD)" | tail -n 300
       - name: Screenshots
         if: success()
