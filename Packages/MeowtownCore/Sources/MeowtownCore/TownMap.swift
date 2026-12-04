@@ -73,6 +73,17 @@ public struct TownMap: Equatable, Sendable {
         return index < uncoveredCount
     }
 
+    /// The smallest square of tiles holding all the explored land, for the town postcard.
+    public var exploredSquare: (x: Int, y: Int, side: Int) {
+        let tiles = Self.tilesInOrder.prefix(uncoveredCount)
+        let xs = tiles.map(\.x), ys = tiles.map(\.y)
+        guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else {
+            return (Self.homeTile.x, Self.homeTile.y, 1)
+        }
+        let side = max(maxX - minX, maxY - minY) + 1
+        return (min(minX, Self.size - side), min(minY, Self.size - side), side)
+    }
+
     public var isAllExplored: Bool { uncoveredCount >= Self.size * Self.size }
 
     /// The neighbourhood you're exploring now, and how much of it is done.

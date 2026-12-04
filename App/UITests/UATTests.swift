@@ -320,6 +320,18 @@ final class UATTests: XCTestCase {
         wait(button("Stop helping"))
     }
 
+    func testUAT49_townPostcard() {
+        launch("-demoPlayer")
+        app.tabBars.buttons["Town"].tap()
+        let share = button("Share your town")
+        wait(share)
+        share.tap()
+        wait(text("Friends' names are left off."))
+        wait(text("places found"))
+        XCTAssertFalse(text("Jamie").exists, "No friend is named on the postcard")
+        wait(button("Share postcard"))
+    }
+
     // MARK: - Collection
 
     func testUAT16_catDetail() {

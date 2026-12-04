@@ -6,9 +6,10 @@ struct TownView: View {
     @Environment(GameStore.self) private var game
     @Environment(FriendsStore.self) private var friends
     @State private var zoom: CGFloat = 1
-    @State private var showingFriends = DemoOptions.screen == "friends" || DemoOptions.screen == "visit"
+    @State private var showingFriends = ["friends", "visit", "friendTown"].contains(DemoOptions.screen ?? "")
     @State private var addingFriend = false
     @State private var showingProjects = DemoOptions.screen == "projects"
+    @State private var showingPostcard = DemoOptions.screen == "townPostcard"
 
     var body: some View {
         let town = game.town
@@ -27,6 +28,10 @@ struct TownView: View {
                     .buttonStyle(SecondaryButtonStyle())
                 }
                 map(town)
+                Button { showingPostcard = true } label: {
+                    Label("Share your town", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryButtonStyle())
                 if friends.friends.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
@@ -58,7 +63,9 @@ struct TownView: View {
         }
         .background(Theme.cream)
         .navigationDestination(isPresented: $showingFriends) {
-            if DemoOptions.screen == "visit" {
+            if DemoOptions.screen == "friendTown" {
+                FriendTownView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
+            } else if DemoOptions.screen == "visit" {
                 VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
             } else {
                 FriendsListView()
@@ -66,6 +73,7 @@ struct TownView: View {
         }
         .navigationDestination(isPresented: $showingProjects) { ProjectsView() }
         .sheet(isPresented: $addingFriend) { AddFriendView() }
+        .sheet(isPresented: $showingPostcard) { TownPostcardView() }
         .sheet(isPresented: Binding(get: { friends.justOpened != nil }, set: { if !$0 { friends.justOpened = nil } })) {
             if let project = friends.justOpened {
                 ProjectOpenedView(project: project).presentationDetents([.medium])

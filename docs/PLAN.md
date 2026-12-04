@@ -33,7 +33,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [ ] Guest book: corkboard on the living room wall (board V9; add the corkboard pixels from gen35 to SceneArt, shown once the first note arrives), guest book list (also from Me), notes with or without a gift, delete, removed on block
 - [ ] Activity, friend profiles, friend options, block
 - [x] Today's postcard: share or save (board 07). Sending to a friend in-app and the town postcard (X5) come with the town
-- [ ] Town postcard (X5)
+- [x] Town postcard (X5) (UAT-49)
 
 ### Stage 4: Town
 - [x] Town map, clouds, neighbourhoods, new land (map from total steps explored; four landmarks in Home meadow)

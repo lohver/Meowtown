@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: The town postcard shows friends' houses without names at launch. PRODUCT.md allows names when a friend agrees; that needs a setting on their side, so it's left for later rather than asking at launch.
 - 2026-12-05: Friends see each other's towns as areas explored, never steps. Helping a friend explore only unlocks once your own town has no new land, so it never slows your own map. Your walks then go to one friend you pick, sent in whole areas; part-areas wait until the next one is complete. They keep what's uncovered.
 - 2026-12-05: The room bar no longer says "1 of 3"; the dots show the position and the line says where your cat is (Alvin). VoiceOver still hears "Room 1 of 3".
 - 2026-12-04: Furniture is earned by walking and goes in the living room at launch: window perch (+1 seat, a 5,000 step day), lantern (25k steps in all), fish tank (a 5-day streak), cat tree (+2 seats, 50k steps in all, as on the board). Decorating other rooms and room themes come later; the Room themes button stays hidden until the Shop exists in Phase 2.

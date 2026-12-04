@@ -386,6 +386,18 @@ final class GoalMeasureTests: XCTestCase {
 }
 
 final class TownMapTests: XCTestCase {
+    func testPostcardCropsToExploredLand() {
+        let start = TownMap(exploreSteps: 0).exploredSquare
+        XCTAssertEqual(start.side, 6, "36 starting tiles make a 6 by 6 square")
+        let all = TownMap(areas: 60).exploredSquare
+        XCTAssertEqual(all.x, 0); XCTAssertEqual(all.y, 0); XCTAssertEqual(all.side, TownMap.size)
+        let some = TownMap(areas: 10)
+        let sq = some.exploredSquare
+        for t in TownMap.tilesInOrder.prefix(some.uncoveredCount) {
+            XCTAssertTrue((sq.x..<sq.x + sq.side).contains(t.x) && (sq.y..<sq.y + sq.side).contains(t.y))
+        }
+    }
+
     func testFriendsTownIsSharedInAreas() {
         XCTAssertEqual(TownMap(areas: 3), TownMap(exploreSteps: 3 * TownMap.stepsPerArea))
         XCTAssertEqual(TownMap(areas: -2).areasCleared, 0)
