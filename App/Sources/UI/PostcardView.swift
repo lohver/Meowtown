@@ -254,10 +254,8 @@ struct TownPostcardCard: View {
     }
 
     private func roof(at spot: TownMap.Tile, tile: CGFloat, colour: Color) -> some View {
-        VStack(spacing: 0) {
-            Triangle().fill(colour).frame(width: tile * 1.4, height: tile * 0.6)
-            Rectangle().fill(Color(hex: 0xFFF1DD)).frame(width: tile * 1.1, height: tile * 0.8)
-        }
-        .offset(x: CGFloat(spot.x) * tile - tile * 0.2, y: CGFloat(spot.y) * tile - tile * 0.4)
+        // The same house as the town map, without a name.
+        TownHouse(roof: colour, coat: .calico, isHome: false, label: nil, width: tile * 1.8)
+            .offset(x: CGFloat(spot.x) * tile - tile * 0.4, y: CGFloat(spot.y) * tile - tile * 1.2)
     }
 }

@@ -116,7 +116,9 @@ struct TownView: View {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: side, height: side)
-                    house(at: TownMap.homeTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"), coat: game.player?.coat ?? .calico)
+                    house(at: TownMap.homeTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"),
+                          coat: game.player?.coat ?? .calico, isHome: !game.isRunningNow,
+                          spoken: game.isRunningNow ? Text("Your house. \(game.catName) is out exploring.") : Text("Your house. \(game.catName) is home."))
                     ForEach(game.builtBuildings, id: \.self) { building in
                         if town.isUncovered(building.tile) {
                             Text(building.localizedName)
@@ -132,7 +134,9 @@ struct TownView: View {
                     ForEach(Array(friends.friends.enumerated()), id: \.element.id) { index, friend in
                         let spot = TownMap.houseTile(forFriendAt: index)
                         if town.isUncovered(spot) {
-                            house(at: spot, tile: tile, roof: roofColour(index), label: friend.name, coat: friend.coat)
+                            house(at: spot, tile: tile, roof: roofColour(index), label: friend.name, coat: friend.coat,
+                                  isHome: friend.status.activity == .atHome,
+                                  spoken: Text("\(friend.name)'s house. \(friend.statusLine(friendName: { friends.friend($0)?.catName }))."))
                         }
                     }
                 }
@@ -155,21 +159,13 @@ struct TownView: View {
         }
     }
 
-    private func house(at spot: TownMap.Tile, tile: CGFloat, roof: Color, label: String, coat: Coat) -> some View {
-        VStack(spacing: 1) {
-            ZStack(alignment: .bottom) {
-                Triangle().fill(roof).frame(width: tile * 1.6, height: tile * 0.7)
-                    .offset(y: -tile * 0.9)
-                Rectangle().fill(Color(hex: 0xFFF1DD)).frame(width: tile * 1.3, height: tile)
-                Rectangle().fill(Color(hex: 0x8A5A3A)).frame(width: tile * 0.3, height: tile * 0.55)
-            }
-            .frame(height: tile * 1.7, alignment: .bottom)
-            Text(label).font(.system(size: max(8, tile * 0.45), weight: .semibold)).foregroundStyle(Theme.ink)
-                .padding(.horizontal, 2).background(Color.white.opacity(0.85))
-        }
-        .offset(x: CGFloat(spot.x) * tile - tile * 0.3, y: CGFloat(spot.y) * tile - tile)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(label == String(localized: "You") ? "Your house" : "\(label)'s house"))
+    /// A house on the map, drawn as on the board. Windows are lit when that cat is home, with her face in one.
+    private func house(at spot: TownMap.Tile, tile: CGFloat, roof: Color, label: String, coat: Coat,
+                       isHome: Bool, spoken: Text) -> some View {
+        TownHouse(roof: roof, coat: coat, isHome: isHome, label: label, width: tile * 2.2)
+            .offset(x: CGFloat(spot.x) * tile - tile * 0.6, y: CGFloat(spot.y) * tile - tile * 1.6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
     }
 
     private func roofColour(_ index: Int) -> Color {
@@ -299,9 +295,10 @@ struct FriendTownView: View {
                         ZStack(alignment: .topLeading) {
                             TownCanvas(town: town, tile: tile)
                                 .frame(width: tile * CGFloat(TownMap.size), height: tile * CGFloat(TownMap.size))
-                            Text(friend.name).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 3).background(Color.white.opacity(0.9))
-                                .offset(x: CGFloat(TownMap.homeTile.x) * tile - tile, y: CGFloat(TownMap.homeTile.y) * tile)
+                            TownHouse(roof: Color(hex: 0x534AB7), coat: friend.coat, isHome: friend.status.activity == .atHome,
+                                      label: friend.name, width: tile * 2.2)
+                                .offset(x: CGFloat(TownMap.homeTile.x) * tile - tile * 0.6, y: CGFloat(TownMap.homeTile.y) * tile - tile * 1.6)
+                                .accessibilityHidden(true)
                         }
                     }
                     .defaultScrollAnchor(.center)
@@ -337,4 +334,51 @@ struct AnyButtonStyle: ButtonStyle {
     private let make: (Configuration) -> AnyView
     init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
     func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
+/// The board's town house in pixels: a roof in the owner's colour, two windows, a door with a brass knob.
+/// The windows glow when that cat is home, and her face shows in the right one; dark when she's out or asleep.
+struct TownHouse: View {
+    let roof: Color
+    let coat: Coat
+    let isHome: Bool
+    let label: String?
+    let width: CGFloat
+
+    var body: some View {
+        let k = width / 76   // the board draws the house on a 76 by 84 grid, roof included
+        VStack(spacing: 1) {
+            ZStack(alignment: .topLeading) {
+                Canvas { context, _ in
+                    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: Color) {
+                        context.fill(Path(CGRect(x: x * k, y: y * k, width: w * k, height: h * k)), with: .color(c))
+                    }
+                    rect(6, 28, 64, 56, Color(hex: 0xFFF1DD))
+                    var roofPath = Path()
+                    roofPath.move(to: CGPoint(x: 0, y: 30 * k))
+                    roofPath.addLine(to: CGPoint(x: 76 * k, y: 30 * k))
+                    roofPath.addLine(to: CGPoint(x: 38 * k, y: 0))
+                    roofPath.closeSubpath()
+                    context.fill(roofPath, with: .color(roof))
+                    rect(31, 56, 14, 28, Color(hex: 0x8A5A3A))
+                    rect(41, 68, 2, 2, Color(hex: 0xF2C14E))
+                    let glass = isHome ? Color(hex: 0xF6D77A) : Color(hex: 0x5F6B7A)
+                    rect(12, 40, 14, 12, glass); rect(50, 40, 14, 12, glass)
+                    rect(18, 40, 2, 12, Color(hex: 0x8A5A3A)); rect(56, 40, 2, 12, Color(hex: 0x8A5A3A))
+                }
+                if isHome {
+                    PixelSprite(grid: SpriteGrids.head, coat: coat, scale: 1.5 * k)
+                        .offset(x: 50 * k, y: 42 * k)
+                }
+            }
+            .frame(width: 76 * k, height: 84 * k)
+            if let label {
+                Text(label)
+                    .font(.pixel(max(8, 9 * k * 1.4)))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 3)
+                    .background(Color.white)
+            }
+        }
+    }
 }
