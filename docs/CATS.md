@@ -19,7 +19,7 @@ Every cat is a coat plus features (`CatLook`), drawn by `CatArt` from the sittin
 | Koi | Orange and white | Lives by the pond; met when you uncover it | Fish cushion (decoration) |
 | Bamboo | Black | Lives in the bamboo grove | Bamboo plant (decoration) |
 | Pebble | Grey | Lives on the hills | Smooth stone (shelf) |
-| Jasmine | Tortoiseshell | Lives in the community garden | Flower crown (outfit) |
+| Jasmine | Tortoiseshell | Lives in the garden | Flower crown (outfit) |
 | Duchess | White | Drops in on a cat party; everyone there meets her | Tiara (outfit) |
 
 Walk-based rare cats are a chance on each qualifying walk and certain by the third. Biscuit always comes on your first goal day, since that day only happens once. Tapping a cat you haven't met shows exactly how to meet her. Landmark cats are certain when you uncover the place.

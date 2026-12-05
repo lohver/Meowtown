@@ -105,7 +105,7 @@ public enum CatCatalogue {
                  story: "A grey tabby who lives up on the hills. She naps on warm stones and watches the town.",
                  keepsake: Keepsake(id: "smoothStone", name: "Smooth stone", kind: .shelf), look: CatLook(.grey, eyes: EyeColour.copper, .stripes, .whiteChest, .socks)),
         CatEntry(id: "jasmine", name: "Jasmine", encounter: .landmark(id: "garden"),
-                 hint: "Lives in the community garden", note: "Smells of jasmine",
+                 hint: "Lives in the garden", note: "Smells of jasmine",
                  story: "Helps the neighbours with the flowers, mostly by lying on them.",
                  keepsake: Keepsake(id: "flowerCrown", name: "Flower crown", kind: .outfit), look: CatLook(.tortie, .flower, .blaze)),
         CatEntry(id: "duchess", name: "Duchess", encounter: .catParty,
