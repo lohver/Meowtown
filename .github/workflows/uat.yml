@@ -18,6 +18,11 @@ jobs:
   uat:
     runs-on: macos-15-intel   # arm64 queues are often full; Intel is free too while the repo is public
     timeout-minutes: 90
+    # The full suite runs in three batches side by side: shorter runs crash less and finish sooner.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - name: Xcode 26
@@ -49,8 +54,13 @@ jobs:
           if [ -z "$ONLY" ]; then ONLY=$(printf '%s\n' "$COMMIT_MSG" | sed -n 's/^uat-only: *//p' | head -1); fi
           FILTER=""
           if [ -n "$ONLY" ]; then
+            if [ "${{ matrix.shard }}" != "0" ]; then echo "Targeted run: batch 0 runs it"; exit 0; fi
             for T in $(echo "$ONLY" | tr ',' ' '); do FILTER="$FILTER -only-testing:MeowtownUITests/UATTests/$T"; done
-          else FILTER="-only-testing:MeowtownUITests/UATTests"; fi
+          else
+            # Every third test, in name order, so new tests are picked up without editing this file.
+            for T in $(grep -o 'func testUAT[0-9A-Za-z_]*' App/UITests/UATTests.swift | sed 's/func //' | sort | awk -v n=${{ matrix.shard }} 'NR%3==n'); do
+              FILTER="$FILTER -only-testing:MeowtownUITests/UATTests/$T"; done
+          fi
           echo "Running: $FILTER"
           set +e
           xcodebuild -project Meowtown.xcodeproj -scheme Meowtown \
@@ -67,6 +77,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uat-results
+          name: uat-results-${{ matrix.shard }}
           path: UAT.xcresult
           retention-days: 7
