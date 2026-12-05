@@ -31,36 +31,42 @@ struct RootView: View {
         // On the open Duo the tabs sit in the right half, as on the board, never across the fold.
         .overlay(alignment: .bottomTrailing) {
             if let division = fold.division {
+                // Centred in the right half.
                 DuoTabBar(tab: $tab)
-                    .frame(width: division.minX - 32)
-                    .padding(.trailing, 16)
+                    .frame(width: division.minX)
                     .padding(.bottom, 12)
             }
         }
     }
 }
 
-/// The tab bar on the open Duo: a rounded bar in the right half with each tab's icon and name side by side.
+/// The tab bar on the open Duo. It looks like the phone's iOS tab bar (a floating capsule, filled icons over their
+/// names, a soft pill behind the selected tab) but sits in the right half, never across the fold.
 struct DuoTabBar: View {
     @Binding var tab: AppTab
 
     var body: some View {
-        HStack(spacing: 4) {
-            item(.home, "Home", "house")
-            item(.town, "Town", "building.2")
-            item(.collection, "Collection", "square.grid.2x2")
+        HStack(spacing: 0) {
+            item(.home, "Home", "house.fill")
+            item(.town, "Town", "building.2.fill")
+            item(.collection, "Collection", "square.grid.2x2.fill")
         }
         .padding(4)
-        .background(Color(hex: 0xF3E6D6), in: RoundedRectangle(cornerRadius: 18))
+        .frame(width: 274, height: 62)
+        .background(Color(hex: 0xFFFDEE).opacity(0.96), in: Capsule())
+        .shadow(color: Theme.ink.opacity(0.14), radius: 14, y: 8)
     }
 
     private func item(_ value: AppTab, _ title: LocalizedStringKey, _ icon: String) -> some View {
         Button { tab = value } label: {
-            Label(title, systemImage: icon)
-                .font(.subheadline.weight(tab == value ? .semibold : .regular))
-                .foregroundStyle(tab == value ? Theme.ink : Color(hex: 0x9A8378))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(tab == value ? Color.white : Color.clear, in: RoundedRectangle(cornerRadius: 14))
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 20))
+                Text(title).font(.caption2.weight(tab == value ? .semibold : .medium))
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(tab == value ? Color(hex: 0xECE8D9) : Color.clear, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(tab == value ? .isSelected : [])
@@ -77,7 +83,7 @@ private struct DuoTabSpace: ViewModifier {
     func body(content: Content) -> some View {
         content
             .toolbar(fold.isOpen ? .hidden : .automatic, for: .tabBar)
-            .safeAreaPadding(.bottom, fold.isOpen ? 64 : 0)
+            .safeAreaPadding(.bottom, fold.isOpen ? 80 : 0)
     }
 }
 

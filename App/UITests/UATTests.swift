@@ -299,6 +299,21 @@ final class UATTests: XCTestCase {
         wait(button("Fountain"))
     }
 
+    func testUAT53_friendPage() {
+        launch("-demoPlayer")
+        openFriends()
+        button("Jamie").tap()
+        // As on the board (Q12): who and since when, what you've built together, then Visit, Leave a gift and their town.
+        wait(text("Jamie and Pepper"))
+        wait(text("Friends since"))
+        wait(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Built together'")).firstMatch)
+        wait(button("Visit Pepper"))
+        let gift = button("Leave a gift")
+        wait(gift)
+        gift.tap()
+        wait(text("Pepper"))
+    }
+
     func testUAT47_friendsTown() {
         launch("-demoPlayer")
         openFriends()

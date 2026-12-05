@@ -135,6 +135,9 @@ final class DuoTests: XCTestCase {
         launch("-demoPlayer", "-screen", "friends")
         XCTAssertTrue(app.buttons["See Jamie's town"].waitForExistence(timeout: 15), "The first friend is shown beside the list")
         check("friends")
+        // As on the board (DuoF): the friend's page beside the list, with Visit and Leave a gift.
+        XCTAssertGreaterThan(app.buttons["Leave a gift"].frame.minX, foldStrip().maxX, "Leave a gift in the right half")
+        XCTAssertTrue(app.staticTexts["Jamie and Pepper"].exists)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["See Sam's town"].waitForExistence(timeout: 5))
     }

@@ -82,24 +82,20 @@ struct CatAvatar: View {
 
 struct ActivityView: View {
     @Environment(FriendsStore.self) private var friends
+    @Environment(GameStore.self) private var game
     @Environment(\.fold) private var fold
     @State private var selected: String?
+    @State private var visiting: String?
 
     var body: some View {
         Group {
             if fold.isOpen {
-                // Open Duo: what happened on one side, the selected moment on the other.
+                // Open Duo, as on the board (DuoL): what happened on the left, the selected moment on the right.
                 HStack(alignment: .top, spacing: fold.foldWidth) {
                     list.frame(maxWidth: .infinity)
                     Group {
                         if let mail = friends.inbox.first(where: { $0.id == (selected ?? friends.inbox.first?.id) }) {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text(line(mail)).font(.headline).foregroundStyle(Theme.ink)
-                                    GuestBookRow(mail: mail, friend: friends.friend(mail.fromFriendID)).card()
-                                }
-                                .padding(16)
-                            }
+                            detail(mail)
                         } else {
                             Text("Pick a moment to see it here.").font(.subheadline).foregroundStyle(Theme.ink2)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -113,7 +109,42 @@ struct ActivityView: View {
         }
         .background(Theme.cream)
         .navigationTitle(Text("Activity"))
+        .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
         .onAppear { friends.markAllRead() }
+    }
+
+    private func detail(_ mail: Mail) -> some View {
+        let friend = friends.friend(mail.fromFriendID)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(line(mail)).font(.pixel(22)).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                RoomScene(room: .livingRoom, evening: game.isEvening, shelf: game.shelfKinds,
+                          coat: game.player?.coat ?? .calico, pose: .sitting,
+                          furniture: game.placedFurniture, wall: game.player?.wall ?? .cream,
+                          guests: mail.kind == .visit || mail.kind == .wanderedIn ? [friend?.coat ?? .white] : [],
+                          accessibilityText: Text(line(mail)), cornerRadius: 20)
+                GuestBookRow(mail: mail, friend: friend).card()
+                if let friend {
+                    Button("Visit \(friend.name)") { visiting = friend.id }
+                        .buttonStyle(SecondaryButtonStyle())
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    /// Grouped by day, newest first, as on the board (N1, DuoL): Today, Yesterday, then dates.
+    private var days: [(title: String, mail: [Mail])] {
+        let calendar = Calendar.current
+        let groups = Dictionary(grouping: friends.inbox) { calendar.startOfDay(for: $0.created) }
+        return groups.keys.sorted(by: >).map { day in
+            let title: String
+            if calendar.isDateInToday(day) { title = String(localized: "Today") }
+            else if calendar.isDateInYesterday(day) { title = String(localized: "Yesterday") }
+            else { title = day.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
+            return (title, (groups[day] ?? []).sorted { $0.created > $1.created })
+        }
     }
 
     private var list: some View {
@@ -122,13 +153,19 @@ struct ActivityView: View {
                 Text("Visits, gifts and notes from friends show up here.")
                     .font(.subheadline).foregroundStyle(Theme.ink2)
             }
-            ForEach(friends.inbox) { mail in
-                if fold.isOpen {
-                    Button { selected = mail.id } label: { row(mail) }
-                        .listRowBackground((selected ?? friends.inbox.first?.id) == mail.id ? Theme.card : Color.white)
-                        .accessibilityAddTraits((selected ?? friends.inbox.first?.id) == mail.id ? .isSelected : [])
-                } else {
-                    row(mail)
+            ForEach(days, id: \.title) { day in
+                Section {
+                    ForEach(day.mail) { mail in
+                        if fold.isOpen {
+                            Button { selected = mail.id } label: { row(mail) }
+                                .listRowBackground((selected ?? friends.inbox.first?.id) == mail.id ? Theme.card : Color.white)
+                                .accessibilityAddTraits((selected ?? friends.inbox.first?.id) == mail.id ? .isSelected : [])
+                        } else {
+                            row(mail)
+                        }
+                    }
+                } header: {
+                    Text(day.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).textCase(nil)
                 }
             }
         }
@@ -137,13 +174,28 @@ struct ActivityView: View {
 
     private func row(_ mail: Mail) -> some View {
         HStack(spacing: 12) {
-            CatAvatar(coat: friends.friend(mail.fromFriendID)?.coat ?? .white, size: 36)
+            Image(systemName: icon(mail.kind))
+                .font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
+                .frame(width: 36, height: 36)
+                .background(Theme.cream, in: Circle())
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(line(mail)).font(.subheadline).foregroundStyle(Theme.ink)
                 Text(mail.created.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Theme.ink2)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func icon(_ kind: Mail.Kind) -> String {
+        switch kind {
+        case .visit, .wanderedIn: return "person.2"
+        case .gift: return "gift"
+        case .note: return "note.text"
+        case .groupPhoto: return "camera"
+        case .projectInvite, .chipIn: return "building.columns"
+        case .helpExplore: return "map"
+        }
     }
 
     private func line(_ mail: Mail) -> String {
@@ -339,29 +391,45 @@ struct FriendProfileView: View {
     @State private var showingOptions = false
     @State private var confirmBlock = false
     @State private var visiting = false
+    @State private var leavingGift = false
 
     var body: some View {
         if let friend = friends.friend(friendID) {
             ScrollView {
+                // As on the board (Q12, DuoF): who, since when, their cat at home, what you've built, then the actions.
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        CatAvatar(coat: friend.coat, size: 64)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(friend.name).font(.pixel(24)).foregroundStyle(Theme.ink)
-                            Text(friend.statusLine(friendName: { friends.friend($0)?.catName })).font(.subheadline).foregroundStyle(Theme.ink2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(friend.name) and \(friend.catName)").font(.pixel(24)).foregroundStyle(Theme.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        if let since = friends.friendSince[friendID] {
+                            Text("Friends since \(since.formatted(.dateTime.month(.wide)))").font(.subheadline).foregroundStyle(Theme.ink2)
                         }
                     }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(friend.catName)'s personality").font(.headline)
-                        Text(friend.personality.describe(catName: friend.catName)).font(.subheadline).foregroundStyle(Theme.ink2)
+                    RoomScene(room: .livingRoom, evening: false, shelf: [], coat: friend.coat, pose: .sitting,
+                              wall: friend.wall ?? .cream,
+                              accessibilityText: Text(friend.statusLine(friendName: { friends.friend($0)?.catName })),
+                              cornerRadius: 20)
+                    VStack(spacing: 0) {
+                        let built = friends.builtTogether(with: friendID)
+                        if !built.isEmpty {
+                            row(String(localized: "Built together"), ListFormatter.localizedString(byJoining: built.map { project in
+                                let name = project.kind?.localizedName ?? project.building
+                                return project.isFinished ? name : String(localized: "\(name) (\(project.percentDone)%)")
+                            }))
+                        }
+                        row(String(localized: "Right now"), friend.statusLine(friendName: { friends.friend($0)?.catName }))
+                        row(String(localized: "\(friend.catName) is"), friend.personality.short)
                     }
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
-                    Button("Visit \(friend.catName)") { visiting = true }
-                        .buttonStyle(PrimaryButtonStyle())
+                    HStack(spacing: 10) {
+                        Button("Visit") { visiting = true }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .accessibilityLabel(Text("Visit \(friend.catName)"))
+                        Button("Leave a gift") { leavingGift = true }
+                            .buttonStyle(SecondaryButtonStyle())
+                    }
                     NavigationLink { FriendTownView(friendID: friendID) } label: {
-                        Text("See \(friend.name)'s town").frame(maxWidth: .infinity)
+                        Label("See \(friend.name)'s town", systemImage: "map").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(SecondaryButtonStyle())
                 }
@@ -389,13 +457,35 @@ struct FriendProfileView: View {
                 Text("Their house and notes will go. They won't be told.")
             }
             .navigationDestination(isPresented: $visiting) { VisitView(friendID: friendID) }
+            .sheet(isPresented: $leavingGift) { LeaveGiftView(friend: friend) }
         } else {
             Text("This friend is no longer here.").foregroundStyle(Theme.ink2)
         }
     }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(Theme.ink2)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(Theme.ink).fontWeight(.semibold).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 extension Personality {
+    /// A few words for the friend's page.
+    var short: String {
+        switch self {
+        case .shy: return String(localized: "Shy at first, likes a slow blink")
+        case .playful: return String(localized: "Always up for a game")
+        case .sleepy: return String(localized: "Sleepy, loves a gentle head rub")
+        case .curious: return String(localized: "Curious, treats work")
+        }
+    }
+
     func describe(catName: String) -> String {
         switch self {
         case .shy: return String(localized: "Shy. \(catName) likes a slow blink before a head rub.")

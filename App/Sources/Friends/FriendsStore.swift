@@ -151,6 +151,14 @@ final class FriendsStore {
     /// A building that just finished, shown once.
     var justOpened: Project?
 
+    /// When each friend was added, for "Friends since October" on their page.
+    private(set) var friendSince: [String: Date] = [:]
+
+    /// Places you've built with this friend, finished or not, for their page.
+    func builtTogether(with friendID: String) -> [Project] {
+        projects.filter { $0.builders.contains(friendID) }
+    }
+
     func names(of project: Project) -> String {
         let others = project.builders.filter { $0 != Self.meID }.map { friend($0)?.name ?? String(localized: "a friend") }
         return ListFormatter.localizedString(byJoining: others)
@@ -327,6 +335,7 @@ final class FriendsStore {
     private func loadLocal() {
         let friendItems = (try? context.fetch(FetchDescriptor<FriendItem>(sortBy: [SortDescriptor(\.addedAt)]))) ?? []
         friends = friendItems.filter { !$0.isBlocked }.compactMap(\.friend)
+        friendSince = Dictionary(friendItems.map { ($0.friendID, $0.addedAt) }, uniquingKeysWith: { first, _ in first })
         let mailItems = (try? context.fetch(FetchDescriptor<MailItem>(predicate: #Predicate { !$0.isOutgoing }))) ?? []
         inbox = mailItems.compactMap(\.mail).sorted { $0.created > $1.created }
         unreadIDs = Set(mailItems.filter { !$0.isRead }.map(\.mailID))

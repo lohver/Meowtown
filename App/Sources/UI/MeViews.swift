@@ -48,10 +48,12 @@ struct MeView: View {
                         }
                     }
                     .accessibilityHidden(true)
+                    // As on the board (N2, DuoG): your name, and how long you've had your cat.
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("You and \(game.catName)").font(.headline).foregroundStyle(Theme.ink)
+                        let name = game.player?.ownerName ?? ""
+                        Text(name.isEmpty ? String(localized: "You and \(game.catName)") : name).font(.headline).foregroundStyle(Theme.ink)
                         if let since = game.player?.createdAt {
-                            Text("Together since \(since.formatted(.dateTime.day().month(.wide)))")
+                            Text("With \(game.catName) since \(since.formatted(.dateTime.day().month(.wide)))")
                                 .font(.subheadline).foregroundStyle(Theme.ink2)
                         }
                     }
@@ -59,9 +61,10 @@ struct MeView: View {
                 .accessibilityElement(children: .combine)
                 .padding(.vertical, 6)
                 HStack {
-                    stat("\(game.streak)", String(localized: "day streak"))
-                    stat("\(game.shelfKinds.count)", String(localized: "kinds of finds"))
-                    stat("\(game.player?.bond.level ?? 1)", String(localized: "bond level"))
+                    let met = CatCatalogue.metCount(game.catsMet, region: game.region)
+                    stat("\(friends.friends.count)", friends.friends.count == 1 ? String(localized: "friend") : String(localized: "friends"))
+                    stat("\(game.builtBuildings.count)", game.builtBuildings.count == 1 ? String(localized: "building") : String(localized: "buildings"))
+                    stat("\(met)", String(localized: "cats met"))
                 }
             }
     }

@@ -38,6 +38,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 
 - UAT-45 Projects: see what's being built with whom; open the park and chip in spare finds. [testUAT45_projects]
 - UAT-46 Start a project: pick the fountain, choose a friend, start it; it appears under Building now. [testUAT46_startAProject]
+- UAT-53 Friend page, as on the board (Q12): Jamie and Pepper, friends since when, built together, then Visit, Leave a gift (opens the gift sheet) and See Jamie's town. [testUAT53_friendPage]
 - UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
 - UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
 - UAT-49 Town postcard: from Town, Share your town shows the explored land with a cloud edge and a caption; no friend is named; Share postcard is there. [testUAT49_townPostcard]
@@ -99,7 +100,7 @@ Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is 
 - DUO-03 Town, as on the board (Duo5): the map fills the whole screen and crosses the fold. The town name, Friends, Projects and Share float in the left half; projects, the next area and zoom float in the right half. Nothing tappable on the fold. [testDuo03_town]
 - DUO-04 Town on day one: the welcome card and Add a friend stay on one side. [testDuo04_newPlayerTown]
 - DUO-05 No screen says Duo. [testDuo05_phoneNeverSaysDuo]
-- DUO-06 Friends as list and detail: the list on one side, the selected friend's page on the other; picking Sam shows Sam. [testDuo06_friendsListAndDetail]
+- DUO-06 Friends, as on the board (DuoF): the list on the left; the selected friend's page on the right with their cat at home, built together, Visit, Leave a gift and See their town. Picking Sam shows Sam. [testDuo06_friendsListAndDetail]
 - DUO-07 Collection, as on the board (Duo3): a compact grid six to a row on the left; the selected cat's page on the right with a big portrait, her name, story, when you first met, how to meet her and her gift. [testDuo07_collectionGridAndDetail]
 - DUO-08 Activity: what happened on one side, the selected moment on the other. [testDuo08_activityListAndDetail]
 - DUO-09 Me: you, your cat and this week on one side; the full menu on the other. [testDuo09_me]
