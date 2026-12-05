@@ -93,7 +93,7 @@ struct CollectionView: View {
             section(String(localized: "Your regional cat"), String(localized: "One for everyone, from where you live."), regional)
             let residents = CatCatalogue.residents
             sectionHeading(String(localized: "Neighbourhood cats"), String(localized: "Met now and then on your walks."))
-            ForEach(Neighbourhood.allCases, id: \.self) { place in
+            ForEach(CatNeighbourhood.allCases, id: \.self) { place in
                 let here = residents.filter { $0.encounter == .resident(place) }
                 let title = String(localized: String.LocalizationValue(place.name))
                 if place.rawValue <= reached {

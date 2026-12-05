@@ -8,7 +8,7 @@ import Foundation
 ///   Your own cat and friends' cats are not counted. Phase 3 cats are not in the catalogue yet.
 /// - Keepsakes are earned only by meeting the cat. Each one belongs to exactly one cat and is never sold.
 
-public enum Neighbourhood: Int, Codable, CaseIterable, Sendable {
+public enum CatNeighbourhood: Int, Codable, CaseIterable, Sendable {
     case homeMeadow, riversideMarket, hilltopLanes
 
     public var name: String {
@@ -35,7 +35,7 @@ public enum Encounter: Equatable, Sendable {
     /// Drops in on a cat party; everyone there meets her.
     case catParty
     /// Lives in a neighbourhood; met now and then on ordinary walks once you're exploring it.
-    case resident(Neighbourhood)
+    case resident(CatNeighbourhood)
     /// Lives in your part of the world, from the phone's region setting (no location).
     case regional(region: String?)
 }
@@ -147,7 +147,7 @@ public enum CatCatalogue {
         resident("pip", "Pip", CatLook(.tabby, .small), .hilltopLanes, "The smallest cat on the hill and the loudest."),
     ]
 
-    private static func resident(_ id: String, _ name: String, _ look: CatLook, _ place: Neighbourhood, _ story: String) -> CatEntry {
+    private static func resident(_ id: String, _ name: String, _ look: CatLook, _ place: CatNeighbourhood, _ story: String) -> CatEntry {
         CatEntry(id: id, name: name, encounter: .resident(place),
                  hint: "Lives in \(place.name)", note: place.name, story: story, keepsake: nil, look: look)
     }

@@ -45,7 +45,7 @@ final class ConsistencyTests: XCTestCase {
     }
 
     func testEveryNeighbourhoodHasResidentsAndCanBeReached() {
-        for place in Neighbourhood.allCases {
+        for place in CatNeighbourhood.allCases {
             XCTAssertFalse(CatCatalogue.residents.filter { $0.encounter == .resident(place) }.isEmpty, place.name)
             let areasNeeded = place.rawValue * TownMap.areasPerNeighbourhood
             let reachable = TownMap.startingTiles + areasNeeded * TownMap.tilesPerArea <= TownMap.size * TownMap.size
