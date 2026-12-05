@@ -69,7 +69,8 @@ struct CollectionView: View {
         game.collectibleCats.first { game.catsMet.contains($0.id) }?.id
     }
 
-    private var columns: Int { fold.isOpen ? 4 : 3 }
+    /// The open Duo shows a compact grid beside the cat's page, as on the board (Duo3).
+    private var columns: Int { fold.isOpen ? 6 : 3 }
 
     /// A tile opens its detail: pushed on the phone, shown beside the grid on the open Duo.
     @ViewBuilder private func tile<Label: View, Detail: View>(isSelected: Bool, select: @escaping () -> Void,
@@ -162,23 +163,27 @@ struct CollectionView: View {
                      detail: { CatDetailView(entry: entry, met: met, reached: isReached(entry)) }) {
                 VStack(spacing: 6) {
                     // Unmet cats show as a pale outline of the same shape, so the hint has something to point at.
-                    CatPortrait(look: entry.look, scale: 3)
-                        .frame(height: 54, alignment: .bottom)
+                    CatPortrait(look: entry.look, scale: fold.isOpen ? 2 : 3)
+                        .frame(height: fold.isOpen ? 36 : 54, alignment: .bottom)
                         .opacity(met ? 1 : 0.18)
                         .saturation(met ? 1 : 0)
                     Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if met, let keepsake = entry.localizedKeepsake {
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    if !fold.isOpen {
+                        Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if met, !fold.isOpen, let keepsake = entry.localizedKeepsake {
                         Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
                             .multilineTextAlignment(.center)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 112)
+                .frame(maxWidth: .infinity, minHeight: fold.isOpen ? 64 : 112)
                 .padding(6)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(met ? Text("\(entry.name), \(entry.localizedNote)") : Text("Not met yet, \(entry.localizedHint)"))
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(met ? Text("Shows her story") : Text("Shows how to meet her"))
@@ -289,6 +294,7 @@ extension CatEntry {
 /// Before that: her outline and exactly how to meet her. Her name, story and keepsake stay a surprise.
 struct CatDetailView: View {
     @Environment(\.fold) private var fold
+    @Environment(GameStore.self) private var game
     let entry: CatEntry
     var met = true
     var reached = true
@@ -296,28 +302,39 @@ struct CatDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                CatPortrait(look: entry.look, scale: 8)
+                // As on the board (C2, Duo3): a big portrait on a soft blue card.
+                CatPortrait(look: entry.look, scale: fold.isOpen ? 9 : 8)
                     .opacity(met ? 1 : 0.18)
                     .saturation(met ? 1 : 0)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .background(met ? Color(hex: 0xE3EDF6) : Theme.card, in: RoundedRectangle(cornerRadius: 20))
                     .accessibilityLabel(met ? Text(entry.name) : Text("A cat you haven't met yet"))
+                if fold.isOpen {
+                    // The navigation bar is hidden on the open Duo, so the name sits on the page.
+                    HStack(alignment: .firstTextBaseline) {
+                        Group { if met { Text(entry.name) } else { Text("Not met yet") } }
+                            .font(.pixel(24)).foregroundStyle(Theme.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text(kindLabel).font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
+                    }
+                }
                 if met {
-                    Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink)
+                    Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink2)
                 } else {
                     Text(entry.localizedHint).font(.headline).foregroundStyle(Theme.ink)
                     Text(entry.howToMeet(reached: reached)).font(.body).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(spacing: 0) {
-                    if met {
-                        row(String(localized: "Known for"), entry.localizedNote)
-                        row(String(localized: "How to meet"), entry.localizedHint)
+                    if met, let date = game.firstMet(entry.id) {
+                        row(String(localized: "First met"), date.formatted(.dateTime.day().month(.wide)))
                     }
+                    if met { row(String(localized: "How to meet her"), entry.localizedHint) }
                     if let place = entry.localizedPlace { row(String(localized: "Lives in"), place) }
                     if met, let keepsake = entry.localizedKeepsake {
-                        row(String(localized: "Left you"), keepsake)
+                        row(String(localized: "Her gift to you"), keepsake)
                     } else if !met, entry.keepsake != nil {
                         row(String(localized: "Leaves you"), String(localized: "A surprise keepsake"))
                     }
@@ -332,11 +349,19 @@ struct CatDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var kindLabel: String {
+        switch entry.encounter {
+        case .resident: return String(localized: "Neighbourhood cat")
+        case .regional: return String(localized: "Your regional cat")
+        default: return String(localized: "Rare cat")
+        }
+    }
+
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label).foregroundStyle(Theme.ink2)
             Spacer(minLength: 12)
-            Text(value).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
+            Text(value).foregroundStyle(Theme.ink).fontWeight(.semibold).multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
         .padding(.vertical, 10)

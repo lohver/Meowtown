@@ -48,6 +48,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var builtRoomsRaw: String = "livingRoom"
         var roomBuildsData: Data = Data()
         var treatsData: Data = Data()
+        /// When you first met each cat, by catalogue id, for the cat's page.
+        var catMeetingsData: Data = Data()
         /// How many goal surprises this player has had, so the surprise doesn't depend on which days they walk.
         var surpriseCount: Int = 0
 
@@ -219,6 +221,11 @@ extension Player {
     var roomBuilds: [RoomBuild] {
         get { (try? JSONDecoder().decode([RoomBuild].self, from: roomBuildsData)) ?? [] }
         set { roomBuildsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    var catMeetings: [String: Date] {
+        get { (try? JSONDecoder().decode([String: Date].self, from: catMeetingsData)) ?? [:] }
+        set { catMeetingsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
 
     var treats: TreatJar {

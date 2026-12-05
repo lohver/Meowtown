@@ -147,6 +147,11 @@ final class DuoTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stray tuxedo'")).firstMatch.waitForExistence(timeout: 5),
                       "Biscuit's story shows beside the grid")
+        // As on the board (Duo3): a compact grid, six to a row, and the first-met date on her page.
+        let biscuit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch
+        XCTAssertLessThan(biscuit.frame.width, (foldStrip().minX) / 5, "Six tiles to a row")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'First met'")).firstMatch.exists, "First met on her page")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Her gift to you'")).firstMatch.exists)
     }
 
     // DUO-08

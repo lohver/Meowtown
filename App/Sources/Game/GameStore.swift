@@ -266,8 +266,12 @@ final class GameStore {
     func meetCat(_ id: String) {
         guard let player, !catsMet.contains(id) else { return }
         player.catsMetRaw = (Array(catsMet) + [id]).sorted().joined(separator: ",")
+        player.catMeetings[id] = now()
         save()
     }
+
+    /// The day you first met a cat, when it was recorded.
+    func firstMet(_ id: String) -> Date? { player?.catMeetings[id] }
 
     var shelfKinds: Set<FindKind> {
         let s = shelf
@@ -357,6 +361,10 @@ final class GameStore {
         jar.add(.fishBiscuit)
         demo.treats = jar
         demo.catsMetRaw = "biscuit,duchess,lulu,mango,pebble,you"
+        let oneDay: TimeInterval = 86_400
+        demo.catMeetings = ["biscuit": now().addingTimeInterval(-30 * oneDay), "pebble": now().addingTimeInterval(-17 * oneDay),
+                            "duchess": now().addingTimeInterval(-9 * oneDay), "mango": now().addingTimeInterval(-12 * oneDay),
+                            "lulu": now().addingTimeInterval(-5 * oneDay)]
         let perch = OwnedItem(itemID: Furniture.windowPerch.rawValue, category: .furniture, source: .earned)
         perch.roomRaw = RoomKind.livingRoom.rawValue
         context.insert(perch)
