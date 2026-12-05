@@ -61,6 +61,7 @@ struct HouseView: View {
                       wall: game.player?.wall ?? .cream,
                       showsCat: room == game.mochiRoom,
                       accessibilityText: Text(room.localizedName))
+                .accessibilityIdentifier("roomScene")
             VStack(alignment: .leading, spacing: 4) {
                 Text(room.localizedName).font(.headline).foregroundStyle(Theme.ink)
                 Text("Tap another room to see it here.").font(.subheadline).foregroundStyle(Theme.ink2)
