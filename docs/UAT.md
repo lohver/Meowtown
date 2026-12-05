@@ -72,7 +72,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-27 Leave just a note. [testUAT27_justANote]
 - UAT-28 Guest book from Me lists the notes; swipe to delete one. [testUAT28_guestBook]
 - UAT-29 The bell opens Activity with gifts and notes. [testUAT29_activity]
-- UAT-30 Add a friend asks for your first name, then shows the link and QR code. [testUAT30_addAFriend]
+- UAT-30 Add a friend shows the invite link and QR code (the demo player already has a name). [testUAT30_addAFriend]
 - UAT-30b Add a friend with no name set: you are asked what friends should call you first, and Continue works once you type it. [testUAT30b_addAFriendAsksForYourName]
 - UAT-31 Block Sam: he leaves the list. [testUAT31_block]
 - UAT-34 A friend's cat visiting you shows in the room with Say hello. [testUAT34_visitorAtHome]
