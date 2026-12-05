@@ -4,9 +4,22 @@ Things the iOS Simulator can't prove. Tick them on a real iPhone or iPhone Duo.
 
 ## Setup (first time, on your Mac)
 - [ ] Clone the repo, install XcodeGen (`brew install xcodegen`), run `xcodegen generate`, open `Meowtown.xcodeproj`
-- [ ] Set your team under Signing for each target (personal team is fine for testing)
-- [ ] Turn on iCloud (CloudKit) and HealthKit capabilities if Xcode asks
+- [ ] Set your team under Signing for each target. Friends need the paid Apple Developer Program: a free personal team can't sign iCloud or push, so with a free team remove the iCloud and Push Notifications capabilities first, and friends show as not available yet
 - [ ] Run on your Duo
+
+## Friends between two phones (paid account, or TestFlight)
+Two iPhones signed in to two different iCloud accounts.
+- [ ] Phone A: Friends > Add a friend > share the link. Phone B taps it with Meowtown closed: Meowtown opens and A appears in Friends
+- [ ] The same with Meowtown already open on phone B
+- [ ] B visits A and leaves a gift with a note. Within a minute or so, A gets a notification (app closed) or sees it in Activity (app open); the note appears in A's guest book
+- [ ] A's cat shows on B's Friends list with what it's doing, and never A's step count unless A turned that on
+- [ ] Start a project together and chip in from both phones: both see the same progress
+- [ ] Turn on flight mode on A, leave a note for B, turn it off: the note arrives
+- [ ] B blocks A: A disappears from B's list, A's notes leave B's guest book, and nothing new from A arrives
+- [ ] Delete account on A: B no longer sees A after a refresh
+
+## Seasonal events
+- [ ] In Xcode, Product > Scheme > Edit Scheme > Run > Arguments, add `-eventDay 2027-02-06` and run (Debug builds only; it pretends today is in Lunar New Year without touching your phone's clock or Health). Before your goal: the Lunar New Year card shows what's to come. After your goal: a festive find, Ang Ang sits in the living room, and Collection > Souvenirs shows Festival finds. Remove the argument afterwards
 
 ## Steps
 - [ ] First launch: Colin's welcome, naming, coat choice, then the Health explainer and Apple's prompt

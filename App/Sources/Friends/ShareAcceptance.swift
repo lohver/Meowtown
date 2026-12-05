@@ -1,19 +1,51 @@
 import UIKit
 import CloudKit
 
-/// Accepting a friend's invite link. iOS hands the invite to the scene delegate; the friend's home then appears
-/// in the shared database, and the next friends refresh picks it up.
+/// Accepting a friend's invite link, and silent pushes from CloudKit when friends change.
+/// iOS hands an invite to the scene delegate, at a cold launch too; the friend's home then appears in the
+/// shared database, and the next friends refresh picks it up.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Set by the app once its stores are ready: refreshes friends and reports whether anything came in.
+    @MainActor static var refreshFriends: (() async -> Bool)?
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Silent pushes need no permission prompt; they only wake the app to fetch friends.
+        application.registerForRemoteNotifications()
+        return true
+    }
+
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
         return configuration
     }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        // Friends still refresh each time the app opens; pushes just make it sooner.
+        Log.app.error("No push registration: \(error.localizedDescription, privacy: .public)")
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async
+        -> UIBackgroundFetchResult {
+        guard CKNotification(fromRemoteNotificationDictionary: userInfo) != nil else { return .noData }
+        guard let refresh = await AppDelegate.refreshFriends else { return .noData }
+        return await refresh() ? .newData : .noData
+    }
 }
 
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    /// An invite tapped while the app wasn't running arrives here instead of the method below.
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        if let metadata = connectionOptions.cloudKitShareMetadata { accept(metadata) }
+    }
+
     func windowScene(_ windowScene: UIWindowScene, userDidAcceptCloudKitShareWith metadata: CKShare.Metadata) {
+        accept(metadata)
+    }
+
+    private func accept(_ metadata: CKShare.Metadata) {
         Task { @MainActor in
             do {
                 try await CloudKitFriendsService.accept(metadata)

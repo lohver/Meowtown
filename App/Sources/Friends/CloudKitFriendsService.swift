@@ -131,6 +131,27 @@ final class CloudKitFriendsService: FriendsService {
         guard !zoneReady else { return }
         _ = try await privateDB.modifyRecordZones(saving: [CKRecordZone(zoneID: myZone)], deleting: [])
         zoneReady = true
+        await subscribeIfNeeded()
+    }
+
+    /// Silent pushes when mail lands in your home or a friend's home changes. Saved once; if it fails, friends
+    /// still catch up each time the app opens, and it's tried again next launch.
+    private func subscribeIfNeeded() async {
+        let key = "friendSubscriptionsSaved"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let info = CKSubscription.NotificationInfo()
+        info.shouldSendContentAvailable = true
+        let mail = CKRecordZoneSubscription(zoneID: myZone, subscriptionID: "home-mail")
+        mail.notificationInfo = info
+        let friends = CKDatabaseSubscription(subscriptionID: "friends-homes")
+        friends.notificationInfo = info
+        do {
+            _ = try await privateDB.modifySubscriptions(saving: [mail], deleting: [])
+            _ = try await sharedDB.modifySubscriptions(saving: [friends], deleting: [])
+            UserDefaults.standard.set(true, forKey: key)
+        } catch {
+            Log.app.error("Friend subscriptions not saved: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func myUserID() async throws -> String {

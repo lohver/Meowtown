@@ -172,6 +172,12 @@ struct AppRoot: View {
         .environment(game)
         .task {
             game.startObserving()
+            // A silent push from CloudKit (a visit, a gift, a note) refreshes friends in the background.
+            AppDelegate.refreshFriends = { [weak friends] in
+                guard let friends else { return false }
+                await friends.refresh()
+                return friends.errorMessage == nil
+            }
             await game.refresh()
             await friends.refresh()
             #if DEBUG

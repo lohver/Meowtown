@@ -44,6 +44,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         CKSharingSupported: true
+        # Silent pushes from CloudKit when a friend's cat visits or mail arrives, so friends catch up in the background.
+        UIBackgroundModes: [remote-notification]
         NSAlarmKitUsageDescription: Meowtown uses alarms only for the wake-up alarm you set, so your cat can wake you up.
     settings:
       base:
