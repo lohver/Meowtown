@@ -216,7 +216,7 @@ struct CollectionView: View {
                     VStack(spacing: 6) {
                         FindIcon(kind: kind).frame(width: 40, height: 40)
                         Text(kind.displayName).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                        Text("\(shelf.count(of: kind)), \(shelf.spares(of: kind)) spare").font(.caption2).foregroundStyle(Theme.ink2)
+                        Text(shelf.count(of: kind).formatted()).font(.caption2).foregroundStyle(Theme.ink2)
                     }
                     .frame(maxWidth: .infinity, minHeight: 100)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
@@ -417,11 +417,12 @@ struct SouvenirDetailView: View {
                     }
                     row(String(localized: "Where \(game.catName) says"), kind.whereFound)
                     row(String(localized: "Rarity"), kind.isRare ? String(localized: "Rare") : String(localized: "Common"))
-                    row(String(localized: "On your shelf"), String(localized: "\(shelf.count(of: kind)), \(shelf.spares(of: kind)) spare"))
+                    row(String(localized: "On your shelf"), shelf.count(of: kind).formatted())
+                    if shelf.spares(of: kind) > 0 {
+                        row(String(localized: "Spare to give or build with"), shelf.spares(of: kind).formatted())
+                    }
                 }
                 .card()
-                Text("Spares can go to friends or new rooms.")
-                    .font(.footnote).foregroundStyle(Theme.ink2)
             }
             .padding(16)
         }

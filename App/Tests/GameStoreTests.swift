@@ -225,7 +225,8 @@ final class GameStoreTests: XCTestCase {
 
     private func eventStore(on day: String, steps: Int) throws -> (GameStore, DemoStepSource) {
         let container = try Persistence.makeContainer(inMemory: true)
-        let source = DemoStepSource(today: DaySteps(walking: steps, running: 0), history: [6_400, 6_600, 6_500])
+        // The pretend date isn't the real today, so the demo source answers from the last day of history.
+        let source = DemoStepSource(today: DaySteps(walking: steps, running: 0), history: [steps])
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Singapore") ?? .current
         var parts = DateComponents(); parts.year = 2027; parts.month = 2; parts.hour = 12
@@ -255,7 +256,7 @@ final class GameStoreTests: XCTestCase {
         let (store, source) = try eventStore(on: "2027-02-06", steps: 0)
         await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
         store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
-        source.today = DaySteps(walking: 3_000, running: 0)
+        source.history = [3_000]
         await store.refresh()
         XCTAssertTrue(store.todaysEventItems.isEmpty)
     }
