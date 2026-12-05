@@ -178,9 +178,9 @@ final class DuoTests: XCTestCase {
         XCTAssertTrue(app.buttons["Room"].waitForExistence(timeout: 15))
         check("house")
         // As on the board (DuoB): the house on the left, the selected room large on the right.
-        let preview = app.descendants(matching: .any).matching(identifier: "roomScene").firstMatch
-        XCTAssertTrue(preview.exists)
-        XCTAssertGreaterThan(preview.frame.minX, foldStrip().maxX, "The room preview is in the right half")
+        // The home screen stays underneath, so look for a room scene in the right half among them all.
+        let scenes = app.descendants(matching: .any).matching(identifier: "roomScene").allElementsBoundByIndex
+        XCTAssertTrue(scenes.contains { $0.frame.minX > foldStrip().maxX }, "The room preview is in the right half")
         let bedroom = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bedroom'")).firstMatch
         XCTAssertTrue(bedroom.exists)
         XCTAssertLessThan(bedroom.frame.maxX, foldStrip().minX, "The house is in the left half")

@@ -32,8 +32,8 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Meowtown").font(.pixel(30)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
             HStack(alignment: .bottom, spacing: 12) {
-                PixelSprite(grid: SpriteGrids.colinSit, coat: .ginger, scale: 5)
-                    .accessibilityLabel(Text("Colin, a ginger cat"))
+                PixelSprite(grid: SpriteGrids.colinSit, coat: .ginger, scale: 5, eyes: Colin.eyes)
+                    .accessibilityLabel(Text("Colin, a ginger cat with orange eyes"))
                 PixelSprite(grid: SpriteGrids.sit, coat: coat, scale: 3)
                     .accessibilityLabel(Text("Your kitten"))
             }

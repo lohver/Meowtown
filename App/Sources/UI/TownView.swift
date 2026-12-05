@@ -196,7 +196,7 @@ struct TownView: View {
     }
 
     private func mapScroll(_ town: TownMap) -> some View {
-        let tile: CGFloat = (fold.isOpen ? 26 : 16) * zoom
+        let tile: CGFloat = (fold.isOpen ? 40 : 16) * zoom   // the board (Duo5) shows the town large on the open Duo
         let side = tile * CGFloat(TownMap.size)
         return ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 ZStack(alignment: .topLeading) {

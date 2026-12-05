@@ -443,7 +443,7 @@ struct ColinWelcome: View {
     var body: some View {
         let possessive = (game.player?.sex ?? .ratherNotSay).possessive
         HStack(alignment: .top, spacing: 12) {
-            PixelSprite(grid: SpriteGrids.colinHead, coat: .ginger, scale: 4)
+            PixelSprite(grid: SpriteGrids.colinHead, coat: .ginger, scale: 4, eyes: Colin.eyes)
                 .frame(width: 44, height: 44)
                 .background(Theme.cream, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityHidden(true)

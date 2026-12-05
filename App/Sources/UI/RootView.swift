@@ -17,13 +17,13 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { HomeView().duoTabSpace() }
+            NavigationStack { HomeView() }.duoTabSpace()
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            NavigationStack { TownView().duoTabSpace() }
+            NavigationStack { TownView() }.duoTabSpace()
                 .tabItem { Label("Town", systemImage: "building.2") }
                 .tag(AppTab.town)
-            NavigationStack { CollectionView().duoTabSpace() }
+            NavigationStack { CollectionView() }.duoTabSpace()
                 .tabItem { Label("Collection", systemImage: "square.grid.2x2") }
                 .tag(AppTab.collection)
         }

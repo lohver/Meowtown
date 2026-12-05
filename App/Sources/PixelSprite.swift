@@ -79,6 +79,11 @@ enum SpriteCache {
 }
 
 /// Shows a sprite grid with crisp, whole-number pixel scaling.
+/// Colin, the host cat, as he really is: ginger with orange eyes (Alvin's Colin).
+enum Colin {
+    static let eyes: UInt32 = 0xD9661A
+}
+
 struct PixelSprite: View {
     var grid: [String]
     var coat: Coat
@@ -86,14 +91,18 @@ struct PixelSprite: View {
     var flipped = false
     /// Outfits only fit the sitting pose. Hats add a little room above the head; the body stays in place.
     var outfits: [Outfit] = []
+    /// Overrides the coat's eye colour, for a cat with eyes of her own (Colin's are orange).
+    var eyes: UInt32? = nil
 
     var body: some View {
         let overlays = outfits.flatMap(\.pixels)
+        var palette = CoatPalette.of(coat)
+        if let eyes { palette.eye = eyes }
         let top = overlays.isEmpty ? 0 : SpriteCache.hatRoom
         let width = CGFloat(grid.first?.count ?? 0) * scale
         let height = CGFloat(grid.count + top) * scale
         Group {
-            if let image = SpriteCache.image(grid: grid, palette: .of(coat), overlays: overlays) {
+            if let image = SpriteCache.image(grid: grid, palette: palette, overlays: overlays) {
                 Image(decorative: image, scale: 1)
                     .interpolation(.none)
                     .resizable()
