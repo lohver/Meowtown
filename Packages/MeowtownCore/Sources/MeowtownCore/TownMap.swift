@@ -37,20 +37,32 @@ public struct TownMap: Equatable, Sendable {
         return (s / stepsPerArea, s % stepsPerArea)
     }
 
-    /// Every tile, nearest the house first, so clouds clear outwards from home.
+    /// Every tile, nearest the house first, so clouds clear outwards from home in a soft, rounded shape
+    /// with a gentle wobble at the edge (as on the board), rather than in square rings.
     public static let tilesInOrder: [Tile] = {
         let c = Double(size - 1) / 2
+        func key(_ t: Tile) -> Double {
+            if t == homeTile { return -1 }
+            let dx = Double(t.x) - c, dy = Double(t.y) - c
+            let d = (dx * dx + dy * dy).squareRoot()
+            // A slow wave, so the edge has soft bays and bumps but no islands or holes.
+            let wobble = 0.6 * sin(Double(t.x) * 0.6 + Double(t.y) * 0.9) + 0.4 * cos(Double(t.y) * 0.6 - Double(t.x) * 0.9)
+            return d + wobble * min(1, d / 6)   // round near home, gently uneven further out
+        }
         var all: [Tile] = []
         for y in 0..<size { for x in 0..<size { all.append(Tile(x, y)) } }
         return all.sorted { a, b in
-            let da = max(abs(Double(a.x) - c), abs(Double(a.y) - c)), db = max(abs(Double(b.x) - c), abs(Double(b.y) - c))
-            if da != db { return da < db }
-            let ea = (Double(a.x) - c) * (Double(a.x) - c) + (Double(a.y) - c) * (Double(a.y) - c)
-            let eb = (Double(b.x) - c) * (Double(b.x) - c) + (Double(b.y) - c) * (Double(b.y) - c)
-            if ea != eb { return ea < eb }
+            let ka = key(a), kb = key(b)
+            if ka != kb { return ka < kb }
             return (a.y, a.x) < (b.y, b.x)
         }
     }()
+
+    /// True when this tile is under cloud. Off the map counts as cloud.
+    public func isCloud(_ x: Int, _ y: Int) -> Bool {
+        guard x >= 0, y >= 0, x < Self.size, y < Self.size else { return true }
+        return !isUncovered(Tile(x, y))
+    }
 
     public static let landmarks: [Landmark] = [
         Landmark(id: "pond", name: "The pond", tile: Tile(7, 6),

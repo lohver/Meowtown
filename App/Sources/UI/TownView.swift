@@ -146,7 +146,7 @@ struct TownView: View {
                 .frame(width: side, height: side)
                 // On a wide screen the map is smaller than the view; keep it centred and fill around it with clouds.
                 .containerRelativeFrame([.horizontal, .vertical]) { length, _ in max(length, side) }
-                .background(Color(hex: 0xEEF3F8))
+                .background(Color(hex: 0xE9EEF6))
             }
             .defaultScrollAnchor(.center)
             .frame(height: fold.isOpen ? 400 : 340)
@@ -209,18 +209,33 @@ struct TownCanvas: View {
                     let t = TownMap.Tile(x, y)
                     let r = CGRect(x: CGFloat(x) * tile, y: CGFloat(y) * tile, width: tile, height: tile)
                     if town.isUncovered(t) {
-                        context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0x97C459 : 0x8CBB4E)))
+                        context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0xA8D58A : 0x9FCF80)))
                         if x == TownMap.homeTile.x || y == TownMap.homeTile.y + 1 {
                             context.fill(Path(r.insetBy(dx: x == TownMap.homeTile.x ? tile * 0.25 : 0,
                                                         dy: y == TownMap.homeTile.y + 1 ? tile * 0.25 : 0)),
                                          with: .color(Color(hex: 0xD9C3A0)))
                         }
                         if let id = landmarks[t] { drawLandmark(id, in: r, context: context) }
-                    } else {
-                        context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0xE6EDF5 : 0xEEF3F8)))
-                        let puff = CGRect(x: r.minX + tile * 0.2, y: r.minY + tile * 0.3, width: tile * 0.6, height: tile * 0.35)
-                        context.fill(Path(roundedRect: puff, cornerRadius: tile * 0.15), with: .color(.white))
                     }
+                }
+            }
+            // Clouds go on top, as on the board: soft tones, a white puff here and there, a shaded underside
+            // where cloud meets land, and edges that spill a little over the grass.
+            let k = tile / 16
+            func px(_ r: CGRect, _ dx: CGFloat, _ dy: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: UInt32) {
+                context.fill(Path(CGRect(x: r.minX + dx * k, y: r.minY + dy * k, width: w * k, height: h * k)), with: .color(Color(hex: c)))
+            }
+            for y in 0..<TownMap.size {
+                for x in 0..<TownMap.size where town.isCloud(x, y) {
+                    let r = CGRect(x: CGFloat(x) * tile, y: CGFloat(y) * tile, width: tile, height: tile)
+                    context.fill(Path(r), with: .color(Color(hex: (x * 5 + y * 3) % 4 != 0 ? 0xE9EEF6 : 0xF1F4F9)))
+                    if (x * 3 + y * 7) % 5 == 0 {
+                        px(r, 3, 4, 9, 4, 0xFFFFFF); px(r, 5, 2, 5, 2, 0xFFFFFF)
+                    }
+                    if !town.isCloud(x, y + 1) { px(r, 0, 13, 16, 3, 0xD6DEEA); px(r, 3, 16, 10, 3, 0xE9EEF6) }
+                    if !town.isCloud(x, y - 1) { px(r, 2, -3, 12, 3, 0xF6F8FB) }
+                    if !town.isCloud(x - 1, y) { px(r, -3, 3, 3, 10, 0xEEF2F8) }
+                    if !town.isCloud(x + 1, y) { px(r, 16, 3, 3, 10, 0xEEF2F8) }
                 }
             }
         }

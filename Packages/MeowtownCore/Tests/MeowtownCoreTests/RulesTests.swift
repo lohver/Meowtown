@@ -388,7 +388,8 @@ final class GoalMeasureTests: XCTestCase {
 final class TownMapTests: XCTestCase {
     func testPostcardCropsToExploredLand() {
         let start = TownMap(exploreSteps: 0).exploredSquare
-        XCTAssertEqual(start.side, 6, "36 starting tiles make a 6 by 6 square")
+        XCTAssertLessThanOrEqual(start.side, 7, "36 starting tiles make a small rounded patch around home")
+        XCTAssertTrue(TownMap.tilesInOrder.prefix(TownMap.startingTiles).contains(TownMap.homeTile))
         let all = TownMap(areas: 60).exploredSquare
         XCTAssertEqual(all.x, 0); XCTAssertEqual(all.y, 0); XCTAssertEqual(all.side, TownMap.size)
         let some = TownMap(areas: 10)
@@ -424,11 +425,30 @@ final class TownMapTests: XCTestCase {
         XCTAssertEqual(TownMap(exploreSteps: 1_000).stepsToNextArea, 1_300)
     }
 
+    func testCloudEdgeHasNoIslandsOrHoles() {
+        for areas in [3, 6, 12, 20, 30] {
+            let map = TownMap(areas: areas)
+            for y in 0..<TownMap.size {
+                for x in 0..<TownMap.size {
+                    let neighbours = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter { !map.isCloud(x + $0.0, y + $0.1) }.count
+                    if !map.isCloud(x, y) { XCTAssertGreaterThan(neighbours, 0, "Land at \(x),\(y) is cut off at \(areas) areas") }
+                    else if x > 0, y > 0, x < TownMap.size - 1, y < TownMap.size - 1 {
+                        XCTAssertLessThan(neighbours, 4, "A cloud hole at \(x),\(y) at \(areas) areas")
+                    }
+                }
+            }
+        }
+    }
+
     func testCloudsClearOutwards() {
         let first = TownMap.tilesInOrder.first
         let center = Double(TownMap.size - 1) / 2
         XCTAssertNotNil(first)
         if let first { XCTAssertLessThanOrEqual(abs(Double(first.x) - center), 1) }
+        XCTAssertEqual(first, TownMap.homeTile, "Home is always the first tile")
+        // Friends' houses sit on land that's open from the start or soon after.
+        let early = Set(TownMap.tilesInOrder.prefix(TownMap.startingTiles + 3 * TownMap.tilesPerArea))
+        for i in 0..<4 { XCTAssertTrue(early.contains(TownMap.houseTile(forFriendAt: i)), "Friend house \(i)") }
         XCTAssertEqual(Set(TownMap.tilesInOrder).count, TownMap.size * TownMap.size)
     }
 
