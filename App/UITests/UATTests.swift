@@ -743,11 +743,13 @@ final class UATTests: XCTestCase {
     }
 
     /// The audit can time out on a slow CI runner ("Audit failed to complete in time", code -56).
-    /// That says nothing about the app, so try once more; real issues still fail.
+    /// That says nothing about the app, so try up to three times; real issues still fail at once.
     private func withAuditRetry(_ screen: String, _ body: () throws -> Void) throws {
-        do { try body() } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
-            print("ACCESSIBILITY \(screen): audit timed out, trying once more")
-            try body()
+        for attempt in 1...3 {
+            do { try body(); return } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 && attempt < 3 {
+                print("ACCESSIBILITY \(screen): audit timed out (try \(attempt)), trying again")
+                sleep(5)
+            }
         }
     }
 }
