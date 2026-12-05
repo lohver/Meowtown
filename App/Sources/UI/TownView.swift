@@ -107,7 +107,7 @@ struct TownView: View {
     }
 
     private func map(_ town: TownMap) -> some View {
-        let tile: CGFloat = 16 * zoom
+        let tile: CGFloat = (fold.isOpen ? 26 : 16) * zoom
         let side = tile * CGFloat(TownMap.size)
         return ZStack(alignment: .bottomTrailing) {
             ScrollView([.horizontal, .vertical], showsIndicators: false) {

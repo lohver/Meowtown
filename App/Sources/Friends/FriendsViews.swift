@@ -82,28 +82,68 @@ struct CatAvatar: View {
 
 struct ActivityView: View {
     @Environment(FriendsStore.self) private var friends
+    @Environment(\.fold) private var fold
+    @State private var selected: String?
 
     var body: some View {
+        Group {
+            if fold.isOpen {
+                // Open Duo: what happened on one side, the selected moment on the other.
+                HStack(alignment: .top, spacing: fold.foldWidth) {
+                    list.frame(maxWidth: .infinity)
+                    Group {
+                        if let mail = friends.inbox.first(where: { $0.id == (selected ?? friends.inbox.first?.id) }) {
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text(line(mail)).font(.headline).foregroundStyle(Theme.ink)
+                                    GuestBookRow(mail: mail, friend: friends.friend(mail.fromFriendID)).card()
+                                }
+                                .padding(.vertical, 16).padding(.trailing, 16)
+                            }
+                        } else {
+                            Text("Pick a moment to see it here.").font(.subheadline).foregroundStyle(Theme.ink2)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            } else {
+                list
+            }
+        }
+        .background(Theme.cream)
+        .navigationTitle(Text("Activity"))
+        .onAppear { friends.markAllRead() }
+    }
+
+    private var list: some View {
         List {
             if friends.inbox.isEmpty {
                 Text("Visits, gifts and notes from friends show up here.")
                     .font(.subheadline).foregroundStyle(Theme.ink2)
             }
             ForEach(friends.inbox) { mail in
-                HStack(spacing: 12) {
-                    CatAvatar(coat: friends.friend(mail.fromFriendID)?.coat ?? .white, size: 36)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(line(mail)).font(.subheadline).foregroundStyle(Theme.ink)
-                        Text(mail.created.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Theme.ink2)
-                    }
+                if fold.isOpen {
+                    Button { selected = mail.id } label: { row(mail) }
+                        .listRowBackground((selected ?? friends.inbox.first?.id) == mail.id ? Theme.card : Color.white)
+                        .accessibilityAddTraits((selected ?? friends.inbox.first?.id) == mail.id ? .isSelected : [])
+                } else {
+                    row(mail)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.cream)
-        .navigationTitle(Text("Activity"))
-        .onAppear { friends.markAllRead() }
+    }
+
+    private func row(_ mail: Mail) -> some View {
+        HStack(spacing: 12) {
+            CatAvatar(coat: friends.friend(mail.fromFriendID)?.coat ?? .white, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line(mail)).font(.subheadline).foregroundStyle(Theme.ink)
+                Text(mail.created.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Theme.ink2)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func line(_ mail: Mail) -> String {
@@ -295,6 +335,7 @@ struct FriendProfileView: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(\.dismiss) private var dismiss
     let friendID: String
+    @Environment(\.fold) private var fold
     @State private var showingOptions = false
     @State private var confirmBlock = false
     @State private var visiting = false
@@ -327,7 +368,7 @@ struct FriendProfileView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text(friend.name))
+            .navigationTitle(fold.isOpen ? Text("Friends") : Text(friend.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

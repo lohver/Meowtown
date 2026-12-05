@@ -98,3 +98,5 @@ Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is 
 - DUO-04 Town on day one: the welcome card and Add a friend stay on one side. [testDuo04_newPlayerTown]
 - DUO-05 No screen says Duo. [testDuo05_phoneNeverSaysDuo]
 - DUO-06 Friends as list and detail: the list on one side, the selected friend's page on the other; picking Sam shows Sam. [testDuo06_friendsListAndDetail]
+- DUO-07 Collection: the grid on one side, the selected cat's story on the other; picking Biscuit shows Biscuit. [testDuo07_collectionGridAndDetail]
+- DUO-08 Activity: what happened on one side, the selected moment on the other. [testDuo08_activityListAndDetail]

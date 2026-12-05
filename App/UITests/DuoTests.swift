@@ -120,6 +120,23 @@ final class DuoTests: XCTestCase {
         XCTAssertTrue(app.buttons["See Sam's town"].waitForExistence(timeout: 5))
     }
 
+    // DUO-07
+    func testDuo07_collectionGridAndDetail() {
+        launch("-demoPlayer", "-screen", "collection")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch.waitForExistence(timeout: 15))
+        check("collection")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stray tuxedo'")).firstMatch.waitForExistence(timeout: 5),
+                      "Biscuit's story shows beside the grid")
+    }
+
+    // DUO-08
+    func testDuo08_activityListAndDetail() {
+        launch("-demoPlayer", "-screen", "activity")
+        XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
+        check("activity")
+    }
+
     // DUO-05: phone screens never mention the Duo.
     func testDuo05_phoneNeverSaysDuo() {
         launch("-demoPlayer")
