@@ -74,12 +74,12 @@ final class EventStore {
 
     // MARK: - Saved copy
 
-    static var defaultCacheURL: URL? {
+    nonisolated static var defaultCacheURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("events.json")
     }
 
-    private static func loadCache(from url: URL?) -> [GameEvent] {
+    nonisolated private static func loadCache(from url: URL?) -> [GameEvent] {
         guard let url, let data = try? Data(contentsOf: url) else { return [] }
         do { return try JSONDecoder().decode([GameEvent].self, from: data) } catch {
             Log.events.error("Saved events didn't decode: \(error.localizedDescription, privacy: .public)")
