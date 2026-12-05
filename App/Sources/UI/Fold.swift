@@ -135,26 +135,65 @@ extension View {
     }
 }
 
+/// Holds the side panel shown on the open Duo. It's drawn at the app's root, outside every screen's
+/// navigation, so a panel keeps its own title bar and close button instead of merging into the screen's.
+@Observable
+final class PanelHost {
+    private(set) var content: AnyView?
+    private(set) var ownerID: UUID?
+
+    func show(_ view: AnyView, owner: UUID) {
+        content = view
+        ownerID = owner
+    }
+
+    func clear(owner: UUID) {
+        guard ownerID == owner else { return }
+        content = nil
+        ownerID = nil
+    }
+}
+
+/// Draws the current side panel over the trailing half, clear of the fold.
+struct PanelOverlay: View {
+    @Environment(\.fold) private var fold
+    @Environment(PanelHost.self) private var host
+
+    var body: some View {
+        if let division = fold.division, let content = host.content {
+            content
+                .frame(width: division.minX)
+                .frame(maxHeight: .infinity)
+                .background(Theme.cream)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .shadow(color: .black.opacity(0.12), radius: 12, x: -2)
+                .transition(.move(edge: .trailing))
+                .accessibilityAddTraits(.isModal)
+        }
+    }
+}
+
 private struct PanelSheet<Panel: View>: ViewModifier {
     @Environment(\.fold) private var fold
+    @Environment(PanelHost.self) private var host: PanelHost?
+    @State private var id = UUID()
     @Binding var isPresented: Bool
     let panel: () -> Panel
 
     func body(content: Content) -> some View {
-        if let division = fold.division {
-            content.overlay(alignment: .topTrailing) {
-                if isPresented {
-                    panel()
-                        .environment(\.panelClose, { withAnimation(.easeOut(duration: 0.2)) { isPresented = false } })
-                        .frame(width: division.minX)
-                        .frame(maxHeight: .infinity)
-                        .background(Theme.cream)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                        .shadow(color: .black.opacity(0.12), radius: 12, x: -2)
-                        .transition(.move(edge: .trailing))
-                        .accessibilityAddTraits(.isModal)
+        if fold.isOpen, let host {
+            content
+                .onChange(of: isPresented, initial: true) { _, shown in
+                    if shown {
+                        let close: () -> Void = { withAnimation(.easeOut(duration: 0.2)) { isPresented = false } }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            host.show(AnyView(panel().environment(\.panelClose, close)), owner: id)
+                        }
+                    } else {
+                        withAnimation(.easeOut(duration: 0.2)) { host.clear(owner: id) }
+                    }
                 }
-            }
+                .onDisappear { host.clear(owner: id) }
         } else {
             content.sheet(isPresented: $isPresented) {
                 panel().environment(\.panelClose, nil)

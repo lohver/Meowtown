@@ -151,6 +151,7 @@ final class DuoTests: XCTestCase {
         XCTAssertTrue(app.buttons["Room"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "roomScene").firstMatch.exists, "The room stays in view beside the house")
         check("house")
+        XCTAssertGreaterThan(app.buttons["Room"].frame.minX, foldStrip().maxX, "The panel's own close button sits in the panel")
         app.buttons["Room"].tap()
         XCTAssertFalse(app.buttons["Room"].waitForExistence(timeout: 2), "Room closes the panel")
     }
@@ -167,6 +168,8 @@ final class DuoTests: XCTestCase {
         launch("-demoPlayer", "-screen", "kitchen")
         XCTAssertTrue(app.buttons["Cook a seaweed roll"].waitForExistence(timeout: 15))
         check("kitchen")
+        XCTAssertGreaterThan(app.buttons["Done"].frame.minX, foldStrip().maxX, "The panel's own Done sits in the panel")
+        XCTAssertGreaterThan(app.buttons["Cook a seaweed roll"].frame.minX, foldStrip().maxX)
     }
 
     // DUO-05: phone screens never mention the Duo.

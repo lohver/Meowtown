@@ -140,6 +140,7 @@ enum DemoOptions {
 struct AppRoot: View {
     let game: GameStore
     @Environment(FriendsStore.self) private var friends
+    @State private var panels = PanelHost()
 
     var body: some View {
         Group {
@@ -157,6 +158,8 @@ struct AppRoot: View {
                 OnboardingView()
             }
         }
+        .overlay(alignment: .topTrailing) { PanelOverlay() }
+        .environment(panels)
         .environment(game)
         .task {
             game.startObserving()
