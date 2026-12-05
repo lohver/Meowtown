@@ -359,7 +359,8 @@ final class UATTests: XCTestCase {
         wait(app.buttons["Cats (5 of 25)"])
         wait(text("Friends' cats"))
         wait(text("Not counted in your 25."))
-        wait(text("Cats you can meet, 5 of 25"))
+        wait(text("Rare cats, 3 of 9"))
+        wait(text("Neighbourhood cats, 2 of 15"))
     }
 
     func testUAT16_catDetail() {

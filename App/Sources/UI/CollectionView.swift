@@ -69,35 +69,80 @@ struct CollectionView: View {
         }
     }
 
+    /// One layout everywhere (board C1 and C1c): rare cats, your regional cat, neighbourhood cats by neighbourhood,
+    /// then friends' cats, which aren't counted.
     private var cats: some View {
-        // Friends' cats have their own section and don't count towards the total.
-        VStack(alignment: .leading, spacing: 10) {
-        if !friends.friends.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Friends' cats").font(.headline).foregroundStyle(Theme.ink)
-                Text("Not counted in your \(game.collectibleCats.count).").font(.footnote).foregroundStyle(Theme.ink2)
-            }
-            .accessibilityElement(children: .combine)
-        }
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
-            ForEach(friends.friends) { friend in
-                VStack(spacing: 6) {
-                    PixelSprite(grid: SpriteGrids.head, coat: friend.coat, scale: 5)
-                    Text(friend.catName).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text("\(friend.name)'s cat").font(.caption2).foregroundStyle(Theme.ink2)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+        let met = game.catsMet
+        let region = game.region
+        let rare = CatCatalogue.rare
+        let regional = CatCatalogue.collectible(region: region).filter { if case .regional = $0.encounter { return true }; return false }
+        let reached = game.town.areasCleared / TownMap.areasPerNeighbourhood
+        return VStack(alignment: .leading, spacing: 12) {
+            section(String(localized: "Rare cats, \(rare.filter { met.contains($0.id) }.count) of \(rare.count)"),
+                    String(localized: "Each one leaves a keepsake."), rare)
+            section(String(localized: "Your regional cat"), String(localized: "One for everyone, from where you live."), regional)
+            let residents = CatCatalogue.residents
+            sectionHeading(String(localized: "Neighbourhood cats, \(residents.filter { met.contains($0.id) }.count) of \(residents.count)"),
+                           String(localized: "Met now and then on your walks."))
+            ForEach(Neighbourhood.allCases, id: \.self) { place in
+                let here = residents.filter { $0.encounter == .resident(place) }
+                let title = String(localized: "\(String(localized: String.LocalizationValue(place.name))), \(here.filter { met.contains($0.id) }.count) of \(here.count)")
+                if place.rawValue <= reached {
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    catGrid(here)
+                } else {
+                    // Not reached yet: one quiet row instead of a grid of unknowns.
+                    HStack(spacing: 12) {
+                        HStack(spacing: 2) { ForEach(here.prefix(3)) { CatPortrait(look: $0.look, scale: 1.8).opacity(0.18).saturation(0) } }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text("Explore further to meet them.").font(.footnote).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityElement(children: .combine)
                 }
-                .frame(maxWidth: .infinity, minHeight: 112)
-                .padding(6)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-                .accessibilityElement(children: .combine)
+            }
+            if !friends.friends.isEmpty {
+                sectionHeading(String(localized: "Friends' cats"), String(localized: "Not counted in your \(game.collectibleCats.count)."))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+                    ForEach(friends.friends) { friend in
+                        VStack(spacing: 6) {
+                            PixelSprite(grid: SpriteGrids.head, coat: friend.coat, scale: 5)
+                            Text(friend.catName).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text("\(friend.name)'s cat").font(.caption2).foregroundStyle(Theme.ink2)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 112)
+                        .padding(6)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
             }
         }
-        Text("Cats you can meet, \(CatCatalogue.metCount(game.catsMet, region: game.region)) of \(game.collectibleCats.count)")
-            .font(.headline).foregroundStyle(Theme.ink)
+    }
+
+    private func sectionHeading(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.headline).foregroundStyle(Theme.ink)
+            Text(subtitle).font(.footnote).foregroundStyle(Theme.ink2)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private func section(_ title: String, _ subtitle: String, _ entries: [CatEntry]) -> some View {
+        sectionHeading(title, subtitle)
+        catGrid(entries)
+    }
+
+    private func catGrid(_ entries: [CatEntry]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
-            ForEach(game.collectibleCats) { entry in
+            ForEach(entries) { entry in
                 let met = game.catsMet.contains(entry.id)
                 tile(isSelected: (selectedCat ?? firstMetCat) == entry.id, select: { selectedCat = entry.id },
                      detail: { CatDetailView(entry: entry) }) {
@@ -111,6 +156,10 @@ struct CollectionView: View {
                     Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                    if met, let keepsake = entry.localizedKeepsake {
+                        Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .frame(maxWidth: .infinity, minHeight: 112)
                 .padding(6)
@@ -120,7 +169,6 @@ struct CollectionView: View {
                 .buttonStyle(.plain)
                 .disabled(!met)
             }
-        }
         }
     }
 
