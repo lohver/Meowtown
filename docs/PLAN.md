@@ -40,6 +40,14 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Projects, chip in, openings, hawker centre (each builder keeps a copy; chip-ins go to every builder)
 - [x] Friend's town, help a friend explore (UAT-47, 48)
 
+### Stage 4b: Rare cats and keepsakes (agreed 2026-12-05)
+- [ ] Encounter rules in Core: conditions, a chance per qualifying walk, certain within three; tests for each
+- [ ] Biscuit, Toast, Noodle, Sunday, the four landmark cats, Duchess at cat parties, the regional cat
+- [ ] Keepsakes: collar bell, sun hat, striped scarf, picnic blanket, fish cushion, bamboo plant, smooth stone, flower crown, party crown; rain hat moves to a 7-day streak
+- [ ] The rest of the 40 everyday cats: draft the list for Alvin, then add them
+- [ ] Collection hints match the rules; a "met" moment card and notification within the notice budget
+- [ ] UAT cases for each encounter and keepsake
+
 ### Stage 5: Duo and polish
 - [ ] Open Duo layouts (two rooms, list and detail, side panels). Done: home with two rooms, tap Mochi, town, friends, collection and activity as list and detail Me, and sheets on Home as side panels: house, dress up, kitchen, decorate, play, photo, postcard (DUO-01 to 12). Next: visiting side by side, project chip-in panel, diary as a book, Cosy mode, onboarding
 - Apple's iPhone Duo APIs (iOS 27.1, Xcode 27.1): `GeometryProxy.reservedRegions(kind: .division)` gives the fold, `onHingeChange` gives closed, partly open or fully open plus the angle, and `ArrangementView` splits primary and secondary views around the fold. Layouts use these, with a fallback for older Xcode so the build never depends on them.

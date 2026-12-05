@@ -45,7 +45,8 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 4. Dress up, reached by tapping Mochi. Head, neck and body slots. Locked items show how to earn them. Get more outfits opens the Shop tab on Outfits.
 - 5. Earned. Milestones unlock outfits, so walking is how Mochi's outfits grow.
 - 6. Every cat you've met. Undiscovered ones show a hint of how to find them.
-- 7. Each cat has a little story, how to meet them and what they gave you.
+- 7. Each cat has a little story, how to meet them and the keepsake they left. Pebble lives on the hills and turns up when you first uncover them.
+- Rare cats at launch (notes beside the collection row): Biscuit, Toast, Noodle, Sunday, Koi, Bamboo, Pebble, Jasmine, Duchess and a regional cat. All from safe, everyday walks.
 - 8. Souvenirs. Everything Mochi has found, with spare counts. The shelf always keeps one of each.
 - 9. Each find has a little story: when, where and how rare.
 
