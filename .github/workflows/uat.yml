@@ -3,6 +3,11 @@ name: UAT
 # The full user acceptance suite (docs/UAT.md). Run on request, at milestones, to save macOS minutes.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Run just these tests, for example UATTests/testUAT32_accessibilityAudit (blank runs the whole suite)"
+        required: false
+        default: ""
   push:
     branches: [uat]   # push main to the uat branch to run the suite
 
@@ -36,12 +41,19 @@ jobs:
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
       - name: User acceptance tests
         run: |
-          set -o pipefail
+          ONLY="${{ github.event.inputs.only }}"
+          if [ -n "$ONLY" ]; then FILTER="-only-testing:MeowtownUITests/$ONLY"; else FILTER="-only-testing:MeowtownUITests/UATTests"; fi
+          set +e
           xcodebuild -project Meowtown.xcodeproj -scheme Meowtown \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -configuration Debug CODE_SIGNING_ALLOWED=NO \
-            -only-testing:MeowtownUITests/UATTests \
-            -resultBundlePath UAT.xcresult test 2>&1 | grep -E "error:|Testing failed|encountered|Test Case|Executed|ACCESSIBILITY|crash|exited|Restarting|unexpected|\*\* (TEST|BUILD)" | tail -n 600
+            $FILTER \
+            -resultBundlePath UAT.xcresult test > uat.log 2>&1
+          STATUS=$?
+          grep -E "error:|Testing failed|encountered|Test Case|Executed|ACCESSIBILITY|crash|exited|Restarting|unexpected|\*\* (TEST|BUILD)" uat.log | tail -n 600
+          # When it fails, show the raw end of the log too, so a crash or hang that the filter misses is still visible.
+          if [ $STATUS -ne 0 ]; then echo "----- last 150 lines -----"; tail -n 150 uat.log; fi
+          exit $STATUS
       - name: Keep results
         if: always()
         uses: actions/upload-artifact@v4
