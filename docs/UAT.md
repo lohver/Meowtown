@@ -44,6 +44,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-56 Home walk card, as on the board (02): the bar marks each find, for example 2k fish, 5k yarn and the surprise at the goal. [testUAT56_homeWalkMilestones]
 - UAT-57 Collection, as on the board (C1): each cat sits on a peach square, unmet cats are a warm flat silhouette, and a met rare cat's tile says what she left you ("Left a bandana"). [testUAT57_collectionKeepsakeLine]
 - UAT-58 Me, as on the board (N2): your initial with your cat, your name, then three tiles for friends, buildings and cats met. [testUAT58_meAsOnTheBoard]
+- UAT-59 Seasonal event: on a goal day during Lunar New Year (pretend date 6 Feb 2027), Home shows the Lunar New Year card with days left, the first festive find (Mandarin orange) in colour and the rest as silhouettes, how many more goal days earn the golden goat, and Ang Ang the visiting cat. Outside the event dates there is no card. [testUAT59_seasonalEvent]
 - UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
 - UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
 - UAT-49 Town postcard: from Town, Share your town shows the explored land with a cloud edge and a caption; no friend is named; Share postcard is there. [testUAT49_townPostcard]

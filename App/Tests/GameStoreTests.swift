@@ -220,4 +220,77 @@ final class GameStoreTests: XCTestCase {
         game.receiveExploreHelp(areas: 60)
         for id in ["koi", "bamboo", "pebble", "jasmine"] { XCTAssertTrue(game.catsMet.contains(id), id) }
     }
+
+    // MARK: - Seasonal events
+
+    private func eventStore(on day: String, steps: Int) throws -> (GameStore, DemoStepSource) {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let source = DemoStepSource(today: DaySteps(walking: steps, running: 0), history: [6_400, 6_600, 6_500])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Singapore") ?? .current
+        var parts = DateComponents(); parts.year = 2027; parts.month = 2; parts.hour = 12
+        parts.day = Int(day.suffix(2)) ?? 6
+        let date = calendar.date(from: parts) ?? Date()
+        let store = GameStore(steps: source, context: ModelContext(container), calendar: calendar, now: { date })
+        store.eventsProvider = { BuiltInEvents.all }
+        return (store, source)
+    }
+
+    func testAGoalDayDuringAnEventBringsAnEventFindOnce() async throws {
+        let (store, _) = try eventStore(on: "2027-02-06", steps: 7_200)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        XCTAssertEqual(store.activeEvents.map(\.id), ["lunarNewYear"])
+        await store.refresh()
+        XCTAssertEqual(store.todaysEventItems.map(\.id), ["lny.mandarin"])
+        XCTAssertTrue(store.eventProgress.owned.contains("lny.mandarin"))
+        // Reading steps again the same day brings nothing more.
+        await store.refresh()
+        store.recordEventGoalDayIfReached()
+        XCTAssertEqual(store.todaysEventItems.count, 1)
+        XCTAssertEqual(store.eventProgress.goalDays(in: BuiltInEvents.lunarNewYear2027), 1)
+    }
+
+    func testNoEventFindBeforeTheGoal() async throws {
+        let (store, _) = try eventStore(on: "2027-02-06", steps: 3_000)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        await store.refresh()
+        XCTAssertTrue(store.todaysEventItems.isEmpty)
+    }
+
+    func testNoEventOutsideItsDates() async throws {
+        let (store, _) = try eventStore(on: "2027-02-25", steps: 7_200)
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        await store.refresh()
+        XCTAssertTrue(store.activeEvents.isEmpty)
+        XCTAssertTrue(store.todaysEventItems.isEmpty)
+    }
+
+    func testEventStoreKeepsBuiltInEventsWhenCloudKitFails() async {
+        struct Failing: EventContentService { func fetchEvents() async throws -> [GameEvent] { throw URLError(.notConnectedToInternet) } }
+        let events = EventStore(service: Failing(), cacheURL: nil)
+        await events.refresh()
+        XCTAssertTrue(events.lastRefreshFailed)
+        XCTAssertEqual(events.events.map(\.id), ["lunarNewYear"])
+    }
+
+    func testEventStoreTakesANewerEventFromCloudKitAndSavesIt() async throws {
+        struct Remote: EventContentService {
+            func fetchEvents() async throws -> [GameEvent] {
+                var fixed = BuiltInEvents.lunarNewYear2027; fixed.version = 2
+                var broken = BuiltInEvents.lunarNewYear2027; broken.id = "broken"; broken.finds = []
+                return [fixed, broken]
+            }
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("events-\(UUID().uuidString).json")
+        let events = EventStore(service: Remote(), cacheURL: url)
+        await events.refresh()
+        XCTAssertFalse(events.lastRefreshFailed)
+        XCTAssertEqual(events.events.map(\.version), [2])
+        // Offline next launch: the saved copy still has the newer version.
+        struct Offline: EventContentService { func fetchEvents() async throws -> [GameEvent] { throw URLError(.notConnectedToInternet) } }
+        XCTAssertEqual(EventStore(service: Offline(), cacheURL: url).events.map(\.version), [2])
+    }
 }

@@ -13,10 +13,11 @@ struct MeowtownApp: App {
         WindowGroup {
             Group {
                 switch launch {
-                case .ready(let container, let game, let friends):
+                case .ready(let container, let game, let friends, let events):
                     FoldReader {
                         AppRoot(game: game)
                             .environment(friends)
+                            .environment(events)
                             .modelContainer(container)
                     }
                 case .failed(let message):
@@ -26,12 +27,15 @@ struct MeowtownApp: App {
             .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
-            if case .ready(_, let game, let friends) = launch {
+            if case .ready(_, let game, let friends, let events) = launch {
                 game.isInForeground = phase == .active
                 if phase == .active {
                     Task {
                         await game.refresh()
                         await friends.refresh()
+                        // New events can arrive without an app update; today's walk counts if one just started.
+                        await events.refresh()
+                        game.recordEventGoalDayIfReached()
                     }
                 }
             }
@@ -53,7 +57,7 @@ extension DemoOptions {
 }
 
 enum AppLaunch {
-    case ready(ModelContainer, GameStore, FriendsStore)
+    case ready(ModelContainer, GameStore, FriendsStore, EventStore)
     case failed(String)
 
     @MainActor
@@ -81,7 +85,12 @@ enum AppLaunch {
                 ? (args.contains("-demoPlayer") ? DemoFriendsService(now: Date()) as FriendsService : EmptyFriendsService())
                 : (hasICloud ? CloudKitFriendsService() as FriendsService : UnavailableFriendsService())
             let friends = FriendsStore(service: friendsService, context: container.mainContext, game: game)
-            return .ready(container, game, friends)
+            // Seasonal events: the built-in ones plus any published in CloudKit's public database.
+            let events = useDemo
+                ? EventStore(service: BuiltInOnlyEventService(), cacheURL: nil)
+                : EventStore(service: CloudKitEventService())
+            game.eventsProvider = { [weak events] in events?.events ?? BuiltInEvents.all }
+            return .ready(container, game, friends, events)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")
             return .failed(String(localized: "Meowtown couldn't open its saved data. Please restart the app. If this keeps happening, contact us from the App Store page."))

@@ -49,6 +49,14 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [ ] Collection hints match the rules; a "met" moment card and notification within the notice budget
 - [ ] UAT cases for each encounter and keepsake
 
+### Stage 4c: Seasonal events (agreed 2026-12-06)
+- [x] Event rules in Core: dates, one festive find per goal day, keepsake on a set goal day, items kept across years, invalid or newer-format events dropped; EventTests
+- [x] Event content from CloudKit's public database with no app update, saved for offline use; Lunar New Year 2027 built in as the fallback
+- [x] Event card on Home (UAT-59)
+- [x] Year one calendar (docs/EVENTS.md)
+- [ ] Festival finds in the Collection; the visiting cat in the room; event start notification
+- [ ] Publish the second event (Garden week) to CloudKit once the production schema is deployed
+
 ### Stage 5: Duo and polish
 - [ ] Open Duo layouts (two rooms, list and detail, side panels). Done: home with two rooms, tap Mochi, town, friends, collection and activity as list and detail Me, and sheets on Home as side panels: house, dress up, kitchen, decorate, play, photo, postcard (DUO-01 to 12). Next: visiting side by side, project chip-in panel, diary as a book, Cosy mode, onboarding
 - Apple's iPhone Duo APIs (iOS 27.1, Xcode 27.1): `GeometryProxy.reservedRegions(kind: .division)` gives the fold, `onHingeChange` gives closed, partly open or fully open plus the angle, and `ArrangementView` splits primary and secondary views around the fold. Layouts use these, with a fallback for older Xcode so the build never depends on them.

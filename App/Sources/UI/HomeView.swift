@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var showingPostcard = DemoOptions.screen == "postcard"
     @State private var showingActivity = DemoOptions.screen == "activity"
     @Environment(FriendsStore.self) private var friends
+    @Environment(EventStore.self) private var events
     @State private var bubble = ""
 
     @Environment(\.fold) private var fold
@@ -155,6 +156,7 @@ struct HomeView: View {
                 Button("Make today's postcard") { showingPostcard = true }
                     .buttonStyle(PrimaryButtonStyle())
             }
+            ForEach(EventCalendar.active(on: game.eventDay, in: events.events)) { EventCard(event: $0) }
         }
     }
 

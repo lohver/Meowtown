@@ -340,6 +340,16 @@ final class UATTests: XCTestCase {
         XCTAssertTrue(text("cats met").exists)
     }
 
+    func testUAT59_seasonalEvent() {
+        launch("-demoPlayer", "-goalReached", "-eventDay", "2027-02-06")
+        // During Lunar New Year, a goal day brings the first festive find, shown on the event card on Home.
+        let card = app.descendants(matching: .any)["eventCard"]
+        wait(card, 20)
+        XCTAssertTrue(card.label.contains("Lunar New Year"), card.label)
+        XCTAssertTrue(card.label.contains("Mandarin orange"), card.label)
+        XCTAssertTrue(card.label.contains("more goal days to earn the golden goat"), card.label)
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

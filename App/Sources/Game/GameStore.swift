@@ -24,6 +24,12 @@ final class GameStore {
     var pendingFinds: [NewFind] = []
     /// Land your walk just uncovered, shown once.
     var pendingLand: [TownMap.Landmark] = []
+    /// Seasonal event finds brought home today, shown on the event card.
+    private(set) var todaysEventItems: [EventItem] = []
+    /// Bumped when event progress changes, so the event card redraws.
+    private(set) var eventVersion = 0
+    /// The events the app knows about (EventStore). Set at launch; built-in events until then.
+    @ObservationIgnored var eventsProvider: @MainActor () -> [GameEvent] = { BuiltInEvents.all }
 
     @ObservationIgnored let steps: StepSource
     @ObservationIgnored private let context: ModelContext
@@ -397,6 +403,37 @@ final class GameStore {
         player = demo
     }
 
+    // MARK: - Seasonal events
+
+    /// Today's calendar day for events. `-eventDay YYYY-MM-DD` pretends it's another day (debug builds and UI tests).
+    var eventDay: DayKey {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-eventDay"), args.indices.contains(i + 1), let day = DayKey(args[i + 1]) { return day }
+        #endif
+        return DayKey(now(), calendar: calendar)
+    }
+
+    var activeEvents: [GameEvent] { EventCalendar.active(on: eventDay, in: eventsProvider()) }
+
+    var eventProgress: EventProgress { _ = eventVersion; return player?.eventProgress ?? EventProgress() }
+
+    /// Counts today as a goal day for each event that's on, once. Safe to call often: after each step read,
+    /// and when new events arrive, so an event that turns up later in the day still counts today's walk.
+    func recordEventGoalDayIfReached() {
+        guard let player, goalReached else { return }
+        let day = eventDay
+        var progress = player.eventProgress
+        var gained: [EventItem] = []
+        for event in activeEvents { gained += progress.recordGoalDay(day, in: event) }
+        guard progress != player.eventProgress else { return }
+        player.eventProgress = progress
+        todaysEventItems += gained
+        eventVersion += 1
+        save()
+        for item in gained { Log.game.info("Event find: \(item.id, privacy: .public)") }
+    }
+
     // MARK: - Steps
 
     /// Reads today's steps and awards any finds crossed since the last read. Safe to call often.
@@ -408,6 +445,7 @@ final class GameStore {
             let latest = try await steps.steps(on: now())
             loadError = nil
             apply(latest, for: player)
+            recordEventGoalDayIfReached()
             WidgetSync.update(from: self)
         } catch {
             loadError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Something went wrong reading your steps.")

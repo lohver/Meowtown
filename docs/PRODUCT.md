@@ -72,6 +72,14 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 - Full-screen ambient view of the house. Protects the screen (slow pixel shift, lower frame rate), dims at night, keeps the screen on only while charging (tune).
 
+## Seasonal events
+
+- An event runs for a week or two around a festival or season, one at a time. Home shows its card while it's on: days left, what you've found, and the keepsake still to earn.
+- Each goal day during the event brings the next festive find. The keepsake comes on the 7th goal day of the event.
+- Everything in an event is earned by walking; nothing can be bought. What you find is yours to keep, and the event comes back next year so you can finish the set.
+- Events never ask for walking in the rain, in bad weather or late at night, and have no rankings.
+- The calendar and how to publish an event are in docs/EVENTS.md.
+
 ## Later phases (not at launch)
 
 - Phase 2: Shop (looks only, straight prices, no virtual currency), Meowtown Club (monthly looks, town styles, Mochi's view, second cat sooner, Cosy mode extras, unlimited memories), real cat portraits.

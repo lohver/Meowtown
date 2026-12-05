@@ -8,6 +8,7 @@ enum Log {
     static let health = Logger(subsystem: subsystem, category: "health")
     static let data = Logger(subsystem: subsystem, category: "data")
     static let game = Logger(subsystem: subsystem, category: "game")
+    static let events = Logger(subsystem: subsystem, category: "events")
 }
 
 extension Calendar {
