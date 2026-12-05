@@ -6,6 +6,7 @@ public enum FindKind: String, Codable, CaseIterable, Sendable {
     public var displayName: String {
         switch self {
         case .goldenBell: return "Golden bell"
+        case .lantern: return "Paper lantern"
         default: return rawValue.prefix(1).uppercased() + rawValue.dropFirst()
         }
     }
