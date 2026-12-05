@@ -96,7 +96,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is framed at the open Duo's size (890 by 626 points) with the fold down the middle. Every case also checks that nothing tappable touches the middle 48 points. Screens without an open layout yet are added as their layouts land. The real fold is read once the CI runners have Xcode 27.1.
 - DUO-01 Home: two neighbouring rooms either side of the fold; room bar and walk on one side, visitors and tips on the other. [testDuo01_homeTwoRooms]
 - DUO-02 Tap Mochi: the action bar opens under the room she's in. [testDuo02_tapMochi]
-- DUO-03 Town: the map crosses the fold; Friends, Projects and Share your town stay either side. [testDuo03_town]
+- DUO-03 Town, as on the board (Duo5): the map fills the whole screen and crosses the fold. The town name, Friends, Projects and Share float in the left half; projects, the next area and zoom float in the right half. Nothing tappable on the fold. [testDuo03_town]
 - DUO-04 Town on day one: the welcome card and Add a friend stay on one side. [testDuo04_newPlayerTown]
 - DUO-05 No screen says Duo. [testDuo05_phoneNeverSaysDuo]
 - DUO-06 Friends as list and detail: the list on one side, the selected friend's page on the other; picking Sam shows Sam. [testDuo06_friendsListAndDetail]

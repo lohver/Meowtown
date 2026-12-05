@@ -13,40 +13,136 @@ struct TownView: View {
     @Environment(\.fold) private var fold
 
     var body: some View {
+        Group {
+            if fold.isOpen { duoBody } else { phoneBody }
+        }
+        .modifier(TownDestinations(showingFriends: $showingFriends, showingProjects: $showingProjects,
+                                   addingFriend: $addingFriend, showingPostcard: $showingPostcard))
+    }
+
+    /// The open Duo, as on the board (Duo5): the map fills the whole screen and the rest floats over it.
+    /// Cards sit in either half, never on the fold; the map may cross it because it pans.
+    private var duoBody: some View {
         let town = game.town
-        ScrollView {
+        let gap = (fold.division?.width ?? FoldInfo.width) / 2 + 16
+        return GeometryReader { geo in
+            let half = (geo.size.width / 2) - gap - 16
+            ZStack {
+                mapScroll(town).ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                        Text(townName).font(.pixel(26)).foregroundStyle(Theme.ink)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    if friends.friends.isEmpty { welcomeCard }
+                    Spacer()
+                    HStack(spacing: 10) {
+                        friendsButton
+                        projectsButton
+                        Button { showingPostcard = true } label: {
+                            Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                    }
+                }
+                .frame(width: max(0, half), alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.leading, 16).padding(.vertical, 16)
+
+                VStack(alignment: .trailing, spacing: 12) {
+                    let open = (game.player?.projects ?? []).filter { !$0.isFinished }
+                    if !open.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Projects").font(.headline).foregroundStyle(Theme.ink)
+                            ForEach(open.prefix(3)) { project in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(projectTitle(project)).font(.subheadline).foregroundStyle(Theme.ink)
+                                    ProgressView(value: Double(project.percentDone), total: 100).tint(Theme.walk)
+                                }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text("\(projectTitle(project)), \(project.percentDone)% built"))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Group {
+                            if town.isAllExplored { Text("Every bit of land is explored") } else { Text("Next area") }
+                        }
+                        .font(.headline).foregroundStyle(Theme.ink)
+                        if !town.isAllExplored {
+                            Text("\(town.stepsToNextArea.formatted()) steps until the clouds part again.")
+                                .font(.subheadline).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityElement(children: .combine)
+                    Spacer()
+                    zoomButtons
+                    Spacer()
+                }
+                .frame(width: max(0, min(half, 300)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .padding(.trailing, 16).padding(.top, 16).padding(.bottom, 80)
+            }
+        }
+        .background(Color(hex: 0xE9EEF6))
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func projectTitle(_ project: Project) -> String {
+        let name = project.kind?.localizedName ?? project.building
+        let others = project.builders.filter { $0 != "me" }.compactMap { friends.friend($0)?.name }
+        guard let first = others.first else { return name }
+        return others.count == 1 ? String(localized: "\(name) with \(first)")
+                                 : String(localized: "\(name) with \(first) and others")
+    }
+
+    private var friendsButton: some View {
+        Button { showingFriends = true } label: {
+            Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
+    }
+
+    private var projectsButton: some View {
+        Button { showingProjects = true } label: {
+            Label("Projects", systemImage: "building.columns").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
+    }
+
+    private var welcomeCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
+                .font(.subheadline).foregroundStyle(Theme.ink)
+            Button("Add a friend") { addingFriend = true }.buttonStyle(PrimaryButtonStyle())
+        }
+        .card()
+    }
+
+    private var phoneBody: some View {
+        let town = game.town
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(subtitle: String(localized: "\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored"),
                              title: townName) { EmptyView() }
-                // On the open Duo the buttons sit either side of the fold; the map may cross it because it pans.
-                FoldSplit(alignment: .center) {
-                    HStack(spacing: 10) {
-                        Button { showingFriends = true } label: {
-                            Label("Friends", systemImage: "person.2").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                        Button { showingProjects = true } label: {
-                            Label("Projects", systemImage: "building.columns").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                    }
-                } trailing: {
-                    if fold.isOpen { shareButton }
+                HStack(spacing: 10) {
+                    friendsButton
+                    projectsButton
                 }
                 map(town)
-                if !fold.isOpen { shareButton }
-                if friends.friends.isEmpty {
-                    FoldSplit {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Welcome to the neighbourhood! Add friends and their houses will appear around yours. Walk and the clouds will clear.")
-                                .font(.subheadline).foregroundStyle(Theme.ink)
-                            Button("Add a friend") { addingFriend = true }.buttonStyle(PrimaryButtonStyle())
-                        }
-                        .card()
-                    } trailing: {
-                        EmptyView()
-                    }
-                }
+                shareButton
+                if friends.friends.isEmpty { welcomeCard }
                 Label(town.isAllExplored ? String(localized: "Every bit of land is explored.")
                                          : String(localized: "Walk to clear more clouds. \(town.stepsToNextArea.formatted()) steps to the next area."),
                       systemImage: "pawprint")
@@ -69,31 +165,6 @@ struct TownView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationDestination(isPresented: $showingFriends) {
-            if DemoOptions.screen == "friendTown" {
-                FriendTownView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
-            } else if DemoOptions.screen == "visit" {
-                VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
-            } else {
-                FriendsListView()
-            }
-        }
-        .navigationDestination(isPresented: $showingProjects) { ProjectsView() }
-        .sheet(isPresented: $addingFriend) { AddFriendView() }
-        .sheet(isPresented: $showingPostcard) { TownPostcardView() }
-        .sheet(isPresented: Binding(get: { friends.justOpened != nil }, set: { if !$0 { friends.justOpened = nil } })) {
-            if let project = friends.justOpened {
-                ProjectOpenedView(project: project).presentationDetents([.medium])
-                    .presentationBackground(Theme.cream)
-            }
-        }
-        .sheet(isPresented: Binding(get: { !game.pendingLand.isEmpty }, set: { if !$0 { game.pendingLand = [] } })) {
-            if let place = game.pendingLand.first {
-                NewLandView(place: place) { game.pendingLand.removeFirst() }
-                    .presentationDetents([.medium, .large])
-                    .presentationBackground(Theme.cream)
-            }
-        }
     }
 
     private var shareButton: some View {
@@ -109,10 +180,25 @@ struct TownView: View {
     }
 
     private func map(_ town: TownMap) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            mapScroll(town)
+                .frame(height: 340)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+            zoomButtons.padding(10)
+        }
+    }
+
+    private var zoomButtons: some View {
+        VStack(spacing: 8) {
+            zoomButton("plus", String(localized: "Zoom in")) { zoom = min(2, zoom + 0.25) }
+            zoomButton("minus", String(localized: "Zoom out")) { zoom = max(0.75, zoom - 0.25) }
+        }
+    }
+
+    private func mapScroll(_ town: TownMap) -> some View {
         let tile: CGFloat = (fold.isOpen ? 26 : 16) * zoom
         let side = tile * CGFloat(TownMap.size)
-        return ZStack(alignment: .bottomTrailing) {
-            ScrollView([.horizontal, .vertical], showsIndicators: false) {
+        return ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: side, height: side)
@@ -149,17 +235,8 @@ struct TownView: View {
                 .background(Color(hex: 0xE9EEF6))
             }
             .defaultScrollAnchor(.center)
-            .frame(height: fold.isOpen ? 400 : 340)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
-
-            VStack(spacing: 8) {
-                zoomButton("plus", String(localized: "Zoom in")) { zoom = min(2, zoom + 0.25) }
-                zoomButton("minus", String(localized: "Zoom out")) { zoom = max(0.75, zoom - 0.25) }
-            }
-            .padding(10)
-        }
     }
 
     /// A house on the map, drawn as on the board. Windows are lit when that cat is home, with her face in one.
@@ -180,6 +257,45 @@ struct TownView: View {
                 .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
         }
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// Where the town's buttons lead, shared by the phone and open Duo layouts.
+private struct TownDestinations: ViewModifier {
+    @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
+    @Binding var showingFriends: Bool
+    @Binding var showingProjects: Bool
+    @Binding var addingFriend: Bool
+    @Binding var showingPostcard: Bool
+
+    func body(content: Content) -> some View {
+        content
+        .navigationDestination(isPresented: $showingFriends) {
+            if DemoOptions.screen == "friendTown" {
+                FriendTownView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
+            } else if DemoOptions.screen == "visit" {
+                VisitView(friendID: DemoOptions.value(after: "-visitFriend") ?? "jamie")
+            } else {
+                FriendsListView()
+            }
+        }
+        .navigationDestination(isPresented: $showingProjects) { ProjectsView() }
+        .sheet(isPresented: $addingFriend) { AddFriendView() }
+        .sheet(isPresented: $showingPostcard) { TownPostcardView() }
+        .sheet(isPresented: Binding(get: { friends.justOpened != nil }, set: { if !$0 { friends.justOpened = nil } })) {
+            if let project = friends.justOpened {
+                ProjectOpenedView(project: project).presentationDetents([.medium])
+                    .presentationBackground(Theme.cream)
+            }
+        }
+        .sheet(isPresented: Binding(get: { !game.pendingLand.isEmpty }, set: { if !$0 { game.pendingLand = [] } })) {
+            if let place = game.pendingLand.first {
+                NewLandView(place: place) { game.pendingLand.removeFirst() }
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(Theme.cream)
+            }
+        }
     }
 }
 

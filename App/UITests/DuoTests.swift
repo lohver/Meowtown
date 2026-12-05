@@ -97,11 +97,17 @@ final class DuoTests: XCTestCase {
     // DUO-03
     func testDuo03_town() {
         launch("-demoPlayer", "-screen", "town")
-        XCTAssertTrue(app.buttons["Share your town"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 15))
         check("town")
         let map = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Town map'")).firstMatch
         XCTAssertTrue(map.exists)
         XCTAssertTrue(map.frame.minX < foldStrip().minX && map.frame.maxX > foldStrip().maxX, "The map fills the screen across the fold")
+        // As on the board (Duo5): the map uses the whole screen, with the cards floating over it.
+        let root = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(map.frame.width, root.width * 0.95, "The map is full width")
+        XCTAssertGreaterThan(map.frame.height, root.height * 0.9, "The map is full height")
+        XCTAssertLessThan(app.buttons["Friends"].frame.maxX, foldStrip().minX, "Town buttons sit in the left half")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Next area'")).firstMatch.exists, "Next area card")
     }
 
     // DUO-04
@@ -178,7 +184,7 @@ final class DuoTests: XCTestCase {
         XCTAssertTrue(town.waitForExistence(timeout: 15))
         XCTAssertGreaterThan(app.buttons["Home"].frame.minX, foldStrip().maxX, "The tabs sit in the right half")
         town.tap()
-        XCTAssertTrue(app.buttons["Share your town"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 5))
         check("tabs")
     }
 
