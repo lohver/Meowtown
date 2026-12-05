@@ -171,9 +171,7 @@ struct TownView: View {
             .accessibilityLabel(spoken)
     }
 
-    private func roofColour(_ index: Int) -> Color {
-        [Color(hex: 0x534AB7), Color(hex: 0x185FA5), Color(hex: 0x3B6D11), Color(hex: 0x0F6E56), Color(hex: 0x993556)][index % 5]
-    }
+    private func roofColour(_ index: Int) -> Color { TownHouse.roofColour(index) }
 
     private func zoomButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -362,6 +360,11 @@ struct AnyButtonStyle: ButtonStyle {
 /// The board's town house in pixels: a roof in the owner's colour, two windows, a door with a brass knob.
 /// The windows glow when that cat is home, and her face shows in the right one; dark when she's out or asleep.
 struct TownHouse: View {
+    /// Each friend's roof colour, the same on the map and the postcard.
+    static func roofColour(_ index: Int) -> Color {
+        [Color(hex: 0x534AB7), Color(hex: 0x185FA5), Color(hex: 0x3B6D11), Color(hex: 0x0F6E56), Color(hex: 0x993556)][index % 5]
+    }
+
     let roof: Color
     let coat: Coat
     let isHome: Bool

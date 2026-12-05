@@ -175,8 +175,9 @@ struct TownPostcardView: View {
     }
 
     private var card: some View {
-        TownPostcardCard(title: title, town: game.town, friendCount: friends.friends.count,
-                         buildings: game.builtBuildings, coat: game.player?.coat ?? .calico)
+        TownPostcardCard(title: title, town: game.town,
+                         houses: friends.friends.map { .init(coat: $0.coat, isHome: $0.status.activity == .atHome) },
+                         buildings: game.builtBuildings, coat: game.player?.coat ?? .calico, isHome: !game.isRunningNow)
     }
 
     private func render() {
@@ -194,9 +195,12 @@ struct TownPostcardView: View {
 struct TownPostcardCard: View {
     let title: String
     let town: TownMap
-    let friendCount: Int
+    /// Friends' houses, nearest first: whose cat lives there and whether she's home. No names.
+    struct House { let coat: Coat; let isHome: Bool }
+    let houses: [House]
     let buildings: [BuildingKind]
     let coat: Coat
+    let isHome: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -206,16 +210,25 @@ struct TownPostcardCard: View {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: tile * CGFloat(TownMap.size), height: tile * CGFloat(TownMap.size))
-                    roof(at: TownMap.myHouseTile, tile: tile, colour: Color(hex: 0xD85A30))
-                    ForEach(0..<friendCount, id: \.self) { index in
+                    house(at: TownMap.myHouseTile, tile: tile, colour: Color(hex: 0xD85A30), coat: coat, isHome: isHome)
+                    ForEach(Array(houses.enumerated()), id: \.offset) { index, home in
                         let spot = TownMap.houseTile(forFriendAt: index)
-                        if town.isUncovered(spot) { roof(at: spot, tile: tile, colour: Color(hex: 0x534AB7)) }
+                        if town.isUncovered(spot) {
+                            house(at: spot, tile: tile, colour: TownHouse.roofColour(index), coat: home.coat, isHome: home.isHome)
+                        }
                     }
                     ForEach(buildings, id: \.self) { building in
                         if town.isUncovered(building.tile) {
-                            BuildingArt(kind: building)
-                                .frame(width: tile * 2.4)
-                                .offset(x: CGFloat(building.tile.x) * tile - tile * 0.7, y: CGFloat(building.tile.y) * tile - tile * 0.6)
+                            // Places keep their names; only friends' names are left off.
+                            VStack(spacing: 1) {
+                                BuildingArt(kind: building).frame(width: tile * 2.4)
+                                Text(building.localizedName)
+                                    .font(.pixel(max(7, tile * 0.5)))
+                                    .foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 2)
+                                    .background(Color.white)
+                            }
+                            .offset(x: CGFloat(building.tile.x) * tile - tile * 0.7, y: CGFloat(building.tile.y) * tile - tile * 0.6)
                         }
                     }
                 }
@@ -229,7 +242,7 @@ struct TownPostcardCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Map of the explored town with \(friendCount) friends' houses"))
+            .accessibilityLabel(Text("Map of the explored town with \(houses.count) friends' houses"))
 
             Text(title).font(.pixel(22)).foregroundStyle(Theme.ink)
             Text(caption).font(.subheadline).foregroundStyle(Theme.ink)
@@ -252,9 +265,9 @@ struct TownPostcardCard: View {
         }
     }
 
-    private func roof(at spot: TownMap.Tile, tile: CGFloat, colour: Color) -> some View {
-        // The same house as the town map, without a name.
-        TownHouse(roof: colour, coat: .calico, isHome: false, label: nil, width: tile * 1.8)
+    private func house(at spot: TownMap.Tile, tile: CGFloat, colour: Color, coat: Coat, isHome: Bool) -> some View {
+        // The same house as the town map: the cat who lives there in the window when she's home, but no name.
+        TownHouse(roof: colour, coat: coat, isHome: isHome, label: nil, width: tile * 1.8)
             .offset(x: CGFloat(spot.x) * tile - tile * 0.4, y: CGFloat(spot.y) * tile - tile * 1.2)
     }
 }

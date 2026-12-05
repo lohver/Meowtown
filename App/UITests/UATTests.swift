@@ -335,6 +335,8 @@ final class UATTests: XCTestCase {
         XCTAssertFalse(card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Jamie'")).firstMatch.exists,
                        "No friend is named on the postcard")
         wait(button("Share postcard"))
+        XCTAssertTrue(card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Café'")).firstMatch.exists,
+                      "Place names stay on the postcard")
     }
 
     func testUAT50_kitchenTreats() {
