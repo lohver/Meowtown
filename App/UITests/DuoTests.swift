@@ -83,8 +83,17 @@ final class DuoTests: XCTestCase {
     func testDuo01_homeTwoRooms() {
         launch("-demoPlayer", "-demoHour", "9")
         check("home")
-        XCTAssertGreaterThanOrEqual(app.descendants(matching: .any).matching(identifier: "roomScene").count, 2,
-                                    "Two rooms side by side")
+        let scenes = app.descendants(matching: .any).matching(identifier: "roomScene")
+        XCTAssertGreaterThanOrEqual(scenes.count, 2, "Two rooms side by side")
+        // As on the board (Duo1): the rooms join edge to edge across the whole width.
+        let root = app.windows.firstMatch.frame
+        XCTAssertLessThan(scenes.element(boundBy: 0).frame.minX, root.minX + 2, "Rooms start at the left edge")
+        XCTAssertGreaterThan(scenes.element(boundBy: 1).frame.maxX, root.maxX - 2, "Rooms reach the right edge")
+        for name in ["Decorate", "Cosy mode, full screen", "Activity", "Me"] {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.exists, "\(name) in the header")
+            XCTAssertGreaterThan(button.frame.minX, foldStrip().maxX, "\(name) sits in the right half")
+        }
     }
 
     // DUO-02
@@ -92,6 +101,11 @@ final class DuoTests: XCTestCase {
         launch("-demoPlayer", "-demoHour", "20", "-screen", "tapMochi")
         XCTAssertTrue(app.buttons["Treat"].waitForExistence(timeout: 15))
         check("tap-mochi")
+        // As on the board (DuoM): the buttons on the left, what she says and the bond on the right.
+        XCTAssertLessThan(app.buttons["Treat"].frame.maxX, foldStrip().minX, "Actions in the left half")
+        let bond = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bond with'")).firstMatch
+        XCTAssertTrue(bond.exists)
+        XCTAssertGreaterThan(bond.frame.minX, foldStrip().maxX, "The bond in the right half")
     }
 
     // DUO-03

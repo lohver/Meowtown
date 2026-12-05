@@ -89,14 +89,17 @@ struct ScreenHeader<Leading: View>: View {
     var leading: Leading
     var onBell: () -> Void
     var onMe: () -> Void
+    /// Extra round buttons before the bell, such as Decorate and Cosy mode on the open Duo home.
+    var extras: AnyView?
 
     init(subtitle: String, title: String, onBell: @escaping () -> Void = {}, onMe: @escaping () -> Void = {},
-         @ViewBuilder leading: () -> Leading) {
+         extras: AnyView? = nil, @ViewBuilder leading: () -> Leading) {
         self.subtitle = subtitle
         self.title = title
         self.leading = leading()
         self.onBell = onBell
         self.onMe = onMe
+        self.extras = extras
     }
 
     var body: some View {
@@ -111,6 +114,7 @@ struct ScreenHeader<Leading: View>: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
+            if let extras { extras }
             Button(action: onBell) {
                 Image(systemName: "bell")
                     .font(.system(size: 18, weight: .medium))

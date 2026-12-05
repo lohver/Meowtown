@@ -27,22 +27,22 @@ struct HomeView: View {
         let mochiRoom = game.mochiRoom
         let current = viewing ?? mochiRoom
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                ScreenHeader(subtitle: stepsLine, title: fold.isOpen ? pairTitle(current) : current.displayName,
-                             onBell: { showingActivity = true }, onMe: { showingMe = true }) {
-                    Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
-                }
-                if fold.isOpen {
-                    openDuo(current: current, mochiRoom: mochiRoom)
-                } else {
+            if fold.isOpen {
+                openDuo(current: current, mochiRoom: mochiRoom)
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    ScreenHeader(subtitle: stepsLine, title: current.displayName,
+                                 onBell: { showingActivity = true }, onMe: { showingMe = true }) {
+                        Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
+                    }
                     roomView(current, mochiRoom: mochiRoom)
                     RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
                             mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
                     dayCards
                     friendCards(current: current, mochiRoom: mochiRoom)
                 }
+                .padding(16)
             }
-            .padding(16)
         }
         .background(Theme.cream)
         .refreshable { await game.refresh() }
@@ -74,7 +74,7 @@ struct HomeView: View {
 
     // MARK: - Pieces shared by the phone and the open Duo
 
-    private func roomView(_ room: RoomKind, mochiRoom: RoomKind) -> some View {
+    private func roomView(_ room: RoomKind, mochiRoom: RoomKind, joined: Bool = false) -> some View {
         ZStack(alignment: .topTrailing) {
             RoomScene(room: room, evening: game.isEvening, shelf: game.shelfKinds,
                       coat: game.player?.coat ?? .calico,
@@ -86,7 +86,8 @@ struct HomeView: View {
                       onCorkboard: { showingGuestBook = true },
                       guests: room == .livingRoom ? friends.visitors.map(\.coat) : [],
                       showsCat: room == mochiRoom,
-                      accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom))
+                      accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
+                      cornerRadius: joined ? 0 : 18)
                 .accessibilityIdentifier("roomScene")
                 .onTapGesture { if room == mochiRoom { openActions() } }
                 .gesture(DragGesture(minimumDistance: 30).onEnded { value in
@@ -94,6 +95,13 @@ struct HomeView: View {
                 })
                 .accessibilityAddTraits(room == mochiRoom ? .isButton : [])
                 .accessibilityHint(room == mochiRoom ? Text("Opens things to do with \(game.catName)") : Text(""))
+            if !joined { roomButtons(room) }
+        }
+    }
+
+    /// Decorate, cook and Cosy mode: on the room on the phone, in the header on the open Duo (board Duo1).
+    @ViewBuilder private func roomButtons(_ room: RoomKind) -> some View {
+        ZStack(alignment: .topTrailing) {
             Button { showingCosy = true } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -184,35 +192,92 @@ struct HomeView: View {
     }
 
     private func pairTitle(_ room: RoomKind) -> String {
-        ListFormatter.localizedString(byJoining: pair(for: room).map(\.displayName))
+        // Sentence case: "Living room and kitchen".
+        let names = pair(for: room).enumerated().map { $0.offset == 0 ? $0.element.displayName : $0.element.displayName.lowercased() }
+        return ListFormatter.localizedString(byJoining: names)
     }
 
-    /// Two neighbouring rooms either side of the fold, joined by a doorway. Everything tappable stays in a half.
+    /// The open Duo, as on the board (Duo1 and DuoM): the header across the top with the room buttons beside the bell,
+    /// two neighbouring rooms joined edge to edge across the whole width, then the cards in either half.
+    /// The scene may cross the fold; every button and card stays in a half.
     @ViewBuilder private func openDuo(current: RoomKind, mochiRoom: RoomKind) -> some View {
         let rooms = pair(for: current)
-        let mochiOnRight = rooms.count > 1 && rooms[1] == mochiRoom
-        FoldSplit {
-            roomView(rooms[0], mochiRoom: mochiRoom)
-        } trailing: {
-            if rooms.count > 1 {
-                roomView(rooms[1], mochiRoom: mochiRoom)
-            } else {
-                NextRoomCard { showingHouse = true }
+        let mochiShown = rooms.contains(mochiRoom)
+        VStack(alignment: .leading, spacing: 14) {
+            ScreenHeader(subtitle: stepsLine, title: pairTitle(current),
+                         onBell: { showingActivity = true }, onMe: { showingMe = true },
+                         extras: AnyView(duoHeaderButtons(rooms))) {
+                Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
             }
+            .padding(.horizontal, 16)
+            GeometryReader { geo in
+                let width = geo.size.width / 2
+                HStack(spacing: 0) {
+                    roomView(rooms[0], mochiRoom: mochiRoom, joined: true)
+                        .frame(width: width, height: width * 0.75)
+                    if rooms.count > 1 {
+                        roomView(rooms[1], mochiRoom: mochiRoom, joined: true)
+                            .frame(width: width, height: width * 0.75)
+                    } else {
+                        NextRoomCard { showingHouse = true }
+                            .padding(16)
+                            .frame(width: width, height: width * 0.75)
+                    }
+                }
+                // The board shows the middle of each room: floor to the top of the window.
+                .frame(height: geo.size.height, alignment: .bottom)
+                .clipped()
+            }
+            .frame(height: Self.duoSceneHeight)
+            FoldSplit {
+                VStack(alignment: .leading, spacing: 14) {
+                    RoomBar(rooms: pairs.map { $0[0] }, current: Binding(get: { rooms[0] }, set: { viewing = $0 }),
+                            mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
+                    if actionsOpen && mochiShown {
+                        ActionBar(message: $bubble, onPlay: { showingPlay = true }, onDressUp: { showingDressUp = true },
+                                  onPhoto: { showingPhoto = true }, onClose: { withAnimation { actionsOpen = false } }, part: .buttons)
+                    } else {
+                        dayCards
+                    }
+                }
+            } trailing: {
+                VStack(alignment: .leading, spacing: 14) {
+                    if actionsOpen && mochiShown {
+                        ActionBar(message: $bubble, onPlay: {}, onDressUp: {}, onPhoto: {}, onClose: {}, part: .talk)
+                    } else {
+                        friendCards(current: current, mochiRoom: mochiRoom)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
         }
-        FoldSplit {
-            VStack(alignment: .leading, spacing: 14) {
-                RoomBar(rooms: pairs.map { $0[0] }, current: Binding(get: { rooms[0] }, set: { viewing = $0 }),
-                        mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
-                if actionsOpen && !mochiOnRight { actionBar }
-                dayCards
+        .padding(.top, 16)
+    }
+
+    /// About the height the board gives the rooms on the open Duo's 626-point-tall screen.
+    static let duoSceneHeight: CGFloat = 250
+
+    /// Decorate (and Cook when the kitchen is showing) and Cosy mode, in the header on the open Duo.
+    private func duoHeaderButtons(_ rooms: [RoomKind]) -> some View {
+        HStack(spacing: 8) {
+            if rooms.contains(.livingRoom) {
+                headerButton("sofa", String(localized: "Decorate")) { showingDecorate = true }
             }
-        } trailing: {
-            VStack(alignment: .leading, spacing: 14) {
-                if actionsOpen && mochiOnRight { actionBar }
-                friendCards(current: current, mochiRoom: mochiRoom)
+            if rooms.contains(.kitchen) {
+                headerButton("frying.pan", String(localized: "Cook treats")) { showingKitchen = true }
             }
+            headerButton("arrow.up.left.and.arrow.down.right", String(localized: "Cosy mode, full screen")) { showingCosy = true }
         }
+    }
+
+    private func headerButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.ink)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(Theme.card, in: Circle())
+        }
+        .accessibilityLabel(Text(label))
     }
 
     private func openActions() {

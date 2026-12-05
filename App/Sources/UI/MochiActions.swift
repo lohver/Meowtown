@@ -10,10 +10,23 @@ struct ActionBar: View {
     var onDressUp: () -> Void
     var onPhoto: () -> Void
     var onClose: () -> Void
+    /// The open Duo splits the bar as on the board (DuoM): buttons on the left, what she says and the bond on the right.
+    enum Part { case all, buttons, talk }
+    var part: Part = .all
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SpeechBubble(text: message)
+            if part != .buttons { SpeechBubble(text: message) }
+            if part != .talk { buttons }
+            if part != .buttons { BondCard() }
+            if part != .talk {
+                Button("Done", action: onClose)
+                    .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+    }
+
+    private var buttons: some View {
             HStack(spacing: 8) {
                 action(String(localized: "Pet"), "hand.raised") {
                     game.cuddle()
@@ -36,10 +49,6 @@ struct ActionBar: View {
                 action(String(localized: "Dress up"), "tshirt") { onDressUp() }
                 action(String(localized: "Photo"), "camera") { onPhoto() }
             }
-            BondCard()
-            Button("Done", action: onClose)
-                .buttonStyle(SecondaryButtonStyle())
-        }
     }
 
     private func action(_ title: String, _ symbol: String, run: @escaping () -> Void) -> some View {

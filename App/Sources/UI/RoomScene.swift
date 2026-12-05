@@ -50,6 +50,8 @@ struct RoomScene: View {
     var guests: [Coat] = []
     var showsCat = true
     var accessibilityText: Text
+    /// Rounded on the phone; square when two rooms join edge to edge on the open Duo.
+    var cornerRadius: CGFloat = 18
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -89,7 +91,7 @@ struct RoomScene: View {
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
         .accessibilityActions {
