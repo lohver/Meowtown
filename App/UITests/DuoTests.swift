@@ -173,21 +173,30 @@ final class DuoTests: XCTestCase {
     }
 
     // DUO-10
-    func testDuo10_houseAsSidePanel() {
+    func testDuo10_houseAcrossBothHalves() {
         launch("-demoPlayer", "-demoHour", "9", "-screen", "house")
         XCTAssertTrue(app.buttons["Room"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "roomScene").firstMatch.exists, "The room stays in view beside the house")
         check("house")
-        XCTAssertGreaterThan(app.buttons["Room"].frame.minX, foldStrip().maxX, "The panel's own close button sits in the panel")
+        // As on the board (DuoB): the house on the left, the selected room large on the right.
+        let preview = app.descendants(matching: .any).matching(identifier: "roomScene").firstMatch
+        XCTAssertTrue(preview.exists)
+        XCTAssertGreaterThan(preview.frame.minX, foldStrip().maxX, "The room preview is in the right half")
+        let bedroom = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bedroom'")).firstMatch
+        XCTAssertTrue(bedroom.exists)
+        XCTAssertLessThan(bedroom.frame.maxX, foldStrip().minX, "The house is in the left half")
+        bedroom.tap()
+        XCTAssertTrue(app.buttons["Go to the bedroom"].waitForExistence(timeout: 3), "Tapping a room previews it first")
         app.buttons["Room"].tap()
-        XCTAssertFalse(app.buttons["Room"].waitForExistence(timeout: 2), "Room closes the panel")
+        XCTAssertFalse(app.buttons["Room"].waitForExistence(timeout: 2), "Room goes back")
     }
 
     // DUO-11
-    func testDuo11_dressUpAsSidePanel() {
+    func testDuo11_dressUpAcrossBothHalves() {
         launch("-demoPlayer", "-screen", "dressUp")
-        sleep(2)
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 15))
         check("dress-up")
+        // As on the board (DuoC): your cat large on the left, the outfits on the right.
+        XCTAssertGreaterThan(app.buttons["Head"].frame.minX, foldStrip().maxX, "Outfits in the right half")
     }
 
     // DUO-12

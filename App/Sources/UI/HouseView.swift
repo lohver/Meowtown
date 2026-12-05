@@ -8,6 +8,9 @@ struct HouseView: View {
     var current: RoomKind
     var onPick: (RoomKind) -> Void
     @State private var building: RoomKind? = DemoOptions.screen == "buildRoom" ? .bathroom : nil
+    /// On the open Duo a tapped room is previewed on the right first, as on the board (DuoB).
+    @State private var preview: RoomKind?
+    @Environment(\.fold) private var fold
 
     /// Room boxes on the 320 x 330 dollhouse grid.
     static let boxes: [RoomKind: CGRect] = [
@@ -20,20 +23,17 @@ struct HouseView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    house
-                    Label("Tap a room to go in. Tap an empty plot to build.", systemImage: "hand.tap")
-                        .font(.footnote).foregroundStyle(Theme.ink2)
-                        .frame(maxWidth: .infinity)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(roomsLine).font(.headline).foregroundStyle(Theme.ink)
-                        Text("Each room adds seats for visiting cats.")
-                            .font(.footnote).foregroundStyle(Theme.ink2)
+            Group {
+                if fold.isOpen {
+                    HStack(alignment: .top, spacing: fold.foldWidth) {
+                        ScrollView { overview.padding(16) }
+                            .frame(maxWidth: .infinity)
+                        ScrollView { previewPane.padding(16) }
+                            .frame(maxWidth: .infinity)
                     }
-                    .card()
+                } else {
+                    ScrollView { overview.padding(16) }
                 }
-                .padding(16)
             }
             .background(Theme.cream)
             .navigationTitle(Text("\(game.catName)'s house"))
@@ -47,6 +47,44 @@ struct HouseView: View {
                 BuildRoomView(kind: kind)
             }
         }
+    }
+
+    /// The selected room, large, with a way in.
+    private var previewPane: some View {
+        let room = preview ?? current
+        return VStack(alignment: .leading, spacing: 14) {
+            RoomScene(room: room, evening: game.isEvening, shelf: game.shelfKinds,
+                      coat: game.player?.coat ?? .calico,
+                      pose: room == game.mochiRoom ? game.mochiPose : .sitting,
+                      outfits: game.player?.outfitsWorn ?? [],
+                      furniture: room == .livingRoom ? game.placedFurniture : [],
+                      wall: game.player?.wall ?? .cream,
+                      showsCat: room == game.mochiRoom,
+                      accessibilityText: Text(room.localizedName))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(room.localizedName).font(.headline).foregroundStyle(Theme.ink)
+                Text("Tap another room to see it here.").font(.subheadline).foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+            Button("Go to the \(room.localizedName.lowercased())") { onPick(room); dismiss() }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    private var overview: some View {
+                VStack(alignment: .leading, spacing: 14) {
+                    house
+                    Label("Tap a room to go in. Tap an empty plot to build.", systemImage: "hand.tap")
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                        .frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(roomsLine).font(.headline).foregroundStyle(Theme.ink)
+                        Text("Each room adds seats for visiting cats.")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                    .card()
+                }
     }
 
     private var roomsLine: String {
@@ -88,7 +126,9 @@ struct HouseView: View {
     }
 
     private func roomButton(_ kind: RoomKind, _ box: CGRect, _ s: CGFloat) -> some View {
-        Button { onPick(kind); dismiss() } label: {
+        Button {
+            if fold.isOpen { preview = kind } else { onPick(kind); dismiss() }
+        } label: {
             ZStack(alignment: .topLeading) {
                 // Rooms with no furniture drawn in the dollhouse art get their wall colour.
                 if kind == .bathroom { Rectangle().fill(Color(hex: 0xDFF1EE)) }

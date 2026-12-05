@@ -168,49 +168,72 @@ struct PlayView: View {
 /// Dress up: head and neck outfits, all earned by walking.
 struct DressUpView: View {
     @Environment(GameStore.self) private var game
+    @Environment(\.fold) private var fold
     @Dismiss private var dismiss
     @State private var slot: OutfitSlot = .head
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    ZStack(alignment: .bottom) {
-                        Theme.peach
-                        PixelSprite(grid: SpriteGrids.sit, coat: game.player?.coat ?? .calico, scale: 10,
-                                    outfits: game.player?.outfitsWorn ?? [])
-                            .padding(.bottom, 20)
+            Group {
+                if fold.isOpen {
+                    // As on the board (DuoC): your cat large on the left, the outfits on the right.
+                    HStack(alignment: .top, spacing: fold.foldWidth) {
+                        preview(height: nil).padding(16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        ScrollView { choices.padding(16) }
+                            .frame(maxWidth: .infinity)
                     }
-                    .frame(height: 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(wearingDescription))
-
-                    Picker(String(localized: "Slot"), selection: $slot) {
-                        Text("Head").tag(OutfitSlot.head)
-                        Text("Neck").tag(OutfitSlot.neck)
-                    }
-                    .pickerStyle(.segmented)
-
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                        ForEach(Outfit.allCases.filter { $0.slot == slot }) { outfit in
-                            OutfitTile(outfit: outfit,
-                                       earned: game.earnedOutfits.contains(outfit),
-                                       worn: game.player?.outfitsWorn.contains(outfit) == true,
-                                       coat: game.player?.coat ?? .calico) {
-                                game.toggle(outfit)
-                            }
+                } else {
+                    ScrollView {
+                        VStack(spacing: 16) {
+                            preview(height: 260)
+                            choices
                         }
+                        .padding(16)
                     }
-                    Text("Outfits are earned by walking.")
-                        .font(.footnote).foregroundStyle(Theme.ink2)
                 }
-                .padding(16)
             }
             .background(Theme.cream)
             .navigationTitle(Text("Dress up"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    private func preview(height: CGFloat?) -> some View {
+        ZStack(alignment: .bottom) {
+            Theme.peach
+            PixelSprite(grid: SpriteGrids.sit, coat: game.player?.coat ?? .calico, scale: fold.isOpen ? 14 : 10,
+                        outfits: game.player?.outfitsWorn ?? [])
+                .padding(.bottom, 20)
+        }
+        .frame(maxHeight: height ?? .infinity)
+        .frame(height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .accessibilityElement()
+        .accessibilityLabel(Text(wearingDescription))
+    }
+
+    private var choices: some View {
+        VStack(spacing: 16) {
+            Picker(String(localized: "Slot"), selection: $slot) {
+                Text("Head").tag(OutfitSlot.head)
+                Text("Neck").tag(OutfitSlot.neck)
+            }
+            .pickerStyle(.segmented)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                ForEach(Outfit.allCases.filter { $0.slot == slot }) { outfit in
+                    OutfitTile(outfit: outfit,
+                               earned: game.earnedOutfits.contains(outfit),
+                               worn: game.player?.outfitsWorn.contains(outfit) == true,
+                               coat: game.player?.coat ?? .calico) {
+                        game.toggle(outfit)
+                    }
+                }
+            }
+            Text("Outfits are earned by walking.")
+                .font(.footnote).foregroundStyle(Theme.ink2)
         }
     }
 

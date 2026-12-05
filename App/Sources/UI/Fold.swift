@@ -133,6 +133,12 @@ extension View {
     func panelSheet<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Panel) -> some View {
         modifier(PanelSheet(isPresented: isPresented, panel: content))
     }
+
+    /// A sheet on the phone; the whole screen on the open Duo, for screens the board lays out across both halves
+    /// (House, Dress up).
+    func wholeScreenOnDuo<Screen: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Screen) -> some View {
+        modifier(WholeScreenOnDuo(isPresented: isPresented, screen: content))
+    }
 }
 
 /// Holds the side panel shown on the open Duo. It's drawn at the app's root, outside every screen's
@@ -169,6 +175,25 @@ struct PanelOverlay: View {
                 .shadow(color: .black.opacity(0.12), radius: 12, x: -2)
                 .transition(.move(edge: .trailing))
                 .accessibilityAddTraits(.isModal)
+        }
+    }
+}
+
+private struct WholeScreenOnDuo<Screen: View>: ViewModifier {
+    @Environment(\.fold) private var fold
+    @Binding var isPresented: Bool
+    let screen: () -> Screen
+
+    func body(content: Content) -> some View {
+        if fold.isOpen {
+            content.fullScreenCover(isPresented: $isPresented) {
+                screen().environment(\.panelClose, nil).environment(\.fold, fold)
+            }
+        } else {
+            content.sheet(isPresented: $isPresented) {
+                screen().environment(\.panelClose, nil)
+                    .presentationBackground(Theme.cream)
+            }
         }
     }
 }

@@ -58,11 +58,11 @@ struct HomeView: View {
             DecorateView()
         }
         .panelSheet(isPresented: $showingKitchen) { KitchenView() }
-        .panelSheet(isPresented: $showingHouse) {
+        .wholeScreenOnDuo(isPresented: $showingHouse) {
             HouseView(current: current) { viewing = $0 }
         }
         .panelSheet(isPresented: $showingPlay) { PlayView() }
-        .panelSheet(isPresented: $showingDressUp) { DressUpView() }
+        .wholeScreenOnDuo(isPresented: $showingDressUp) { DressUpView() }
         .panelSheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
         .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
         .navigationDestination(isPresented: $showingMe) { MeView() }
