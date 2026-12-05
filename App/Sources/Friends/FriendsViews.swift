@@ -86,6 +86,7 @@ struct ActivityView: View {
     @Environment(\.fold) private var fold
     @State private var selected: String?
     @State private var visiting: String?
+    @State private var profile: String?
 
     var body: some View {
         Group {
@@ -300,7 +301,9 @@ struct FriendsListView: View {
                             .listRowBackground((selected ?? friends.friends.first?.id) == friend.id ? Theme.card : Color.white)
                             .accessibilityAddTraits((selected ?? friends.friends.first?.id) == friend.id ? .isSelected : [])
                     } else {
-                        NavigationLink { FriendProfileView(friendID: friend.id) } label: { row(friend) }
+                        // A plain row, as on the board (V1): no arrow on the right.
+                        Button { profile = friend.id } label: { row(friend).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
                     }
                 }
             }
@@ -315,6 +318,7 @@ struct FriendsListView: View {
         .background(Theme.cream)
         .refreshable { await friends.refresh() }
         .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
+        .navigationDestination(item: $profile) { FriendProfileView(friendID: $0) }
     }
 
     /// Today's newest visit or gift, for the card at the top.

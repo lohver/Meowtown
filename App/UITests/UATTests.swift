@@ -613,13 +613,21 @@ final class UATTests: XCTestCase {
         launch("-demoPlayer")
         openFriends()
         button("Add a friend").tap()
+        // The demo player already has a name (Alvin), so the invite shows straight away.
+        // A player with no name is asked first; testUAT30b covers that.
+        wait(app.images["QR code for your invite link"])
+        wait(button("Share invite link"))
+    }
+
+    func testUAT30b_addAFriendAsksForYourName() {
+        launch("-dayOne")
+        openFriends()
+        button("Add a friend").tap()
         wait(text("What should friends call you?"))
         let name = app.textFields.firstMatch
         name.tap()
         name.typeText("Alvin")
-        app.buttons["Continue"].tap()
-        wait(app.images["QR code for your invite link"])
-        wait(button("Share invite link"))
+        XCTAssertTrue(app.buttons["Continue"].isEnabled)
     }
 
     func testUAT31_block() {

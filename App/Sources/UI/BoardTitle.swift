@@ -40,7 +40,7 @@ struct BoardTitle: ViewModifier {
                     .lineLimit(1)
             }
             title
-                .font(.pixel(22))
+                .font(.pixel(26))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
