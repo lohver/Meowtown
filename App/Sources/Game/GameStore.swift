@@ -439,7 +439,7 @@ final class GameStore {
         var newFinds: [NewFind] = []
         for threshold in findSchedule.crossed(from: oldFindSteps, to: newFindSteps) where !awarded.contains(threshold.steps) {
             awarded.append(threshold.steps)
-            let kind = threshold.reward ?? surprise(for: record.day)
+            let kind = threshold.reward ?? nextSurprise(for: player)
             if threshold.reward == nil { meetCat("biscuit") }
             addFind(kind)
             record.findKinds.append(kind)
@@ -551,9 +551,12 @@ final class GameStore {
     }
 
     /// The goal surprise. Deterministic per day so a refresh never changes it.
-    private func surprise(for day: Date) -> FindKind {
-        let dayNumber = calendar.ordinality(of: .day, in: .era, for: day) ?? 0
-        return SurpriseRules.surprise(dayNumber: dayNumber, found: town.foundLandmarks)
+    /// The player's next goal surprise. Counted per player, not by date, so every kind comes round whichever days you walk.
+    private func nextSurprise(for player: Player) -> FindKind {
+        let offset = Int(player.createdAt.timeIntervalSince1970 / 86_400) % 97
+        let kind = SurpriseRules.surprise(number: player.surpriseCount, offset: offset, found: town.foundLandmarks)
+        player.surpriseCount += 1
+        return kind
     }
 
     private func addFind(_ kind: FindKind) {

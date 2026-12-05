@@ -43,40 +43,49 @@ public struct Shelf: Codable, Equatable, Sendable {
     }
 }
 
-/// The surprise at the goal. Places you've uncovered add their own finds, as the new land card promises.
+/// The surprise at the goal, counted per player so it doesn't depend on which days you walk.
+/// Every other surprise is a building material (wood, then stone); the rest rotate through the other finds,
+/// and places you've uncovered add their own finds to that rotation, as their cards promise. Each player
+/// starts the rotation at a different point. One surprise in 23 is a golden bell, one in 11 a paper lantern.
 public enum SurpriseRules {
     public static let basePool: [FindKind] = [.leaf, .flower, .shell, .twig, .wood, .stone]
-    /// One day in this many, the surprise is the rare golden bell; one in `lanternEvery`, a paper lantern.
+    public static let otherFinds: [FindKind] = [.leaf, .flower, .shell, .twig]
     public static let goldenBellEvery = 23
     public static let lanternEvery = 11
 
-    public static func pool(found: [TownMap.Landmark]) -> [FindKind] {
-        // Each place you've found adds its finds again, so they turn up more often.
-        basePool + found.flatMap(\.finds)
+    /// The finds that rotate between building materials, with places you've found adding theirs.
+    public static func rotation(found: [TownMap.Landmark]) -> [FindKind] {
+        otherFinds + found.flatMap(\.finds).filter { $0 != .wood && $0 != .stone }
     }
 
-    public static func surprise(dayNumber: Int, found: [TownMap.Landmark]) -> FindKind {
-        if dayNumber % goldenBellEvery == 0 { return .goldenBell }
-        if dayNumber % lanternEvery == 0 { return .lantern }
-        let pool = pool(found: found)
-        return pool[((dayNumber % pool.count) + pool.count) % pool.count]
+    /// The surprise for a player's `number`th goal surprise (counting from 0). `offset` varies the rotation per player.
+    public static func surprise(number: Int, offset: Int, found: [TownMap.Landmark]) -> FindKind {
+        let n = max(0, number)
+        if n % goldenBellEvery == goldenBellEvery - 1 { return .goldenBell }
+        if n % lanternEvery == lanternEvery - 1 { return .lantern }
+        if n % 2 == 0 { return (n / 2) % 2 == 0 ? .wood : .stone }
+        let others = rotation(found: found)
+        return others[((n / 2) + abs(offset)) % others.count]
     }
 }
 
 /// Roughly how many of each find one walker gets per day, used to size what rooms and buildings cost.
 /// Assumes the goal is reached about 5 days in 7: a fish most days, a yarn most days, one goal surprise
-/// rotating through six kinds, a paper lantern one goal day in eleven, and now and then a souvenir from wandering.
+/// (see SurpriseRules), and now and then a souvenir from wandering.
 public enum FindRates {
     public static let goalDaysPerDay = 5.0 / 7.0
 
     public static func perDay(_ kind: FindKind) -> Double {
-        let surprise = goalDaysPerDay / Double(SurpriseRules.basePool.count)
+        // Share of surprises that aren't a bell or a lantern; half of those are wood or stone.
+        let usable = 1 - 1 / Double(SurpriseRules.lanternEvery) - 1 / Double(SurpriseRules.goldenBellEvery)
+        let material = goalDaysPerDay * usable / 4
+        let other = goalDaysPerDay * usable / 2 / Double(SurpriseRules.otherFinds.count)
         let wander = 0.3 / Double(Wander.souvenirs.count)
         switch kind {
         case .fish: return 0.9
         case .yarn: return 0.8
-        case .wood, .stone: return surprise
-        case .leaf, .flower, .shell, .twig: return surprise + wander
+        case .wood, .stone: return material
+        case .leaf, .flower, .shell, .twig: return other + wander
         case .lantern: return goalDaysPerDay / Double(SurpriseRules.lanternEvery)
         case .goldenBell: return goalDaysPerDay / Double(SurpriseRules.goldenBellEvery)
         }

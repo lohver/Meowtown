@@ -133,10 +133,10 @@ public enum BuildingKind: String, Codable, CaseIterable, Sendable {
     /// with one friend, the hawker centre about four weeks with four friends, each giving about half their spares.
     public var needs: [FindKind: Int] {
         switch self {
-        case .park: return [.fish: 8, .leaf: 3, .flower: 2]
+        case .park: return [.fish: 8, .leaf: 2, .flower: 2]
         case .cafe: return [.fish: 10, .yarn: 10]
-        case .fountain: return [.shell: 3, .stone: 1, .fish: 4]
-        case .catTreePlaza: return [.yarn: 8, .twig: 3]
+        case .fountain: return [.shell: 2, .stone: 2, .fish: 4]
+        case .catTreePlaza: return [.yarn: 8, .twig: 2]
         case .hawkerCentre: return [.fish: 30, .wood: 6, .stone: 6, .lantern: 4]
         }
     }

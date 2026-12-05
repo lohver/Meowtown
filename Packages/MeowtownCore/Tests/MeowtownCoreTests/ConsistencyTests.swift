@@ -170,23 +170,33 @@ final class ConsistencyTests: XCTestCase {
     func testEveryFindCanBeFound() {
         var obtainable = Set<FindKind>()
         for threshold in FindSchedule.make(goal: 7_000, spreadAcrossGoal: true).thresholds { if let r = threshold.reward { obtainable.insert(r) } }
-        for day in 0..<400 { obtainable.insert(SurpriseRules.surprise(dayNumber: day, found: TownMap.landmarks)) }
+        for n in 0..<400 { obtainable.insert(SurpriseRules.surprise(number: n, offset: 3, found: TownMap.landmarks)) }
         obtainable.formUnion(Wander.souvenirs)
         XCTAssertEqual(obtainable, Set(FindKind.allCases), "Missing: \(Set(FindKind.allCases).subtracting(obtainable))")
     }
 
     func testLandmarkFindsReallyTurnUp() {
+        func count(_ find: FindKind, found: [TownMap.Landmark]) -> Int {
+            (0..<220).filter { SurpriseRules.surprise(number: $0, offset: 0, found: found) == find }.count
+        }
         for place in TownMap.landmarks {
-            let pool = SurpriseRules.pool(found: [place])
-            for find in place.finds {
-                XCTAssertGreaterThan(pool.filter { $0 == find }.count, SurpriseRules.basePool.filter { $0 == find }.count,
+            for find in place.finds where find != .wood && find != .stone {
+                XCTAssertGreaterThan(count(find, found: [place]), count(find, found: []),
                                      "\(place.name) makes \(find) more likely, as its card says")
             }
         }
     }
 
+    func testSurprisesDontDependOnWhichDaysYouWalk() {
+        // Every kind comes round within a couple of weeks of goal days, whatever the starting point.
+        for offset in 0..<10 {
+            let first = (0..<16).map { SurpriseRules.surprise(number: $0, offset: offset, found: []) }
+            for kind in SurpriseRules.basePool { XCTAssertTrue(first.contains(kind), "\(kind) by the 16th surprise, offset \(offset)") }
+        }
+    }
+
     func testRecipesOnlyUseFindsYouCanGet() {
-        var gettable = Set(SurpriseRules.basePool).union([.fish, .yarn]).union(Wander.souvenirs)
+        var gettable = Set(SurpriseRules.basePool).union([.fish, .yarn, .lantern]).union(Wander.souvenirs)
         gettable.formUnion(TownMap.landmarks.flatMap(\.finds))
         for room in RoomKind.allCases {
             for (find, _) in RoomRecipes.recipe(for: room)?.needs ?? [:] { XCTAssertTrue(gettable.contains(find), "\(room) needs \(find)") }

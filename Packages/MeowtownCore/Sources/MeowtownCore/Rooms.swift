@@ -13,12 +13,14 @@ public enum RoomRecipes {
     /// Every house starts with the living room. Room for Mochi and 3 visitors.
     public static let livingRoomSeats = 3
 
-    /// Proposed costs, sized for about one to three weeks of walking each (see DECISIONS.md).
+    /// Sized to habit formation (DECISIONS.md 2026-12-05): for someone reaching their goal about 5 days a week,
+    /// the kitchen comes in the first week, then about day 21, day 42, and the attic around day 66,
+    /// the average time a new habit takes to stick. ProgressionTests checks this.
     public static let all: [RoomRecipe] = [
-        RoomRecipe(kind: .kitchen, needs: [.fish: 6, .wood: 2, .stone: 1], guestSeats: 1),
-        RoomRecipe(kind: .bedroom, needs: [.yarn: 6, .wood: 3, .flower: 2], guestSeats: 1),
-        RoomRecipe(kind: .bathroom, needs: [.wood: 4, .stone: 3, .shell: 3], guestSeats: 1),
-        RoomRecipe(kind: .attic, needs: [.wood: 6, .twig: 4, .leaf: 3], guestSeats: 2),
+        RoomRecipe(kind: .kitchen, needs: [.fish: 4, .yarn: 2], guestSeats: 1),
+        RoomRecipe(kind: .bedroom, needs: [.yarn: 8, .wood: 3], guestSeats: 1),
+        RoomRecipe(kind: .bathroom, needs: [.wood: 3, .stone: 3, .shell: 2], guestSeats: 1),
+        RoomRecipe(kind: .attic, needs: [.wood: 5, .twig: 3, .leaf: 3], guestSeats: 2),
     ]
 
     public static func recipe(for kind: RoomKind) -> RoomRecipe? { all.first { $0.kind == kind } }

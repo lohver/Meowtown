@@ -28,7 +28,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Home
 
-- The house starts with the living room. The kitchen, bedroom, bathroom and attic are built with spare finds, never bought (costs in DECISIONS.md).
+- The house starts with the living room. The kitchen, bedroom, bathroom and attic are built with spare finds, never bought. Costs follow habit formation: a first room in the first week and the whole house around day 66 for a regular walker (DECISIONS.md).
 - Each room has seats for visiting cats. Cat furniture adds seats; decorations never take a seat. Starting living room: Mochi plus 3 guests.
 - Decorate: furniture earned by walking goes in the living room or is put away. Room themes come with the Shop (Phase 2).
 

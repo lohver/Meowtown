@@ -166,7 +166,7 @@ final class GameStoreTests: XCTestCase {
     func testChippingInBuildsTheKitchen() async throws {
         let (store, _) = try makeStore()
         await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
-        store.addFindsForTesting([.fish: 7, .wood: 3, .stone: 2])
+        store.addFindsForTesting([.fish: 5, .yarn: 3])
         store.chipIn(to: .kitchen)
         XCTAssertTrue(store.rooms.contains(.kitchen))
         XCTAssertEqual(store.shelf.count(of: .fish), 1, "The shelf keeps one of each")

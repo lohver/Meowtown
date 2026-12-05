@@ -244,28 +244,27 @@ final class RoomTests: XCTestCase {
 
     func testChipInUsesOnlySpares() {
         var shelf = Shelf()
-        shelf.add(.fish, count: 4)   // 3 spares
-        shelf.add(.wood, count: 1)   // no spares
+        shelf.add(.fish, count: 3)   // 2 spares
+        shelf.add(.yarn, count: 1)   // no spares
         var build = RoomBuild(kind: .kitchen)
         let used = build.chipIn(from: &shelf)
-        XCTAssertEqual(used[.fish], 3)
-        XCTAssertNil(used[.wood])
+        XCTAssertEqual(used[.fish], 2)
+        XCTAssertNil(used[.yarn])
         XCTAssertEqual(shelf.count(of: .fish), 1, "The shelf keeps one of each")
         XCTAssertFalse(build.isComplete)
-        XCTAssertEqual(build.stillNeeded(.fish), 3)
+        XCTAssertEqual(build.stillNeeded(.fish), 2)
     }
 
     func testChipInNeverOverfills() {
         var shelf = Shelf()
         shelf.add(.fish, count: 20)
-        shelf.add(.wood, count: 5)
-        shelf.add(.stone, count: 5)
+        shelf.add(.yarn, count: 5)
         var build = RoomBuild(kind: .kitchen)
         build.chipIn(from: &shelf)
         XCTAssertTrue(build.isComplete)
         XCTAssertEqual(build.progress, 1)
-        XCTAssertEqual(shelf.count(of: .fish), 14)
-        XCTAssertEqual(shelf.count(of: .wood), 3)
+        XCTAssertEqual(shelf.count(of: .fish), 16)
+        XCTAssertEqual(shelf.count(of: .yarn), 3)
     }
 
     func testSeats() {
