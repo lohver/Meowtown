@@ -204,4 +204,20 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(game.giveTreat(), .fish)
         XCTAssertNil(game.giveTreat(), "Only the last fish is left")
     }
+
+    func testCollectionCountsOnlyCatsYouCanMeet() async throws {
+        let (game, _) = try makeStore()
+        await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        XCTAssertEqual(CatCatalogue.metCount(game.catsMet, region: "SG"), 0, "Your own cat isn't counted")
+        game.meetCat("friend:jamie")
+        game.meetCat("biscuit")
+        XCTAssertEqual(CatCatalogue.metCount(game.catsMet, region: "SG"), 1, "Friends' cats aren't counted")
+    }
+
+    func testUncoveringALandmarkMeetsItsCat() async throws {
+        let (game, _) = try makeStore()
+        await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        game.receiveExploreHelp(areas: 60)
+        for id in ["koi", "bamboo", "pebble", "jasmine"] { XCTAssertTrue(game.catsMet.contains(id), id) }
+    }
 }

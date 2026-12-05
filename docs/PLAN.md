@@ -44,7 +44,8 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [ ] Encounter rules in Core: conditions, a chance per qualifying walk, certain within three; tests for each
 - [ ] Biscuit, Toast, Noodle, Sunday, the four landmark cats, Duchess at cat parties, the regional cat
 - [ ] Keepsakes: collar bell, sun hat, striped scarf, picnic blanket, fish cushion, bamboo plant, smooth stone, flower crown, party crown; rain hat moves to a 7-day streak
-- [ ] The rest of the 40 everyday cats: draft the list for Alvin, then add them
+- [x] Catalogue designed in Core with consistency tests (docs/CATS.md), Collection count from it, landmark cats met on uncovering
+- [ ] Walk-based encounters (Toast, Noodle, Sunday, residents): morning steps from Health, chance with a guarantee, per-cat miss counts
 - [ ] Collection hints match the rules; a "met" moment card and notification within the notice budget
 - [ ] UAT cases for each encounter and keepsake
 

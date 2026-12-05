@@ -258,7 +258,7 @@ extension Outfit {
         case .crown: return String(localized: "A 7-day streak")
         case .beanie: return String(localized: "Walk in December")
         case .scarf: return String(localized: "50,000 steps in total")
-        case .rainHat: return String(localized: "Walk in the rain")
+        case .rainHat: return String(localized: "100,000 steps in all")
         }
     }
 

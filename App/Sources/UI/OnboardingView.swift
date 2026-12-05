@@ -224,6 +224,12 @@ extension Coat {
         case .grey: return String(localized: "Grey")
         case .brown: return String(localized: "Brown")
         case .white: return String(localized: "White")
+        case .tabby: return String(localized: "Tabby")
+        case .cream: return String(localized: "Cream")
+        case .orangeWhite: return String(localized: "Orange and white")
+        case .tortie: return String(localized: "Tortoiseshell")
+        case .silver: return String(localized: "Silver tabby")
+        case .singapura: return String(localized: "Singapura")
         }
     }
 }

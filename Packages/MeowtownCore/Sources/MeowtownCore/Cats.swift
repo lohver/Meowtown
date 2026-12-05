@@ -1,0 +1,230 @@
+import Foundation
+
+/// Every cat you can meet, how you meet her, and the keepsake she leaves.
+///
+/// Rules (PRODUCT.md, DECISIONS.md 2026-12-05):
+/// - Cats come from safe, everyday walking only. Nothing rewards rain, bad weather or late-night walks.
+/// - The Collection's total is the number of cats in this catalogue that a player in that region can meet.
+///   Your own cat and friends' cats are not counted. Phase 3 cats are not in the catalogue yet.
+/// - Keepsakes are earned only by meeting the cat. Each one belongs to exactly one cat and is never sold.
+
+public enum Neighbourhood: Int, Codable, CaseIterable, Sendable {
+    case homeMeadow, riversideMarket, hilltopLanes
+
+    public var name: String {
+        switch self {
+        case .homeMeadow: return "Home meadow"
+        case .riversideMarket: return "Riverside market"
+        case .hilltopLanes: return "Hilltop lanes"
+        }
+    }
+}
+
+/// How a cat is met.
+public enum Encounter: Equatable, Sendable {
+    /// Follows your cat home the first day you reach your goal.
+    case firstGoal
+    /// A walk of at least this many steps before 9am.
+    case morningWalk(steps: Int)
+    /// A day of at least this multiple of your goal.
+    case bigDay(multiple: Double)
+    /// Reaching your goal on a Saturday or Sunday.
+    case weekendGoal
+    /// Lives at a town landmark; met the first time you uncover it.
+    case landmark(id: String)
+    /// Drops in on a cat party; everyone there meets her.
+    case catParty
+    /// Lives in a neighbourhood; met now and then on ordinary walks once you're exploring it.
+    case resident(Neighbourhood)
+    /// Lives in your part of the world, from the phone's region setting (no location).
+    case regional(region: String?)
+}
+
+/// What a cat leaves you.
+public struct Keepsake: Equatable, Hashable, Sendable {
+    public enum Kind: String, Sendable { case outfit, decoration, shelf }
+    public let id: String
+    public let name: String
+    public let kind: Kind
+}
+
+public struct CatEntry: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let coat: Coat
+    public let encounter: Encounter
+    /// Shown before you've met her. Says what to do, never weather or time of night.
+    public let hint: String
+    /// Shown once you've met her.
+    public let note: String
+    public let story: String
+    public let keepsake: Keepsake?
+
+    public var isRare: Bool {
+        if case .resident = encounter { return false }
+        return true
+    }
+}
+
+public enum CatCatalogue {
+    public static let morningSteps = 1_000
+    public static let morningBefore = 9            // hour
+    public static let bigDayMultiple = 1.5
+
+    public static let all: [CatEntry] = rare + regional + residents
+
+    public static let rare: [CatEntry] = [
+        CatEntry(id: "biscuit", name: "Biscuit", coat: .tuxedo, encounter: .firstGoal,
+                 hint: "Sometimes follows your cat home", note: "Followed you home",
+                 story: "A stray tuxedo with a big appetite. Follows your cat home on good days and always finds the warmest seat.",
+                 keepsake: Keepsake(id: "bandana", name: "Biscuit's bandana", kind: .outfit)),
+        CatEntry(id: "toast", name: "Toast", coat: .ginger, encounter: .morningWalk(steps: morningSteps),
+                 hint: "Likes early mornings", note: "Early riser",
+                 story: "A ginger early riser who sits in the first patch of sun. Walk before 9 and you might share it.",
+                 keepsake: Keepsake(id: "sunHat", name: "Sun hat", kind: .outfit)),
+        CatEntry(id: "noodle", name: "Noodle", coat: .tabby, encounter: .bigDay(multiple: bigDayMultiple),
+                 hint: "Turns up on big walking days", note: "Long and stretchy",
+                 story: "The longest cat in town. She only stretches out for a really big walk.",
+                 keepsake: Keepsake(id: "noodleBowl", name: "Noodle bowl", kind: .decoration)),
+        CatEntry(id: "sunday", name: "Sunday", coat: .cream, encounter: .weekendGoal,
+                 hint: "Likes a weekend walk", note: "Weekend napper",
+                 story: "A sleepy cream cat who only gets up at weekends, and only for a good walk.",
+                 keepsake: Keepsake(id: "picnicBlanket", name: "Picnic blanket", kind: .decoration)),
+        CatEntry(id: "koi", name: "Koi", coat: .orangeWhite, encounter: .landmark(id: "pond"),
+                 hint: "Lives by the pond", note: "Watches the fish",
+                 story: "Spends all day by the pond, watching the fish and never catching one.",
+                 keepsake: Keepsake(id: "fishCushion", name: "Fish cushion", kind: .decoration)),
+        CatEntry(id: "bamboo", name: "Bamboo", coat: .black, encounter: .landmark(id: "grove"),
+                 hint: "Lives in the bamboo grove", note: "Hides in the grove",
+                 story: "A shy black cat you'll hear before you see, rustling through the bamboo.",
+                 keepsake: Keepsake(id: "bambooPlant", name: "Bamboo plant", kind: .decoration)),
+        CatEntry(id: "pebble", name: "Pebble", coat: .grey, encounter: .landmark(id: "hills"),
+                 hint: "Lives on the hills", note: "Lives on the hills",
+                 story: "A grey tabby who lives up on the hills. She naps on warm stones and watches the town.",
+                 keepsake: Keepsake(id: "smoothStone", name: "Smooth stone", kind: .shelf)),
+        CatEntry(id: "jasmine", name: "Jasmine", coat: .tortie, encounter: .landmark(id: "garden"),
+                 hint: "Lives in the community garden", note: "Smells of jasmine",
+                 story: "Helps the neighbours with the flowers, mostly by lying on them.",
+                 keepsake: Keepsake(id: "flowerCrown", name: "Flower crown", kind: .outfit)),
+        CatEntry(id: "duchess", name: "Duchess", coat: .white, encounter: .catParty,
+                 hint: "Comes to cat parties", note: "Cat parties only",
+                 story: "A very grand white cat who only appears when there's a party worth attending.",
+                 keepsake: Keepsake(id: "tiara", name: "Tiara", kind: .outfit)),
+    ]
+
+    /// One regional cat for everyone, so the total is the same everywhere. Singapore gets a Singapura;
+    /// everywhere else meets Atlas, a cat who has been everywhere.
+    public static let regional: [CatEntry] = [
+        CatEntry(id: "singapura", name: "Kaya", coat: .singapura, encounter: .regional(region: "SG"),
+                 hint: "Lives somewhere near you", note: "A Singapura, from here",
+                 story: "A Singapura, one of the smallest cats in the world and born right here.",
+                 keepsake: Keepsake(id: "kopiCup", name: "Kopi cup", kind: .decoration)),
+        CatEntry(id: "atlas", name: "Atlas", coat: .silver, encounter: .regional(region: nil),
+                 hint: "Lives somewhere near you", note: "Has been everywhere",
+                 story: "A well-travelled cat who has napped in every town and still likes yours best.",
+                 keepsake: Keepsake(id: "travelBag", name: "Travel bag", kind: .decoration)),
+    ]
+
+    /// Everyday neighbourhood cats, met now and then on ordinary walks. No keepsake; the meeting is the fun.
+    /// Their names work anywhere in the world; local flavour belongs only to the regional cat.
+    public static let residents: [CatEntry] = [
+        resident("mango", "Mango", .ginger, .homeMeadow, "Sits on every fence in the meadow."),
+        resident("pudding", "Pudding", .cream, .homeMeadow, "Soft, round and always on the next doorstep."),
+        resident("ash", "Ash", .silver, .homeMeadow, "Quiet and quick. Gone before you can say hello, most days."),
+        resident("bean", "Bean", .black, .homeMeadow, "Small, black and very sure the meadow is hers."),
+        resident("lulu", "Lulu", .calico, .homeMeadow, "Greets every walker like an old friend."),
+        resident("hazel", "Hazel", .brown, .riversideMarket, "Knows which stall drops the most fish."),
+        resident("nori", "Nori", .grey, .riversideMarket, "Naps on the warm boxes by the river."),
+        resident("toffee", "Toffee", .tortie, .riversideMarket, "Sweet, a little sticky, and always under a table."),
+        resident("waffle", "Waffle", .cream, .riversideMarket, "Sits by the bakery stall and supervises."),
+        resident("olive", "Olive", .brown, .riversideMarket, "Strong opinions about who gets the last fish."),
+        resident("cloud", "Cloud", .white, .hilltopLanes, "So fluffy you might mistake her for the sky."),
+        resident("smudge", "Smudge", .tuxedo, .hilltopLanes, "A tuxedo with one grey smudge on her nose."),
+        resident("fig", "Fig", .black, .hilltopLanes, "Sits on the highest step and watches the town."),
+        resident("maple", "Maple", .orangeWhite, .hilltopLanes, "Collects leaves. Not on purpose."),
+        resident("pip", "Pip", .tabby, .hilltopLanes, "The smallest cat on the hill and the loudest."),
+    ]
+
+    private static func resident(_ id: String, _ name: String, _ coat: Coat, _ place: Neighbourhood, _ story: String) -> CatEntry {
+        CatEntry(id: id, name: name, coat: coat, encounter: .resident(place),
+                 hint: "Lives in \(place.name)", note: place.name, story: story, keepsake: nil)
+    }
+
+    /// The cats a player in this region can meet. This is the Collection's total.
+    public static func collectible(region: String?) -> [CatEntry] {
+        all.filter { entry in
+            guard case .regional(let r) = entry.encounter else { return true }
+            return r == (isSingapore(region) ? "SG" : nil)
+        }
+    }
+
+    public static func entry(_ id: String) -> CatEntry? { all.first { $0.id == id } }
+
+    /// How many of the collectible cats you've met. Your own cat and friends' cats don't count.
+    public static func metCount(_ met: Set<String>, region: String?) -> Int {
+        collectible(region: region).filter { met.contains($0.id) }.count
+    }
+
+    static func isSingapore(_ region: String?) -> Bool { region?.uppercased() == "SG" }
+}
+
+/// Today's walk, for deciding who turns up.
+public struct WalkDay: Sendable {
+    public var steps: Int
+    public var stepsBeforeMorningCutoff: Int
+    public var goal: Int
+    public var isWeekend: Bool
+    public var isFirstGoalDay: Bool
+
+    public init(steps: Int, stepsBeforeMorningCutoff: Int, goal: Int, isWeekend: Bool, isFirstGoalDay: Bool) {
+        self.steps = steps
+        self.stepsBeforeMorningCutoff = stepsBeforeMorningCutoff
+        self.goal = goal
+        self.isWeekend = isWeekend
+        self.isFirstGoalDay = isFirstGoalDay
+    }
+
+    public var reachedGoal: Bool { steps >= goal }
+}
+
+public enum EncounterRules {
+    /// A rare cat whose condition is met turns up by chance, and for certain by the third qualifying walk.
+    public static let rareCertainBy = 3
+    /// Everyday cats: a walk of at least this many steps can bring one, and one comes for certain by the fourth such day.
+    public static let residentMinSteps = 2_000
+    public static let residentCertainBy = 4
+
+    /// True when the day meets this cat's walking condition. Landmarks, parties and regional cats are met elsewhere.
+    public static func qualifies(_ encounter: Encounter, day: WalkDay) -> Bool {
+        switch encounter {
+        case .firstGoal: return day.isFirstGoalDay && day.reachedGoal
+        case .morningWalk(let steps): return day.stepsBeforeMorningCutoff >= steps
+        case .bigDay(let multiple): return Double(day.steps) >= Double(day.goal) * multiple
+        case .weekendGoal: return day.isWeekend && day.reachedGoal
+        case .resident: return day.steps >= residentMinSteps
+        case .landmark, .catParty, .regional: return false
+        }
+    }
+
+    /// Whether a cat turns up, given how many earlier qualifying walks didn't bring her.
+    /// `roll` is a number from 0 up to 1, so tests can choose it.
+    public static func turnsUp(missesSoFar: Int, certainBy: Int, roll: Double) -> Bool {
+        if missesSoFar + 1 >= certainBy { return true }
+        return roll < 1 / Double(certainBy - missesSoFar)
+    }
+
+    /// Everyday cats you could meet: residents of every neighbourhood you've reached that you haven't met yet.
+    public static func residentsInReach(of town: TownMap, met: Set<String>) -> [CatEntry] {
+        let reached = town.areasCleared / TownMap.areasPerNeighbourhood
+        return CatCatalogue.residents.filter { entry in
+            guard case .resident(let place) = entry.encounter else { return false }
+            return place.rawValue <= reached && !met.contains(entry.id)
+        }
+    }
+
+    /// The landmark cats met by uncovering land between two step counts.
+    public static func landmarkCats(from oldSteps: Int, to newSteps: Int) -> [CatEntry] {
+        let found = Set(TownMap.newlyFound(from: oldSteps, to: newSteps).map(\.id))
+        return CatCatalogue.rare.filter { if case .landmark(let id) = $0.encounter { return found.contains(id) }; return false }
+    }
+}

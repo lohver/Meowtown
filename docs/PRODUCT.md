@@ -51,17 +51,11 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Collection
 
-- Cats you've met (40 at launch) and souvenirs. Undiscovered entries show a hint of how to find them. Rare cats have conditions, all from safe, everyday walking (DECISIONS.md, 2026-12-05):
-  - Biscuit: follows your cat home on your first goal day. Keepsake: a collar bell.
-  - Toast: a morning walk, 1,000 steps before 9am. Keepsake: a sun hat.
-  - Noodle: a big day, one and a half times your goal. Keepsake: a striped scarf.
-  - Sunday: reach your goal on a weekend. Keepsake: a picnic blanket.
-  - Koi, Bamboo, Pebble and Jasmine: one at each town landmark (pond, bamboo grove, hills, community garden), met when you first uncover it. Keepsakes: a fish cushion, a bamboo plant, a smooth stone, a flower crown.
-  - Duchess: drops in on a cat party; everyone there gets her. Keepsake: a party crown.
-  - A regional cat by the phone's region setting (no location). Singapore: a Singapura cat.
-- A rare cat is a chance on each walk that meets her condition, and certain within three such walks. Hints say what to do ("Likes early mornings"), never weather or time of night.
-- Never reward walking in the rain, in bad weather or late at night. The rain hat is earned with a 7-day streak.
-- The rest of the 40 are everyday neighbourhood cats met on ordinary walks, a few a week. Keepsakes are earned by walking only, never sold.
+- Cats you've met and souvenirs. The total comes from the catalogue (docs/CATS.md): 25 at launch, the same in every region. Your own cat and friends' cats are shown but not counted. Undiscovered entries show a hint of how to find them. Rare cats have conditions, all from safe, everyday walking. The full list, how to meet each cat and her keepsake are in docs/CATS.md.
+- A rare cat from a walk is a chance on each walk that meets her condition, and certain by the third. Landmark cats come when you uncover the place. Hints say what to do ("Likes early mornings"), never weather or time of night.
+- Never reward walking in the rain, in bad weather or late at night. The rain hat is earned at 100,000 steps in all.
+- Neighbourhood cats are met now and then on ordinary walks. Keepsakes are earned by meeting the cat only, never sold.
+- Each town landmark makes its own finds turn up more often in the goal surprise, as its card says.
 
 ## Memories
 

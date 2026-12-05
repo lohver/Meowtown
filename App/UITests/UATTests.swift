@@ -350,6 +350,14 @@ final class UATTests: XCTestCase {
 
     // MARK: - Collection
 
+    func testUAT51_collectionCount() {
+        launch("-demoPlayer", "-region", "SG")
+        app.tabBars.buttons["Collection"].tap()
+        // Demo: Biscuit, Duchess, Lulu, Mango and Pebble met, plus four friends' cats and your own.
+        wait(app.buttons["Cats (5 of 25)"])
+        wait(text("Friends' cats"))
+    }
+
     func testUAT16_catDetail() {
         launch("-demoPlayer")
         app.tabBars.buttons["Collection"].tap()

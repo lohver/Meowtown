@@ -30,7 +30,7 @@ struct CollectionView: View {
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(subtitle: String(localized: "Everything \(game.catName) found"), title: String(localized: "Collection")) { EmptyView() }
             Picker(String(localized: "Show"), selection: $tab) {
-                Text("Cats (\(game.catsMet.count) of \(CatCatalogue.total))").tag(0)
+                Text("Cats (\(CatCatalogue.metCount(game.catsMet, region: game.region)) of \(game.collectibleCats.count))").tag(0)
                 Text("Souvenirs (\(game.shelfKinds.count))").tag(1)
             }
             .pickerStyle(.segmented)
@@ -41,7 +41,7 @@ struct CollectionView: View {
     @ViewBuilder private var detail: some View {
         if tab == 1, let kind = selectedFind ?? FindKind.allCases.first(where: { game.shelf.count(of: $0) > 0 }) {
             SouvenirDetailView(kind: kind).id(kind)
-        } else if tab == 0, let entry = CatCatalogue.entries.first(where: { $0.id == (selectedCat ?? firstMetCat) }) {
+        } else if tab == 0, let entry = game.collectibleCats.first(where: { $0.id == (selectedCat ?? firstMetCat) }) {
             CatDetailView(entry: entry).id(entry.id)
         } else {
             Text("Pick one to see its story.").font(.subheadline).foregroundStyle(Theme.ink2)
@@ -50,7 +50,7 @@ struct CollectionView: View {
     }
 
     private var firstMetCat: String? {
-        CatCatalogue.entries.first { game.catsMet.contains($0.id) && $0.id != "you" }?.id
+        game.collectibleCats.first { game.catsMet.contains($0.id) }?.id
     }
 
     private var columns: Int { fold.isOpen ? 4 : 3 }
@@ -70,6 +70,11 @@ struct CollectionView: View {
     }
 
     private var cats: some View {
+        // Friends' cats have their own section and don't count towards the total.
+        VStack(alignment: .leading, spacing: 10) {
+        if !friends.friends.isEmpty {
+            Text("Friends' cats").font(.headline).foregroundStyle(Theme.ink)
+        }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(friends.friends) { friend in
                 VStack(spacing: 6) {
@@ -84,16 +89,18 @@ struct CollectionView: View {
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
                 .accessibilityElement(children: .combine)
             }
-            ForEach(CatCatalogue.entries) { entry in
+        }
+        Text("Cats you can meet").font(.headline).foregroundStyle(Theme.ink)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+            ForEach(game.collectibleCats) { entry in
                 let met = game.catsMet.contains(entry.id)
-                let isYours = entry.id == "you"
                 tile(isSelected: (selectedCat ?? firstMetCat) == entry.id, select: { selectedCat = entry.id },
                      detail: { CatDetailView(entry: entry) }) {
                 VStack(spacing: 6) {
-                    PixelSprite(grid: SpriteGrids.head, coat: isYours ? (game.player?.coat ?? .calico) : (met ? entry.coat : .white), scale: 5)
+                    PixelSprite(grid: SpriteGrids.head, coat: met ? entry.coat : .white, scale: 5)
                         .opacity(met ? 1 : 0.25)
-                    Text(isYours ? game.catName : (met ? entry.name : "???")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text(met ? entry.note : entry.hint).font(.caption2).foregroundStyle(Theme.ink2)
+                    Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -103,8 +110,9 @@ struct CollectionView: View {
                 .accessibilityElement(children: .combine)
                 }
                 .buttonStyle(.plain)
-                .disabled(!met || isYours)
+                .disabled(!met)
             }
+        }
         }
     }
 
@@ -168,39 +176,18 @@ struct FindIcon: View {
     }
 }
 
-/// The cats you can meet. Friends' cats join as you meet them; rare cats have their own conditions.
-enum CatCatalogue {
-    struct Entry: Identifiable {
-        let id: String
-        let name: String
-        let coat: Coat
-        let note: String
-        let hint: String
-        var story: String = ""
-        var gift: String?
-    }
-
-    static let total = 40
-
-    static let entries: [Entry] = [
-        Entry(id: "you", name: String(localized: "Your cat"), coat: .calico, note: String(localized: "Your cat"), hint: ""),
-        Entry(id: "biscuit", name: "Biscuit", coat: .tuxedo, note: String(localized: "Followed you home"), hint: String(localized: "Sometimes follows your cat home"),
-              story: String(localized: "A stray tuxedo with a big appetite. Follows your cat home on good days and always finds the warmest seat.")),
-        Entry(id: "drizzle", name: "Drizzle", coat: .grey, note: String(localized: "Rainy-day visitor"), hint: String(localized: "Shows up on rainy walks"),
-              story: String(localized: "A grey tabby who only comes out when it rains. She loves puddles and the windowsill."),
-              gift: String(localized: "Rain hat")),
-        Entry(id: "duchess", name: "Duchess", coat: .white, note: String(localized: "Cat parties only"), hint: String(localized: "Appears after 15k steps"),
-              story: String(localized: "Very grand and very fluffy. She only drops in on cat parties, and everyone there gets her in their collection.")),
-        Entry(id: "kopi", name: "Kopi", coat: .brown, note: String(localized: "Community cat"), hint: String(localized: "Lives somewhere in your estate"),
-              story: String(localized: "A community cat from your estate. The flat tip on his ear means he has been sterilised, so he can live safely in the neighbourhood.")),
-        Entry(id: "night", name: "???", coat: .black, note: "", hint: String(localized: "Shows up on night walks")),
-    ]
+/// Words from the core catalogue, through the String Catalog.
+extension CatEntry {
+    var localizedNote: String { String(localized: String.LocalizationValue(note)) }
+    var localizedHint: String { String(localized: String.LocalizationValue(hint)) }
+    var localizedStory: String { String(localized: String.LocalizationValue(story)) }
+    var localizedKeepsake: String? { keepsake.map { String(localized: String.LocalizationValue($0.name)) } }
 }
 
 /// A cat you've met: their story and how to meet them.
 struct CatDetailView: View {
     @Environment(\.fold) private var fold
-    let entry: CatCatalogue.Entry
+    let entry: CatEntry
 
     var body: some View {
         ScrollView {
@@ -210,11 +197,11 @@ struct CatDetailView: View {
                     .padding(.vertical, 20)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
                     .accessibilityLabel(Text(entry.name))
-                Text(entry.story).font(.body).foregroundStyle(Theme.ink)
+                Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink)
                 VStack(spacing: 0) {
-                    row(String(localized: "Known for"), entry.note)
-                    row(String(localized: "How to meet"), entry.hint)
-                    if let gift = entry.gift { row(String(localized: "Gift to you"), gift) }
+                    row(String(localized: "Known for"), entry.localizedNote)
+                    row(String(localized: "How to meet"), entry.localizedHint)
+                    if let keepsake = entry.localizedKeepsake { row(String(localized: "Left you"), keepsake) }
                 }
                 .card()
             }

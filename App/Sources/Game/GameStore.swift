@@ -190,6 +190,7 @@ final class GameStore {
         let explored = player.exploreSteps
         player.exploreSteps = explored + areas * TownMap.stepsPerArea
         pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
+        for cat in EncounterRules.landmarkCats(from: explored, to: player.exploreSteps) { meetCat(cat.id) }
         save()
     }
 
@@ -238,6 +239,17 @@ final class GameStore {
         if mochiRoom == .bedroom || hour >= 23 || hour < 6 { return .sleeping }
         return .sitting
     }
+
+    /// The phone's region, for the regional cat. No location is used. `-region XX` overrides it in debug builds.
+    var region: String? {
+        #if DEBUG
+        if let r = DemoOptions.value(after: "-region") { return r }
+        #endif
+        return Locale.current.region?.identifier
+    }
+
+    /// The cats this player can meet; the Collection's total.
+    var collectibleCats: [CatEntry] { CatCatalogue.collectible(region: region) }
 
     var catsMet: Set<String> { Set((player?.catsMetRaw ?? "you").split(separator: ",").map(String.init)) }
 
@@ -336,7 +348,7 @@ final class GameStore {
         var jar = TreatJar()
         jar.add(.fishBiscuit)
         demo.treats = jar
-        demo.catsMetRaw = "biscuit,duchess,kopi,you"
+        demo.catsMetRaw = "biscuit,duchess,lulu,mango,pebble,you"
         let perch = OwnedItem(itemID: Furniture.windowPerch.rawValue, category: .furniture, source: .earned)
         perch.roomRaw = RoomKind.livingRoom.rawValue
         context.insert(perch)
@@ -418,6 +430,8 @@ final class GameStore {
         } else {
             player.exploreSteps = explored + newSteps
             pendingLand += TownMap.newlyFound(from: explored, to: player.exploreSteps)
+            // Each landmark has a resident cat, met the first time you uncover it.
+            for cat in EncounterRules.landmarkCats(from: explored, to: player.exploreSteps) { meetCat(cat.id) }
         }
 
         // Award each threshold once per day.
@@ -538,9 +552,8 @@ final class GameStore {
 
     /// The goal surprise. Deterministic per day so a refresh never changes it.
     private func surprise(for day: Date) -> FindKind {
-        let pool: [FindKind] = [.leaf, .flower, .shell, .twig, .wood, .stone]
         let dayNumber = calendar.ordinality(of: .day, in: .era, for: day) ?? 0
-        return dayNumber % 23 == 0 ? .goldenBell : pool[dayNumber % pool.count]
+        return SurpriseRules.surprise(dayNumber: dayNumber, found: town.foundLandmarks)
     }
 
     private func addFind(_ kind: FindKind) {
@@ -687,8 +700,7 @@ final class GameStore {
             }
         }
         return WalkingRecord(dailySteps: days.map(\.steps), bestStreak: best,
-                             walkedInDecember: days.contains { month($0.day) == 12 && $0.steps > 0 },
-                             rainyWalks: 0)
+                             walkedInDecember: days.contains { month($0.day) == 12 && $0.steps > 0 })
     }
 
     var earnedOutfits: Set<Outfit> { OutfitRules.earned(by: walkingRecord) }

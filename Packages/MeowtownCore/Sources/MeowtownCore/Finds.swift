@@ -41,3 +41,23 @@ public struct Shelf: Codable, Equatable, Sendable {
         return true
     }
 }
+
+/// The surprise at the goal. Places you've uncovered add their own finds, as the new land card promises.
+public enum SurpriseRules {
+    public static let basePool: [FindKind] = [.leaf, .flower, .shell, .twig, .wood, .stone]
+    /// One day in this many, the surprise is the rare golden bell; one in `lanternEvery`, a lantern.
+    public static let goldenBellEvery = 23
+    public static let lanternEvery = 11
+
+    public static func pool(found: [TownMap.Landmark]) -> [FindKind] {
+        // Each place you've found adds its finds again, so they turn up more often.
+        basePool + found.flatMap(\.finds)
+    }
+
+    public static func surprise(dayNumber: Int, found: [TownMap.Landmark]) -> FindKind {
+        if dayNumber % goldenBellEvery == 0 { return .goldenBell }
+        if dayNumber % lanternEvery == 0 { return .lantern }
+        let pool = pool(found: found)
+        return pool[((dayNumber % pool.count) + pool.count) % pool.count]
+    }
+}

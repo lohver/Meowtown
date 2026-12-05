@@ -147,9 +147,9 @@ final class SpriteTests: XCTestCase {
 
 final class OutfitTests: XCTestCase {
     func testOutfitsEarnedByWalking() {
-        let none = OutfitRules.earned(by: WalkingRecord(dailySteps: [3_000], bestStreak: 1, walkedInDecember: false, rainyWalks: 0))
+        let none = OutfitRules.earned(by: WalkingRecord(dailySteps: [3_000], bestStreak: 1, walkedInDecember: false))
         XCTAssertEqual(none, [.bellCollar])
-        let lots = OutfitRules.earned(by: WalkingRecord(dailySteps: Array(repeating: 10_500, count: 7), bestStreak: 7, walkedInDecember: true, rainyWalks: 2))
+        let lots = OutfitRules.earned(by: WalkingRecord(dailySteps: Array(repeating: 10_500, count: 10), bestStreak: 7, walkedInDecember: true))
         XCTAssertEqual(lots, Set(Outfit.allCases))
     }
 
@@ -276,9 +276,9 @@ final class RoomTests: XCTestCase {
 
 final class FurnitureTests: XCTestCase {
     func testFurnitureIsEarnedByWalking() {
-        let new = WalkingRecord(dailySteps: [1_200], bestStreak: 0, walkedInDecember: false, rainyWalks: 0)
+        let new = WalkingRecord(dailySteps: [1_200], bestStreak: 0, walkedInDecember: false)
         XCTAssertTrue(FurnitureRules.earned(by: new).isEmpty)
-        let busy = WalkingRecord(dailySteps: Array(repeating: 10_000, count: 6), bestStreak: 6, walkedInDecember: false, rainyWalks: 0)
+        let busy = WalkingRecord(dailySteps: Array(repeating: 10_000, count: 6), bestStreak: 6, walkedInDecember: false)
         XCTAssertEqual(FurnitureRules.earned(by: busy), Set(Furniture.allCases))
     }
 

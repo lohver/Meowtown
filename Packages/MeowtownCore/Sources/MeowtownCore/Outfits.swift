@@ -32,13 +32,11 @@ public struct WalkingRecord: Sendable {
     public var dailySteps: [Int]          // oldest first
     public var bestStreak: Int
     public var walkedInDecember: Bool
-    public var rainyWalks: Int
 
-    public init(dailySteps: [Int], bestStreak: Int, walkedInDecember: Bool, rainyWalks: Int) {
+    public init(dailySteps: [Int], bestStreak: Int, walkedInDecember: Bool) {
         self.dailySteps = dailySteps
         self.bestStreak = bestStreak
         self.walkedInDecember = walkedInDecember
-        self.rainyWalks = rainyWalks
     }
 
     public var totalSteps: Int { dailySteps.reduce(0, +) }
@@ -52,7 +50,8 @@ public enum OutfitRules {
         if record.bestStreak >= 7 { set.insert(.crown) }
         if record.walkedInDecember { set.insert(.beanie) }
         if record.totalSteps >= 50_000 { set.insert(.scarf) }
-        if record.rainyWalks >= 1 { set.insert(.rainHat) }
+        // Never tied to weather (DECISIONS.md 2026-12-05): earned by walking 100,000 steps in all.
+        if record.totalSteps >= 100_000 { set.insert(.rainHat) }
         return set
     }
 }

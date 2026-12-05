@@ -24,6 +24,19 @@ struct CoatPalette: Hashable {
             return CoatPalette(outline: 0x3B2A2A, body: 0xB08968, stripe: 0x7F5539, chest: 0xEDE0D4, pink: 0xF08AA0, eye: 0x3B2A2A)
         case .white:
             return CoatPalette(outline: 0x5F5E5A, body: 0xFFFFFF, stripe: 0xF1EFE8, chest: 0xFFFFFF, pink: 0xF08AA0, eye: 0x378ADD)
+        case .tabby:
+            return CoatPalette(outline: 0x3B2A2A, body: 0xC4A27A, stripe: 0x7A5A3A, chest: 0xEFE3D2, pink: 0xF08AA0, eye: 0x5C8A3A)
+        case .cream:
+            return CoatPalette(outline: 0x6B5040, body: 0xF6E3C6, stripe: 0xE9CFA6, chest: 0xFFF7EE, pink: 0xF08AA0, eye: 0xC8702A)
+        case .orangeWhite:
+            return CoatPalette(outline: 0x3B2A2A, body: 0xF0A04B, stripe: 0xF0A04B, chest: 0xFFFFFF, pink: 0xF08AA0, eye: 0x5C8A3A)
+        case .tortie:
+            return CoatPalette(outline: 0x141114, body: 0x2B2730, stripe: 0x2B2730, chest: 0x3D3744, pink: 0xF08AA0, eye: 0xE8D44D,
+                               patchA: 0xC8702A, patchB: 0x5A3A28)
+        case .silver:
+            return CoatPalette(outline: 0x2C2C2A, body: 0xD3D6DA, stripe: 0x5F6670, chest: 0xF2F3F5, pink: 0xF08AA0, eye: 0x5C8A3A)
+        case .singapura:
+            return CoatPalette(outline: 0x4A3424, body: 0xD9B48A, stripe: 0xA67C52, chest: 0xF3E4CF, pink: 0xF08AA0, eye: 0x8A9A3A)
         }
     }
 
