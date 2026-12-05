@@ -242,7 +242,7 @@ struct TownPostcardCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Map of the explored town with \(houses.count) friends' houses"))
+            .accessibilityLabel(Text(placesLine))
 
             Text(title).font(.pixel(22)).foregroundStyle(Theme.ink)
             Text(caption).font(.subheadline).foregroundStyle(Theme.ink)
@@ -252,6 +252,13 @@ struct TownPostcardCard: View {
         .background(Color.white, in: RoundedRectangle(cornerRadius: 20))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("townPostcard")
+    }
+
+    /// What VoiceOver hears for the map: friends' houses (no names) and the places built.
+    private var placesLine: String {
+        let built = buildings.filter { town.isUncovered($0.tile) }.map(\.localizedName)
+        let houses = String(localized: "Map of the explored town with \(houses.count) friends' houses")
+        return built.isEmpty ? houses : houses + ", " + ListFormatter.localizedString(byJoining: built)
     }
 
     private var caption: String {
