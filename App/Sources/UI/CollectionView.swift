@@ -343,8 +343,10 @@ struct CatDetailView: View {
                 }
                 if met {
                     Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(entry.localizedHint).font(.headline).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(entry.howToMeet(reached: reached)).font(.body).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -383,6 +385,7 @@ struct CatDetailView: View {
             Text(label).foregroundStyle(Theme.ink2)
             Spacer(minLength: 12)
             Text(value).foregroundStyle(Theme.ink).fontWeight(.semibold).multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
         .padding(.vertical, 10)
