@@ -252,9 +252,10 @@ final class GameStoreTests: XCTestCase {
     }
 
     func testNoEventFindBeforeTheGoal() async throws {
-        let (store, _) = try eventStore(on: "2027-02-06", steps: 3_000)
+        let (store, source) = try eventStore(on: "2027-02-06", steps: 0)
         await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
         store.updateGoal(DailyGoal(target: 7_000), spreadFinds: false)
+        source.today = DaySteps(walking: 3_000, running: 0)
         await store.refresh()
         XCTAssertTrue(store.todaysEventItems.isEmpty)
     }
