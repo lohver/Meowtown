@@ -342,7 +342,7 @@ struct FindCelebration: View {
 }
 
 extension FindKind {
-    /// "a fish", "an old lantern"
+    /// "a fish", "a paper lantern"
     var withArticle: String {
         switch self {
         case .yarn: return String(localized: "a ball of yarn")

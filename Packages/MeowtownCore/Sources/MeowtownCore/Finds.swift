@@ -45,7 +45,7 @@ public struct Shelf: Codable, Equatable, Sendable {
 /// The surprise at the goal. Places you've uncovered add their own finds, as the new land card promises.
 public enum SurpriseRules {
     public static let basePool: [FindKind] = [.leaf, .flower, .shell, .twig, .wood, .stone]
-    /// One day in this many, the surprise is the rare golden bell; one in `lanternEvery`, a lantern.
+    /// One day in this many, the surprise is the rare golden bell; one in `lanternEvery`, a paper lantern.
     public static let goldenBellEvery = 23
     public static let lanternEvery = 11
 

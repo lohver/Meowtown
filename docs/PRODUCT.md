@@ -14,7 +14,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 - Mochi heads out exploring at the first threshold and brings back finds at thresholds across the goal: by default 2,000 (fish), 5,000 (yarn) and the goal (a surprise). With "Spread finds across my goal" on, thresholds sit at 30%, 70% and 100% of the goal.
 - Running steps (cadence above a running threshold, from HealthKit) count double towards finds, shown as "Zoomies". Not double for the goal.
-- Find kinds: fish, yarn, leaf, flower, wood, stone, shell, twig, lantern, plus rare ones (golden bell). The surprise at the goal can be a rare find, an outfit, or a stray cat who follows Mochi home.
+- Find kinds: fish, yarn, leaf, flower, wood, stone, shell, twig, paper lantern, plus rare ones (golden bell). The surprise at the goal can be a rare find, an outfit, or a stray cat who follows Mochi home.
 - Mochi's shelf keeps one of each kind. Extra copies are spares. Only spares can be given to projects or friends.
 
 ## Mochi

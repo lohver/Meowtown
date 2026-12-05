@@ -248,7 +248,7 @@ extension FindKind {
         case .stone: return String(localized: "Stone")
         case .shell: return String(localized: "Shell")
         case .twig: return String(localized: "Twig")
-        case .lantern: return String(localized: "Lantern")
+        case .lantern: return String(localized: "Paper lantern")
         case .goldenBell: return String(localized: "Golden bell")
         }
     }
