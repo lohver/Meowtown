@@ -54,8 +54,8 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Event content from CloudKit's public database with no app update, saved for offline use; Lunar New Year 2027 built in as the fallback
 - [x] Event card on Home (UAT-59)
 - [x] Year one calendar (docs/EVENTS.md)
-- [ ] Festival finds in the Collection; the visiting cat in the room; event start notification
-- [ ] Publish the second event (Garden week) to CloudKit once the production schema is deployed
+- [x] The whole first year built in (10 events, tools/gen_events.py), never overlapping
+- [x] Festival finds in the Collection (UAT-60); the visiting cat in the room on goal days; one notification when an event starts
 
 ### Stage 5: Duo and polish
 - [ ] Open Duo layouts (two rooms, list and detail, side panels). Done: home with two rooms, tap Mochi, town, friends, collection and activity as list and detail Me, and sheets on Home as side panels: house, dress up, kitchen, decorate, play, photo, postcard (DUO-01 to 12). Next: visiting side by side, project chip-in panel, diary as a book, Cosy mode, onboarding

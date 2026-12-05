@@ -350,6 +350,20 @@ final class UATTests: XCTestCase {
         XCTAssertTrue(card.label.contains("more goal days to earn the golden goat"), card.label)
     }
 
+    func testUAT60_festivalFinds() {
+        launch("-demoPlayer", "-goalReached", "-eventDay", "2027-02-06")
+        app.tabBars.buttons["Collection"].tap()
+        let tab = button("Souvenirs")
+        wait(tab)
+        tab.tap()
+        // Festival finds sit under the souvenirs: today's find by name, the rest as "Not found yet".
+        let heading = app.staticTexts["Festival finds"]
+        for _ in 0..<4 where !heading.exists { app.swipeUp() }
+        wait(heading)
+        XCTAssertTrue(app.descendants(matching: .any)["Mandarin orange"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Not found yet"].exists)
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

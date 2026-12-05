@@ -4,6 +4,7 @@ import MeowtownCore
 /// Cats you've met and souvenirs Mochi has found.
 struct CollectionView: View {
     @Environment(GameStore.self) private var game
+    @Environment(EventStore.self) private var eventStore
     @Environment(FriendsStore.self) private var friends
     @State private var tab = 0
     @Environment(\.fold) private var fold
@@ -229,11 +230,62 @@ struct CollectionView: View {
             if shelf.counts.isEmpty {
                 Text("\(game.catName)'s shelf is empty for now. Every walk brings something back.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
-            } else {
-                Text("Your shelf keeps one of each. Spares can go to friends or new rooms.")
-                    .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            festivalFinds
+        }
+    }
+
+    /// Festive finds from events that have started, grouped by festival. A festival that returns (Lunar New Year)
+    /// is one group: its items carry over. Not found yet: a silhouette named "???", like cats you haven't met.
+    @ViewBuilder private var festivalFinds: some View {
+        let progress = game.eventProgress
+        let groups = festivalGroups(progress)
+        if !groups.isEmpty {
+            Text("Festival finds").font(.headline).foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
+            ForEach(groups, id: \.name) { group in
+                Text(group.name).font(.footnote).foregroundStyle(Theme.ink2)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
+                    ForEach(group.items) { item in
+                        let owned = progress.owns(item)
+                        VStack(spacing: 6) {
+                            EventItemIcon(item: item, owned: owned).frame(width: 40, height: 40)
+                            Text(owned ? item.name.local : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 6)
+                                .frame(maxWidth: .infinity)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 88)
+                        .background(group.keepsakes.contains(item.id) ? Theme.peach : Theme.card,
+                                    in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(owned ? Text(item.name.local) : Text("Not found yet"))
+                    }
+                }
             }
         }
+    }
+
+    private struct FestivalGroup { var name: String; var items: [EventItem]; var keepsakes: Set<String> }
+
+    private func festivalGroups(_ progress: EventProgress) -> [FestivalGroup] {
+        let today = game.eventDay
+        var groups: [FestivalGroup] = []
+        for event in eventStore.events {
+            let items = event.finds + (event.keepsake.map { [$0] } ?? [])
+            let started = DayKey(event.start).map { $0 <= today } ?? false
+            guard started || items.contains(where: progress.owns) else { continue }
+            let name = event.name.local
+            if let i = groups.firstIndex(where: { $0.name == name }) {
+                for item in items where !groups[i].items.contains(where: { $0.id == item.id }) { groups[i].items.append(item) }
+                if let k = event.keepsake { groups[i].keepsakes.insert(k.id) }
+            } else {
+                groups.append(FestivalGroup(name: name, items: items, keepsakes: Set(event.keepsake.map { [$0.id] } ?? [])))
+            }
+        }
+        return groups
     }
 }
 

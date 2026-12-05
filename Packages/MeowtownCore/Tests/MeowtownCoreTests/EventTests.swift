@@ -9,6 +9,38 @@ final class EventTests: XCTestCase {
         for event in BuiltInEvents.all { XCTAssertTrue(event.isValid, event.id) }
     }
 
+    func testBuiltInEventsNeverOverlapAndIdsAreUnique() {
+        let events = EventCalendar.merge(BuiltInEvents.all)
+        XCTAssertEqual(events.count, BuiltInEvents.all.count, "every built-in event is valid and has its own id")
+        for (a, b) in zip(events, events.dropFirst()) {
+            XCTAssertLessThan(DayKey(a.end)!, DayKey(b.start)!, "\(a.id) runs into \(b.id)")
+        }
+    }
+
+    func testOneEventEachMonthOfTheFirstYear() {
+        // Spot checks against the calendar in docs/EVENTS.md.
+        let on = { (d: String) in EventCalendar.active(on: self.day(d), in: BuiltInEvents.all).first?.id }
+        XCTAssertEqual(on("2027-02-06"), "lunarNewYear")
+        XCTAssertEqual(on("2027-04-20"), "gardenWeek2027")
+        XCTAssertEqual(on("2027-05-05"), "thankYouWeek2027")
+        XCTAssertEqual(on("2027-06-10"), "rainyDays2027")
+        XCTAssertEqual(on("2027-08-08"), "catDay2027")
+        XCTAssertEqual(on("2027-09-15"), "midAutumn2027")
+        XCTAssertEqual(on("2027-10-31"), "pumpkinPatch2027")
+        XCTAssertEqual(on("2027-12-25"), "winterLights2027")
+        XCTAssertEqual(on("2028-01-15"), "anniversary2028")
+        XCTAssertEqual(on("2028-01-26"), "lunarNewYear2028")
+        XCTAssertNil(on("2027-03-15"))
+    }
+
+    func testLunarNewYearReturnsWithWhatYouMissed() {
+        var progress = EventProgress()
+        for d in 1...3 { _ = progress.recordGoalDay(day("2027-02-0\(d)"), in: lny) }
+        let next = BuiltInEvents.lunarNewYear2028
+        let gained = progress.recordGoalDay(day("2028-01-21"), in: next).map(\.id)
+        XCTAssertEqual(gained, ["lny.drum"], "the same items return, picking up after the three you found")
+    }
+
     func testDayKeyParsesAndRejectsBadDates() {
         XCTAssertEqual(DayKey("2027-02-06")?.description, "2027-02-06")
         XCTAssertNil(DayKey("2027-04-31"))
@@ -75,15 +107,16 @@ final class EventTests: XCTestCase {
         for event in [newerFormat, backwards, noFinds, badArt, duplicate, unearnable, noEnglish] {
             XCTAssertFalse(event.isValid, event.id)
         }
-        XCTAssertEqual(EventCalendar.merge([backwards, noFinds], BuiltInEvents.all).map(\.id), ["lunarNewYear"])
+        XCTAssertEqual(EventCalendar.merge([backwards, noFinds], BuiltInEvents.all).map(\.id),
+                       EventCalendar.merge(BuiltInEvents.all).map(\.id))
     }
 
     func testMergeKeepsTheHighestVersion() {
         var fixed = lny; fixed.version = 2; fixed.blurb = LocalizedText("Corrected words.")
         let merged = EventCalendar.merge(BuiltInEvents.all, [fixed])
-        XCTAssertEqual(merged.count, 1)
-        XCTAssertEqual(merged.first?.version, 2)
-        XCTAssertEqual(EventCalendar.merge([fixed], BuiltInEvents.all).first?.version, 2, "order doesn't matter")
+        XCTAssertEqual(merged.count, BuiltInEvents.all.count)
+        XCTAssertEqual(merged.first { $0.id == lny.id }?.version, 2)
+        XCTAssertEqual(EventCalendar.merge([fixed], BuiltInEvents.all).first { $0.id == lny.id }?.version, 2, "order doesn't matter")
     }
 
     func testWordsFallBackToEnglish() {

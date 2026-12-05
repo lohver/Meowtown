@@ -275,7 +275,7 @@ final class GameStoreTests: XCTestCase {
         let events = EventStore(service: Failing(), cacheURL: nil)
         await events.refresh()
         XCTAssertTrue(events.lastRefreshFailed)
-        XCTAssertEqual(events.events.map(\.id), ["lunarNewYear"])
+        XCTAssertEqual(events.events.count, BuiltInEvents.all.count, "the built-in events stay")
     }
 
     func testEventStoreTakesANewerEventFromCloudKitAndSavesIt() async throws {
@@ -290,9 +290,9 @@ final class GameStoreTests: XCTestCase {
         let events = EventStore(service: Remote(), cacheURL: url)
         await events.refresh()
         XCTAssertFalse(events.lastRefreshFailed)
-        XCTAssertEqual(events.events.map(\.version), [2])
+        XCTAssertEqual(events.events.first { $0.id == "lunarNewYear" }?.version, 2)
         // Offline next launch: the saved copy still has the newer version.
         struct Offline: EventContentService { func fetchEvents() async throws -> [GameEvent] { throw URLError(.notConnectedToInternet) } }
-        XCTAssertEqual(EventStore(service: Offline(), cacheURL: url).events.map(\.version), [2])
+        XCTAssertEqual(EventStore(service: Offline(), cacheURL: url).events.first { $0.id == "lunarNewYear" }?.version, 2)
     }
 }

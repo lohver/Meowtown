@@ -85,7 +85,7 @@ struct HomeView: View {
                       wall: game.player?.wall ?? .cream,
                       corkboardNotes: friends.corkboard.count,
                       onCorkboard: { showingGuestBook = true },
-                      guests: room == .livingRoom ? friends.visitors.map(\.coat) : [],
+                      guests: room == .livingRoom ? friends.visitors.map(\.coat) + (game.eventVisitorCoat.map { [$0] } ?? []) : [],
                       showsCat: room == mochiRoom,
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
                       cornerRadius: joined ? 0 : 18)

@@ -418,6 +418,39 @@ final class GameStore {
 
     var eventProgress: EventProgress { _ = eventVersion; return player?.eventProgress ?? EventProgress() }
 
+    /// Today's visiting event cat, who drops in on goal days while her event is on.
+    var eventVisitorCoat: Coat? {
+        guard goalReached, let visitor = activeEvents.first?.visitor else { return nil }
+        return Coat(rawValue: visitor.coat)
+    }
+
+    /// One notification when an event starts, counted like a find notice: within the daily cap, never overnight,
+    /// and only if find notices are on. In the app, the event card says it instead. Each event run is announced once.
+    func announceEventIfNeeded() {
+        guard let player, let event = activeEvents.first else { return }
+        let key = "\(event.id)@\(event.start)"
+        let defaults = UserDefaults.standard
+        var announced = Set(defaults.stringArray(forKey: "announcedEvents") ?? [])
+        guard !announced.contains(key) else { return }
+        if isInForeground || !player.wants(.find) {
+            announced.insert(key)
+            defaults.set(Array(announced), forKey: "announcedEvents")
+            return
+        }
+        let record = todayRecord(goalTarget: player.goalTarget)
+        var budget = NoticeBudget(cap: player.notificationsPerDay, sent: record.noticesSent, nudgeSent: record.nudgeSent)
+        guard budget.allows(.find, hour: calendar.component(.hour, from: now())) else { return }   // try again later today
+        budget.record(.find)
+        record.noticesSent = budget.sent
+        announced.insert(key)
+        defaults.set(Array(announced), forKey: "announcedEvents")
+        save()
+        let notifier = notifier
+        let title = event.name.resolved(for: Locale.preferredLanguages)
+        let body = event.blurb.resolved(for: Locale.preferredLanguages)
+        noticeTask = Task { await notifier.post(id: "event-\(key)", title: title, body: body) }
+    }
+
     /// Counts today as a goal day for each event that's on, once. Safe to call often: after each step read,
     /// and when new events arrive, so an event that turns up later in the day still counts today's walk.
     func recordEventGoalDayIfReached() {
@@ -446,6 +479,7 @@ final class GameStore {
             loadError = nil
             apply(latest, for: player)
             recordEventGoalDayIfReached()
+            announceEventIfNeeded()
             WidgetSync.update(from: self)
         } catch {
             loadError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Something went wrong reading your steps.")
