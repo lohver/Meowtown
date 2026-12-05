@@ -2,7 +2,7 @@ import XCTest
 
 /// The open iPhone Duo, simulated on an iPad in landscape with `-duoOpen`: the app is framed at the Duo's
 /// open size with a fold down the middle. Checks STYLE.md: nothing tappable in the middle 48 points.
-/// The system tab bar is left out of the check; on the Duo the system places it.
+/// The tab bar is checked too: on the open Duo it sits in the right half, as on the board.
 /// Screenshots go to the folder in DUO_SHOTS_DIR when it's set (CI pushes them to the screenshots branch).
 final class DuoTests: XCTestCase {
     private var app: XCUIApplication!
@@ -38,12 +38,11 @@ final class DuoTests: XCTestCase {
     /// Every visible, hittable control that touches the fold, by label.
     private func controlsOnTheFold() -> [String] {
         let strip = foldStrip()
-        let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .null
         var found: [String] = []
         for type in [XCUIElement.ElementType.button, .switch, .slider, .stepper, .textField, .link] {
             for element in app.descendants(matching: type).allElementsBoundByIndex where element.exists && element.isHittable {
                 let frame = element.frame
-                if frame.isEmpty || frame.intersects(tabBar) || !frame.intersects(rootFrame) { continue }
+                if frame.isEmpty || !frame.intersects(rootFrame) { continue }
                 if frame.intersects(strip) { found.append("\(element.label.isEmpty ? element.identifier : element.label) at \(Int(frame.minX))-\(Int(frame.maxX))") }
             }
         }
@@ -170,6 +169,17 @@ final class DuoTests: XCTestCase {
         check("kitchen")
         XCTAssertGreaterThan(app.buttons["Done"].frame.minX, foldStrip().maxX, "The panel's own Done sits in the panel")
         XCTAssertGreaterThan(app.buttons["Cook a seaweed roll"].frame.minX, foldStrip().maxX)
+    }
+
+    // DUO-13
+    func testDuo13_tabsInTheRightHalf() {
+        launch("-demoPlayer")
+        let town = app.buttons["Town"]
+        XCTAssertTrue(town.waitForExistence(timeout: 15))
+        XCTAssertGreaterThan(app.buttons["Home"].frame.minX, foldStrip().maxX, "The tabs sit in the right half")
+        town.tap()
+        XCTAssertTrue(app.buttons["Share your town"].waitForExistence(timeout: 5))
+        check("tabs")
     }
 
     // DUO-05: phone screens never mention the Duo.

@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: On the open Duo the app draws its own tab bar in the right half, as on the board, instead of the system tab bar centred across the fold (Alvin). The fold check now includes the tab bar.
 - 2026-12-05: Rare cats come from safe, everyday walks only (Alvin): no rewards for walking in the rain, in bad weather or late at night. Drizzle (rainy walks) and the night-walk cat are dropped; the grey cat becomes Pebble, who lives on the hills. Launch set: Biscuit, Toast (morning walk), Noodle (big day), Sunday (weekend goal), Koi, Bamboo, Pebble and Jasmine (town landmarks), Duchess (cat parties) and a regional cat by the phone's region. Each leaves a keepsake earned only by walking. Each is a chance, certain within three qualifying walks. The rain hat moves to a 7-day streak.
 - 2026-12-05: No location at launch. Regional flavour comes from the phone's region setting. An optional places album (a local cat when you open the app at a park, garden or waterfront; off by default, only while the app is open, nothing leaves the phone, kept apart from the main 40) is considered after launch. Reasons: "Always" location for walks with the app closed, safety at crowded spots, and fairness for people who can't reach them.
 - 2026-12-05: Decorate no longer says "Decorations never take a cat's seat" (Alvin).

@@ -104,3 +104,4 @@ Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is 
 - DUO-10 House: opens as a side panel beside the room; Room closes it. Bottom sheets on Home become side panels the same way. [testDuo10_houseAsSidePanel]
 - DUO-11 Dress up as a side panel beside the room. [testDuo11_dressUpAsSidePanel]
 - DUO-12 Kitchen as a side panel beside the room. [testDuo12_kitchenAsSidePanel]
+- DUO-13 Tabs: on the open Duo the tab bar sits in the right half with icons and names side by side, never across the fold; tapping Town opens the town. [testDuo13_tabsInTheRightHalf]

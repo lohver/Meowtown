@@ -13,19 +13,71 @@ struct RootView: View {
         }
     }()
 
+    @Environment(\.fold) private var fold
+
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { HomeView() }
+            NavigationStack { HomeView().duoTabSpace() }
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            NavigationStack { TownView() }
+            NavigationStack { TownView().duoTabSpace() }
                 .tabItem { Label("Town", systemImage: "building.2") }
                 .tag(AppTab.town)
-            NavigationStack { CollectionView() }
+            NavigationStack { CollectionView().duoTabSpace() }
                 .tabItem { Label("Collection", systemImage: "square.grid.2x2") }
                 .tag(AppTab.collection)
         }
         .tint(Theme.ink)
+        // On the open Duo the tabs sit in the right half, as on the board, never across the fold.
+        .overlay(alignment: .bottomTrailing) {
+            if let division = fold.division {
+                DuoTabBar(tab: $tab)
+                    .frame(width: division.minX - 32)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 12)
+            }
+        }
+    }
+}
+
+/// The tab bar on the open Duo: a rounded bar in the right half with each tab's icon and name side by side.
+struct DuoTabBar: View {
+    @Binding var tab: AppTab
+
+    var body: some View {
+        HStack(spacing: 4) {
+            item(.home, "Home", "house")
+            item(.town, "Town", "building.2")
+            item(.collection, "Collection", "square.grid.2x2")
+        }
+        .padding(4)
+        .background(Color(hex: 0xF3E6D6), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func item(_ value: AppTab, _ title: LocalizedStringKey, _ icon: String) -> some View {
+        Button { tab = value } label: {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(tab == value ? .semibold : .regular))
+                .foregroundStyle(tab == value ? Theme.ink : Color(hex: 0x9A8378))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(tab == value ? Color.white : Color.clear, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(tab == value ? .isSelected : [])
+    }
+}
+
+private extension View {
+    /// Hides the system tab bar on the open Duo (DuoTabBar takes its place) and leaves room for it at the bottom.
+    func duoTabSpace() -> some View { modifier(DuoTabSpace()) }
+}
+
+private struct DuoTabSpace: ViewModifier {
+    @Environment(\.fold) private var fold
+    func body(content: Content) -> some View {
+        content
+            .toolbar(fold.isOpen ? .hidden : .automatic, for: .tabBar)
+            .safeAreaPadding(.bottom, fold.isOpen ? 64 : 0)
     }
 }
 
