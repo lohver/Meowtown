@@ -211,10 +211,14 @@ struct HomeView: View {
             }
             .padding(.horizontal, 16)
             GeometryReader { geo in
-                let width = geo.size.width / 2
+                // The rooms meet at a wall with a doorway that sits on the fold, so nothing you can tap is on it.
+                let wall = fold.foldWidth
+                let width = (geo.size.width - wall) / 2
                 HStack(spacing: 0) {
                     roomView(rooms[0], mochiRoom: mochiRoom, joined: true)
                         .frame(width: width, height: width * 0.75)
+                    DoorwayWall(height: width * 0.75)
+                        .frame(width: wall, height: width * 0.75)
                     if rooms.count > 1 {
                         roomView(rooms[1], mochiRoom: mochiRoom, joined: true)
                             .frame(width: width, height: width * 0.75)
@@ -252,6 +256,19 @@ struct HomeView: View {
             .padding(.horizontal, 16)
         }
         .padding(.top, 16)
+    }
+
+    /// The wall between two rooms on the open Duo, with an open doorway Mochi walks through.
+    private struct DoorwayWall: View {
+        var height: CGFloat
+        var body: some View {
+            ZStack(alignment: .bottom) {
+                Color(hex: 0x8A5A3A)
+                Color(hex: 0xC99A6B).frame(width: 30, height: height * 0.52)   // the doorway
+                Color(hex: 0xB07A4F).frame(height: height * 0.12)              // the floor through it
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     /// About the height the board gives the rooms on the open Duo's 626-point-tall screen.

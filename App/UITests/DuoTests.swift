@@ -86,7 +86,7 @@ final class DuoTests: XCTestCase {
         let scenes = app.descendants(matching: .any).matching(identifier: "roomScene")
         XCTAssertGreaterThanOrEqual(scenes.count, 2, "Two rooms side by side")
         // As on the board (Duo1): the rooms join edge to edge across the whole width.
-        let root = app.windows.firstMatch.frame
+        let root = rootFrame
         XCTAssertLessThan(scenes.element(boundBy: 0).frame.minX, root.minX + 2, "Rooms start at the left edge")
         XCTAssertGreaterThan(scenes.element(boundBy: 1).frame.maxX, root.maxX - 2, "Rooms reach the right edge")
         for name in ["Decorate", "Cosy mode, full screen", "Activity", "Me"] {
@@ -117,7 +117,7 @@ final class DuoTests: XCTestCase {
         XCTAssertTrue(map.exists)
         XCTAssertTrue(map.frame.minX < foldStrip().minX && map.frame.maxX > foldStrip().maxX, "The map fills the screen across the fold")
         // As on the board (Duo5): the map uses the whole screen, with the cards floating over it.
-        let root = app.windows.firstMatch.frame
+        let root = rootFrame
         XCTAssertGreaterThan(map.frame.width, root.width * 0.95, "The map is full width")
         XCTAssertGreaterThan(map.frame.height, root.height * 0.9, "The map is full height")
         XCTAssertLessThan(app.buttons["Friends"].frame.maxX, foldStrip().minX, "Town buttons sit in the left half")
