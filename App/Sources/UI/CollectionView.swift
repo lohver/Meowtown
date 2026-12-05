@@ -180,11 +180,12 @@ struct CollectionView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if !fold.isOpen {
-                        // The hint wraps inside the tile with a little room on each side: measured at exactly the
-                        // tile's width, a line like "community garden" could round onto a third line it had no room for.
+                        // The hint wraps well inside the tile. A line that only just fits ("community garden" in a
+                        // 98 point tile) is laid out on two lines but judged clipped by VoiceOver's measure, so give
+                        // the text clear room on each side and let a near-full line wrap.
                         Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, 2)
+                            .padding(.horizontal, 6)
                             .frame(maxWidth: .infinity)
                             .fixedSize(horizontal: false, vertical: true)
                     }
