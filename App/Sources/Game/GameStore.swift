@@ -54,7 +54,15 @@ final class GameStore {
     var goalProgress: Double { goal.progress(steps: today.total, metres: today.metres) }
     var goalReached: Bool { goal.isReached(steps: today.total, metres: today.metres) }
 
-    /// "5,180 of 7,000 steps", "4.2 of 5 km" or "3,100 of 5,000 pushes".
+    /// Header line with no goal in it: "5,180 steps today".
+    var todayLine: String {
+        switch goal.measure {
+        case .steps: return String(localized: "\(today.total.formatted()) steps today")
+        case .wheelchairPushes: return String(localized: "\(today.total.formatted()) pushes today")
+        case .distance: return String(localized: "\(goalDone) km today")
+        }
+    }
+    /// Beside a progress bar only: "5,180 of 7,000 steps".
     var goalLine: String { "\(goalDone) of \(GameStore.amount(goal.target, goal.measure))" }
 
     /// Today's amount in the goal's unit, without the unit name.

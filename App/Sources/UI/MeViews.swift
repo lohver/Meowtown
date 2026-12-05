@@ -131,11 +131,11 @@ struct HistoryView: View {
                     HStack {
                         Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
                         Spacer()
-                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
+                        Text(AttributedString(localized: "Goal met on ^[\(days.filter(\.metGoal).count) day](inflect: true)")).font(.footnote).foregroundStyle(Theme.ink2)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
-                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
+                        Text(AttributedString(localized: "Goal met on ^[\(days.filter(\.metGoal).count) day](inflect: true)")).font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 }
                 HStack(alignment: .bottom, spacing: 8) {

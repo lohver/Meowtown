@@ -113,7 +113,7 @@ struct PlayView: View {
             .frame(height: 300)
             HStack(spacing: 12) {
                 stat(String(localized: "Pounces"), "\(pounces)")
-                stat(String(localized: "Play energy"), "\(game.player?.playEnergy.plays ?? 0) of \(PlayEnergy.maximum)")
+                stat(String(localized: "Play energy"), String(AttributedString(localized: "^[\(game.player?.playEnergy.plays ?? 0) play](inflect: true) left").characters))
             }
             Text("Every 1,000 steps refills one play. \(game.catName) plays best after a walk.")
                 .font(.footnote).foregroundStyle(Theme.ink2)

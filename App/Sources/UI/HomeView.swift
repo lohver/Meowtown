@@ -225,7 +225,7 @@ struct HomeView: View {
     }
 
     private var stepsLine: String {
-        game.goalLine
+        game.todayLine
     }
 
     private func sceneDescription(current: RoomKind, mochiRoom: RoomKind) -> Text {
