@@ -137,6 +137,38 @@ final class DuoTests: XCTestCase {
         check("activity")
     }
 
+    // DUO-09
+    func testDuo09_me() {
+        launch("-demoPlayer", "-screen", "me")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Goal met'")).firstMatch.exists, "This week beside the menu")
+        check("me")
+    }
+
+    // DUO-10
+    func testDuo10_houseAsSidePanel() {
+        launch("-demoPlayer", "-demoHour", "9", "-screen", "house")
+        XCTAssertTrue(app.buttons["Room"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "roomScene").firstMatch.exists, "The room stays in view beside the house")
+        check("house")
+        app.buttons["Room"].tap()
+        XCTAssertFalse(app.buttons["Room"].waitForExistence(timeout: 2), "Room closes the panel")
+    }
+
+    // DUO-11
+    func testDuo11_dressUpAsSidePanel() {
+        launch("-demoPlayer", "-screen", "dressUp")
+        sleep(2)
+        check("dress-up")
+    }
+
+    // DUO-12
+    func testDuo12_kitchenAsSidePanel() {
+        launch("-demoPlayer", "-screen", "kitchen")
+        XCTAssertTrue(app.buttons["Cook a seaweed roll"].waitForExistence(timeout: 15))
+        check("kitchen")
+    }
+
     // DUO-05: phone screens never mention the Duo.
     func testDuo05_phoneNeverSaysDuo() {
         launch("-demoPlayer")

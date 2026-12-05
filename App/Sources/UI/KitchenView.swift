@@ -30,7 +30,7 @@ extension Treat {
 /// The kitchen: cook treats from spare finds, for your cat or to give to friends.
 struct KitchenView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var message: String?
 
     var body: some View {

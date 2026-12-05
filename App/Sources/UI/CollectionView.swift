@@ -199,6 +199,7 @@ enum CatCatalogue {
 
 /// A cat you've met: their story and how to meet them.
 struct CatDetailView: View {
+    @Environment(\.fold) private var fold
     let entry: CatCatalogue.Entry
 
     var body: some View {
@@ -221,6 +222,7 @@ struct CatDetailView: View {
         }
         .background(Theme.cream)
         .navigationTitle(Text(entry.name))
+        .toolbar(fold.isOpen ? .hidden : .automatic, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -238,6 +240,7 @@ struct CatDetailView: View {
 
 /// One souvenir: when it was first found, where, and how rare it is.
 struct SouvenirDetailView: View {
+    @Environment(\.fold) private var fold
     @Environment(GameStore.self) private var game
     let kind: FindKind
 
@@ -266,6 +269,7 @@ struct SouvenirDetailView: View {
         }
         .background(Theme.cream)
         .navigationTitle(Text(kind.localizedName))
+        .toolbar(fold.isOpen ? .hidden : .automatic, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }
 

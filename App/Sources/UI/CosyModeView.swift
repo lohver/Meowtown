@@ -6,7 +6,7 @@ import MeowtownCore
 /// nudges the picture slightly every few minutes to protect the screen, and dims at night.
 struct CosyModeView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingControls = false
     @State private var shift = CGSize.zero

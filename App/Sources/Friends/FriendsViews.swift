@@ -98,7 +98,7 @@ struct ActivityView: View {
                                     Text(line(mail)).font(.headline).foregroundStyle(Theme.ink)
                                     GuestBookRow(mail: mail, friend: friends.friend(mail.fromFriendID)).card()
                                 }
-                                .padding(.vertical, 16).padding(.trailing, 16)
+                                .padding(16)
                             }
                         } else {
                             Text("Pick a moment to see it here.").font(.subheadline).foregroundStyle(Theme.ink2)
@@ -262,7 +262,7 @@ extension Friend {
 struct AddFriendView: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var link: URL?
     @State private var error: String?
     @State private var name = ""
@@ -333,7 +333,7 @@ enum QRCode {
 
 struct FriendProfileView: View {
     @Environment(FriendsStore.self) private var friends
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     let friendID: String
     @Environment(\.fold) private var fold
     @State private var showingOptions = false
@@ -503,7 +503,7 @@ struct VisitView: View {
 struct LeaveGiftView: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     let friend: Friend
     @State private var gift: FindKind?
     @State private var treat: Treat?

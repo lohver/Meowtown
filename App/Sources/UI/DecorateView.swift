@@ -4,7 +4,7 @@ import MeowtownCore
 /// Decorate the living room with furniture earned by walking. Cat furniture adds seats for visitors.
 struct DecorateView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
 
     var body: some View {
         let placed = game.placedFurniture

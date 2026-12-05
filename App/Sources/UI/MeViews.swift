@@ -6,8 +6,33 @@ struct MeView: View {
     @Environment(GameStore.self) private var game
     @Environment(FriendsStore.self) private var friends
 
+    @Environment(\.fold) private var fold
+
     var body: some View {
-        List {
+        Group {
+            if fold.isOpen {
+                // Open Duo: you, your cat and this week on one side; the full menu on the other.
+                HStack(alignment: .top, spacing: fold.foldWidth) {
+                    List {
+                        profileSection
+                        Section { HistoryView.Week() }
+                    }
+                    .frame(maxWidth: .infinity)
+                    List { menuSection }.frame(maxWidth: .infinity)
+                }
+            } else {
+                List {
+                    profileSection
+                    menuSection
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.cream)
+        .navigationTitle(Text("Me"))
+    }
+
+    @ViewBuilder private var profileSection: some View {
             Section {
                 HStack(spacing: 14) {
                     ZStack(alignment: .bottomTrailing) {
@@ -39,6 +64,9 @@ struct MeView: View {
                     stat("\(game.player?.bond.level ?? 1)", String(localized: "bond level"))
                 }
             }
+    }
+
+    @ViewBuilder private var menuSection: some View {
             Section {
                 NavigationLink { DiaryView() } label: { row(String(localized: "\(game.catName)'s diary"), String(localized: "Today")) }
                 NavigationLink { GuestBookView() } label: {
@@ -50,10 +78,6 @@ struct MeView: View {
                 NavigationLink { SettingsView() } label: { row(String(localized: "Settings"), "") }
                 NavigationLink { HelpView() } label: { row(String(localized: "Help and support"), "") }
             }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.cream)
-        .navigationTitle(Text("Me"))
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
@@ -82,38 +106,10 @@ struct MeView: View {
 }
 
 struct HistoryView: View {
-    @Environment(GameStore.self) private var game
-
     var body: some View {
-        let days = game.recentDays(7)
-        let best = max(game.goal.target, days.map(\.steps).max() ?? 0)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
-                        Spacer()
-                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
-                    }
-                    HStack(alignment: .bottom, spacing: 8) {
-                        ForEach(days, id: \.day) { day in
-                            VStack(spacing: 6) {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .fill(day.metGoal ? Theme.walk : Color(hex: 0xF0C9A0))
-                                    .frame(height: max(4, 140 * CGFloat(day.steps) / CGFloat(max(1, best))))
-                                Text(day.day.formatted(.dateTime.weekday(.abbreviated))).font(.caption2).foregroundStyle(Theme.ink2)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text("\(day.day.formatted(.dateTime.weekday(.wide))), \(day.steps.formatted()) steps"))
-                        }
-                    }
-                    .frame(height: 170, alignment: .bottom)
-                    if days.isEmpty {
-                        Text("Your week will fill in as you walk.").font(.footnote).foregroundStyle(Theme.ink2)
-                    }
-                }
-                .card()
+                Week().card()
                 Text("A rest day won't break your streak.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
@@ -121,6 +117,46 @@ struct HistoryView: View {
         }
         .background(Theme.cream)
         .navigationTitle(Text("This week"))
+    }
+
+    /// This week's steps as bars, also shown beside the menu on the open Duo.
+    struct Week: View {
+        @Environment(GameStore.self) private var game
+
+        var body: some View {
+            let days = game.recentDays(7)
+            let best = max(game.goal.target, days.map(\.steps).max() ?? 0)
+            VStack(alignment: .leading, spacing: 10) {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(days.map(\.steps).reduce(0, +).formatted()) steps").font(.headline).foregroundStyle(Theme.ink)
+                        Text("Goal met \(days.filter(\.metGoal).count) of \(days.count) days").font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                }
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(days, id: \.day) { day in
+                        VStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(day.metGoal ? Theme.walk : Color(hex: 0xF0C9A0))
+                                .frame(height: max(4, 140 * CGFloat(day.steps) / CGFloat(max(1, best))))
+                            Text(day.day.formatted(.dateTime.weekday(.abbreviated))).font(.caption2).foregroundStyle(Theme.ink2)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("\(day.day.formatted(.dateTime.weekday(.wide))), \(day.steps.formatted()) steps"))
+                    }
+                }
+                .frame(height: 170, alignment: .bottom)
+                if days.isEmpty {
+                    Text("Your week will fill in as you walk.").font(.footnote).foregroundStyle(Theme.ink2)
+                }
+            }
+        }
     }
 }
 

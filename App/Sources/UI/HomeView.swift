@@ -52,17 +52,17 @@ struct HomeView: View {
             }
             .presentationDetents([.medium])
         }
-        .sheet(isPresented: $showingPostcard) { PostcardView() }
-        .sheet(isPresented: $showingDecorate) {
+        .panelSheet(isPresented: $showingPostcard) { PostcardView() }
+        .panelSheet(isPresented: $showingDecorate) {
             DecorateView()
         }
-        .sheet(isPresented: $showingKitchen) { KitchenView() }
-        .sheet(isPresented: $showingHouse) {
+        .panelSheet(isPresented: $showingKitchen) { KitchenView() }
+        .panelSheet(isPresented: $showingHouse) {
             HouseView(current: current) { viewing = $0 }
         }
-        .sheet(isPresented: $showingPlay) { PlayView() }
-        .sheet(isPresented: $showingDressUp) { DressUpView() }
-        .sheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
+        .panelSheet(isPresented: $showingPlay) { PlayView() }
+        .panelSheet(isPresented: $showingDressUp) { DressUpView() }
+        .panelSheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
         .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
         .navigationDestination(isPresented: $showingMe) { MeView() }
         .navigationDestination(isPresented: $showingDiary) { DiaryView() }

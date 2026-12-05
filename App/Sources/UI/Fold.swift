@@ -100,3 +100,65 @@ struct FoldSplit<Leading: View, Trailing: View>: View {
         }
     }
 }
+
+// MARK: - Side panels
+
+private struct PanelCloseKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Set inside a side panel on the open Duo; closes it.
+    var panelClose: (() -> Void)? {
+        get { self[PanelCloseKey.self] }
+        set { self[PanelCloseKey.self] = newValue }
+    }
+}
+
+/// Closes whatever the view is shown in: a side panel on the open Duo, otherwise the sheet or pushed screen.
+/// Use `@Dismiss private var dismiss` in place of `@Environment(\.dismiss)`.
+@propertyWrapper
+struct Dismiss: DynamicProperty {
+    @Environment(\.dismiss) private var system
+    @Environment(\.panelClose) private var panel
+
+    var wrappedValue: () -> Void {
+        let panel = panel, system = system
+        return { if let panel { panel() } else { system() } }
+    }
+}
+
+extension View {
+    /// A sheet on the phone; a side panel on the trailing half of the open Duo, so the room stays in view.
+    func panelSheet<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Panel) -> some View {
+        modifier(PanelSheet(isPresented: isPresented, panel: content))
+    }
+}
+
+private struct PanelSheet<Panel: View>: ViewModifier {
+    @Environment(\.fold) private var fold
+    @Binding var isPresented: Bool
+    let panel: () -> Panel
+
+    func body(content: Content) -> some View {
+        if let division = fold.division {
+            content.overlay(alignment: .topTrailing) {
+                if isPresented {
+                    panel()
+                        .environment(\.panelClose, { withAnimation(.easeOut(duration: 0.2)) { isPresented = false } })
+                        .frame(width: division.minX)
+                        .frame(maxHeight: .infinity)
+                        .background(Theme.cream)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .shadow(color: .black.opacity(0.12), radius: 12, x: -2)
+                        .transition(.move(edge: .trailing))
+                        .accessibilityAddTraits(.isModal)
+                }
+            }
+        } else {
+            content.sheet(isPresented: $isPresented) {
+                panel().environment(\.panelClose, nil)
+            }
+        }
+    }
+}

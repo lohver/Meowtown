@@ -64,7 +64,7 @@ struct ProjectsView: View {
 
 struct StartProjectView: View {
     @Environment(FriendsStore.self) private var friends
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var kind: BuildingKind = .park
     @State private var chosen: Set<String> = []
     @State private var message: String?
@@ -192,7 +192,7 @@ struct ProjectDetailView: View {
 struct ChipInView: View {
     @Environment(FriendsStore.self) private var friends
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     let project: Project
     @State private var amounts: [FindKind: Int] = [:]
     @State private var message: String?

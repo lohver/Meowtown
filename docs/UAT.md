@@ -100,3 +100,7 @@ Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is 
 - DUO-06 Friends as list and detail: the list on one side, the selected friend's page on the other; picking Sam shows Sam. [testDuo06_friendsListAndDetail]
 - DUO-07 Collection: the grid on one side, the selected cat's story on the other; picking Biscuit shows Biscuit. [testDuo07_collectionGridAndDetail]
 - DUO-08 Activity: what happened on one side, the selected moment on the other. [testDuo08_activityListAndDetail]
+- DUO-09 Me: you, your cat and this week on one side; the full menu on the other. [testDuo09_me]
+- DUO-10 House: opens as a side panel beside the room; Room closes it. Bottom sheets on Home become side panels the same way. [testDuo10_houseAsSidePanel]
+- DUO-11 Dress up as a side panel beside the room. [testDuo11_dressUpAsSidePanel]
+- DUO-12 Kitchen as a side panel beside the room. [testDuo12_kitchenAsSidePanel]

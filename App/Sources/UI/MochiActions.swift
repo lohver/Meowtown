@@ -78,7 +78,7 @@ struct BondCard: View {
 /// Playtime with a feather wand. Drag the feather; Mochi chases it.
 struct PlayView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var feather = CGPoint(x: 260, y: 90)
     @State private var cat = CGPoint(x: 120, y: 150)
@@ -159,7 +159,7 @@ struct PlayView: View {
 /// Dress up: head and neck outfits, all earned by walking.
 struct DressUpView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var slot: OutfitSlot = .head
 
     var body: some View {

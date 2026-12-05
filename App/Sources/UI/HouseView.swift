@@ -4,7 +4,7 @@ import MeowtownCore
 /// The whole house as a dollhouse cutaway. Tap a room to go in; tap an empty plot to build it from finds.
 struct HouseView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     var current: RoomKind
     var onPick: (RoomKind) -> Void
     @State private var building: RoomKind? = DemoOptions.screen == "buildRoom" ? .bathroom : nil

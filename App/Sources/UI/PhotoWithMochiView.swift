@@ -7,7 +7,7 @@ import MeowtownCore
 /// Takes a photo with your camera and Mochi standing in the picture. Drag Mochi to move her, pinch to resize.
 struct PhotoWithMochiView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var camera = CameraController()
     @State private var mochiOffset = CGSize(width: 60, height: 120)
     @State private var dragStart = CGSize.zero

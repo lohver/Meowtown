@@ -4,7 +4,7 @@ import MeowtownCore
 /// Today's postcard: your cat's day as a little card to share or keep. Shared only when you choose to.
 struct PostcardView: View {
     @Environment(GameStore.self) private var game
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var image: Image?
     @State private var uiImage: UIImage?
     @State private var message: String?
@@ -132,7 +132,7 @@ struct PostcardCard: View {
 struct TownPostcardView: View {
     @Environment(GameStore.self) private var game
     @Environment(FriendsStore.self) private var friends
-    @Environment(\.dismiss) private var dismiss
+    @Dismiss private var dismiss
     @State private var image: Image?
     @State private var uiImage: UIImage?
     @State private var message: String?
