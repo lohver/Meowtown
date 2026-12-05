@@ -44,7 +44,7 @@ struct CollectionView: View {
         let met = CatCatalogue.metCount(game.catsMet, region: game.region)
         let left = game.collectibleCats.count - met
         if met == 0 { return String(localized: "\(left) cats are out there to meet.") }
-        if left == 0 { return String(localized: "You've met every cat. Well walked.") }
+        if left == 0 { return String(localized: "You've met every cat in town.") }
         return met == 1 ? String(localized: "You've met 1 cat. \(left) more are out there.")
                         : String(localized: "You've met \(met) cats. \(left) more are out there.")
     }
