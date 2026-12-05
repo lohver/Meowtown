@@ -363,6 +363,20 @@ final class UATTests: XCTestCase {
         wait(text("Neighbourhood cats"))
     }
 
+    func testUAT52_unmetCatDetail() {
+        launch("-demoPlayer", "-region", "SG")
+        app.tabBars.buttons["Collection"].tap()
+        // Toast isn't met in the demo: her tile opens how to meet her, with her name and keepsake kept hidden.
+        let toast = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Likes early mornings'")).firstMatch
+        wait(toast)
+        toast.tap()
+        wait(text("Not met yet"))
+        wait(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'steps before 9am'")).firstMatch)
+        wait(text("A surprise keepsake"))
+        XCTAssertFalse(app.staticTexts["Sun hat"].exists, "The keepsake stays a surprise")
+        XCTAssertFalse(app.staticTexts["Toast"].exists, "Her name stays a surprise")
+    }
+
     func testUAT16_catDetail() {
         launch("-demoPlayer")
         app.tabBars.buttons["Collection"].tap()

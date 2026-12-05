@@ -177,13 +177,16 @@ public struct WalkDay: Sendable {
     public var goal: Int
     public var isWeekend: Bool
     public var isFirstGoalDay: Bool
+    /// Days you've reached your goal, counting today if you reached it.
+    public var goalDaysSoFar: Int
 
-    public init(steps: Int, stepsBeforeMorningCutoff: Int, goal: Int, isWeekend: Bool, isFirstGoalDay: Bool) {
+    public init(steps: Int, stepsBeforeMorningCutoff: Int, goal: Int, isWeekend: Bool, isFirstGoalDay: Bool, goalDaysSoFar: Int = 0) {
         self.steps = steps
         self.stepsBeforeMorningCutoff = stepsBeforeMorningCutoff
         self.goal = goal
         self.isWeekend = isWeekend
         self.isFirstGoalDay = isFirstGoalDay
+        self.goalDaysSoFar = goalDaysSoFar
     }
 
     public var reachedGoal: Bool { steps >= goal }
@@ -195,8 +198,10 @@ public enum EncounterRules {
     /// Everyday cats: a walk of at least this many steps can bring one, and one comes for certain by the fourth such day.
     public static let residentMinSteps = 2_000
     public static let residentCertainBy = 4
+    /// Your regional cat comes looking for you once you've reached your goal on this many days.
+    public static let regionalGoalDays = 7
 
-    /// True when the day meets this cat's walking condition. Landmarks, parties and regional cats are met elsewhere.
+    /// True when the day meets this cat's walking condition. Landmarks and parties are met elsewhere.
     public static func qualifies(_ encounter: Encounter, day: WalkDay) -> Bool {
         switch encounter {
         case .firstGoal: return day.isFirstGoalDay && day.reachedGoal
@@ -204,7 +209,17 @@ public enum EncounterRules {
         case .bigDay(let multiple): return Double(day.steps) >= Double(day.goal) * multiple
         case .weekendGoal: return day.isWeekend && day.reachedGoal
         case .resident: return day.steps >= residentMinSteps
-        case .landmark, .catParty, .regional: return false
+        case .regional: return day.reachedGoal && day.goalDaysSoFar >= regionalGoalDays
+        case .landmark, .catParty: return false
+        }
+    }
+
+    /// How many qualifying walks it can take before she's certain. Biscuit's day only happens once, so she always comes.
+    public static func certainBy(_ encounter: Encounter) -> Int {
+        switch encounter {
+        case .firstGoal: return 1
+        case .resident: return residentCertainBy
+        default: return rareCertainBy
         }
     }
 

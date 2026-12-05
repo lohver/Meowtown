@@ -72,6 +72,30 @@ final class ConsistencyTests: XCTestCase {
         }
     }
 
+    /// Found by Alvin's question about tapping unmet cats: the regional cat had no way to be met.
+    func testRegionalCatCanBeMet() {
+        for cat in CatCatalogue.regional {
+            let early = WalkDay(steps: 9_000, stepsBeforeMorningCutoff: 0, goal: 7_000, isWeekend: false, isFirstGoalDay: false,
+                                goalDaysSoFar: EncounterRules.regionalGoalDays - 1)
+            var later = early
+            later.goalDaysSoFar = EncounterRules.regionalGoalDays
+            XCTAssertFalse(EncounterRules.qualifies(cat.encounter, day: early), "\(cat.id) waits for a week of goals")
+            XCTAssertTrue(EncounterRules.qualifies(cat.encounter, day: later), "\(cat.id) can be met")
+            var missed = later
+            missed.steps = 6_000
+            XCTAssertFalse(EncounterRules.qualifies(cat.encounter, day: missed), "only on a goal day")
+        }
+    }
+
+    /// Biscuit's day happens once, so she must come that day.
+    func testFirstGoalCatAlwaysComes() {
+        let certain = EncounterRules.certainBy(.firstGoal)
+        XCTAssertEqual(certain, 1)
+        XCTAssertTrue(EncounterRules.turnsUp(missesSoFar: 0, certainBy: certain, roll: 0.99))
+        XCTAssertEqual(EncounterRules.certainBy(.weekendGoal), EncounterRules.rareCertainBy)
+        XCTAssertEqual(EncounterRules.certainBy(.resident(.homeMeadow)), EncounterRules.residentCertainBy)
+    }
+
     // MARK: Looks
 
     func testNoTwoCatsLookAlike() {

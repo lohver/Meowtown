@@ -53,11 +53,16 @@ struct CollectionView: View {
         if tab == 1, let kind = selectedFind ?? FindKind.allCases.first(where: { game.shelf.count(of: $0) > 0 }) {
             SouvenirDetailView(kind: kind).id(kind)
         } else if tab == 0, let entry = game.collectibleCats.first(where: { $0.id == (selectedCat ?? firstMetCat) }) {
-            CatDetailView(entry: entry).id(entry.id)
+            CatDetailView(entry: entry, met: game.catsMet.contains(entry.id), reached: isReached(entry)).id(entry.id)
         } else {
             Text("Pick one to see its story.").font(.subheadline).foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func isReached(_ entry: CatEntry) -> Bool {
+        guard case .resident(let place) = entry.encounter else { return true }
+        return place.rawValue <= game.town.areasCleared / TownMap.areasPerNeighbourhood
     }
 
     private var firstMetCat: String? {
@@ -154,7 +159,7 @@ struct CollectionView: View {
             ForEach(entries) { entry in
                 let met = game.catsMet.contains(entry.id)
                 tile(isSelected: (selectedCat ?? firstMetCat) == entry.id, select: { selectedCat = entry.id },
-                     detail: { CatDetailView(entry: entry) }) {
+                     detail: { CatDetailView(entry: entry, met: met, reached: isReached(entry)) }) {
                 VStack(spacing: 6) {
                     // Unmet cats show as a pale outline of the same shape, so the hint has something to point at.
                     CatPortrait(look: entry.look, scale: 3)
@@ -176,7 +181,7 @@ struct CollectionView: View {
                 .accessibilityElement(children: .combine)
                 }
                 .buttonStyle(.plain)
-                .disabled(!met)
+                .accessibilityHint(met ? Text("Shows her story") : Text("Shows how to meet her"))
             }
         }
     }
@@ -247,33 +252,82 @@ extension CatEntry {
     var localizedHint: String { String(localized: String.LocalizationValue(hint)) }
     var localizedStory: String { String(localized: String.LocalizationValue(story)) }
     var localizedKeepsake: String? { keepsake.map { String(localized: String.LocalizationValue($0.name)) } }
+    var localizedPlace: String? {
+        guard case .resident(let place) = encounter else { return nil }
+        return String(localized: String.LocalizationValue(place.name))
+    }
+
+    /// The full rule for meeting her, shown when you tap a cat you haven't met. Built from the encounter and
+    /// the numbers in Core, so it always matches the rules. `reached`: exploring a resident's neighbourhood yet.
+    func howToMeet(reached: Bool) -> String {
+        switch encounter {
+        case .firstGoal:
+            return String(localized: "Follows your cat home the first day you reach your goal.")
+        case .morningWalk(let steps):
+            return String(localized: "Walk \(steps.formatted()) steps before \(CatCatalogue.morningBefore)am. She turns up within a few mornings.")
+        case .bigDay:
+            return String(localized: "Walk one and a half times your goal in a day. She turns up within a few big days.")
+        case .weekendGoal:
+            return String(localized: "Reach your goal on a Saturday or Sunday. She turns up within a few weekends.")
+        case .landmark(let id):
+            let place = TownMap.landmarks.first { $0.id == id }.map { String(localized: String.LocalizationValue($0.name)) }
+                ?? String(localized: "her home")
+            return String(localized: "Explore your town until you uncover \(place.lowercased()). She's there waiting.")
+        case .catParty:
+            return String(localized: "Have three or more friends' cats over at once. She sometimes drops in.")
+        case .resident:
+            return reached
+                ? String(localized: "Walk \(EncounterRules.residentMinSteps.formatted()) steps or more in a day. She turns up now and then.")
+                : String(localized: "Explore further to reach her neighbourhood.")
+        case .regional:
+            return String(localized: "Reach your goal on \(EncounterRules.regionalGoalDays) days. She comes looking for you soon after.")
+        }
+    }
 }
 
-/// A cat you've met: their story and how to meet them.
+/// A cat's page. Once you've met her: her story, what she's known for and what she left you.
+/// Before that: her outline and exactly how to meet her. Her name, story and keepsake stay a surprise.
 struct CatDetailView: View {
     @Environment(\.fold) private var fold
     let entry: CatEntry
+    var met = true
+    var reached = true
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 CatPortrait(look: entry.look, scale: 8)
+                    .opacity(met ? 1 : 0.18)
+                    .saturation(met ? 1 : 0)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
-                    .accessibilityLabel(Text(entry.name))
-                Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink)
+                    .accessibilityLabel(met ? Text(entry.name) : Text("A cat you haven't met yet"))
+                if met {
+                    Text(entry.localizedStory).font(.body).foregroundStyle(Theme.ink)
+                } else {
+                    Text(entry.localizedHint).font(.headline).foregroundStyle(Theme.ink)
+                    Text(entry.howToMeet(reached: reached)).font(.body).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 VStack(spacing: 0) {
-                    row(String(localized: "Known for"), entry.localizedNote)
-                    row(String(localized: "How to meet"), entry.localizedHint)
-                    if let keepsake = entry.localizedKeepsake { row(String(localized: "Left you"), keepsake) }
+                    if met {
+                        row(String(localized: "Known for"), entry.localizedNote)
+                        row(String(localized: "How to meet"), entry.localizedHint)
+                    }
+                    if let place = entry.localizedPlace { row(String(localized: "Lives in"), place) }
+                    if met, let keepsake = entry.localizedKeepsake {
+                        row(String(localized: "Left you"), keepsake)
+                    } else if !met, entry.keepsake != nil {
+                        row(String(localized: "Leaves you"), String(localized: "A surprise keepsake"))
+                    }
                 }
                 .card()
             }
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text(entry.name))
+        .navigationTitle(met ? Text(entry.name) : Text("Not met yet"))
         .toolbar(fold.isOpen ? .hidden : .automatic, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }

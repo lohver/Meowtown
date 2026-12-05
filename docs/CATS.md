@@ -22,11 +22,11 @@ Every cat is a coat plus features (`CatLook`), drawn by `CatArt` from the sittin
 | Jasmine | Tortoiseshell | Lives in the community garden | Flower crown (outfit) |
 | Duchess | White | Drops in on a cat party; everyone there meets her | Tiara (outfit) |
 
-Walk-based rare cats are a chance on each qualifying walk and certain by the third. Landmark cats are certain when you uncover the place.
+Walk-based rare cats are a chance on each qualifying walk and certain by the third. Biscuit always comes on your first goal day, since that day only happens once. Tapping a cat you haven't met shows exactly how to meet her. Landmark cats are certain when you uncover the place.
 
 ## Regional cat (1 per player)
 
-From the phone's region setting, no location. Everyone gets exactly one, so totals match everywhere.
+From the phone's region setting, no location. Everyone gets exactly one, so totals match everywhere. She comes looking for you once you've reached your goal on 7 days (by chance on each goal day after that, certain by the third).
 
 | Region | Cat | Keepsake |
 |---|---|---|
