@@ -109,6 +109,31 @@ final class ConsistencyTests: XCTestCase {
         }
     }
 
+    // MARK: Town layout
+
+    /// The space each thing takes on the map, in tiles, matching how the app draws it.
+    private func houseArea(_ t: TownMap.Tile) -> (Double, Double, Double, Double) { (Double(t.x) - 0.6, Double(t.y) - 1.6, Double(t.x) + 1.6, Double(t.y) + 1.0) }
+    private func buildingArea(_ t: TownMap.Tile) -> (Double, Double, Double, Double) { (Double(t.x) - 0.7, Double(t.y) - 0.6, Double(t.x) + 1.7, Double(t.y) + 1.4) }
+    private func landmarkArea(_ t: TownMap.Tile) -> (Double, Double, Double, Double) { (Double(t.x) - 1, Double(t.y) - 1, Double(t.x) + 2, Double(t.y) + 2) }
+    private func overlaps(_ a: (Double, Double, Double, Double), _ b: (Double, Double, Double, Double)) -> Bool {
+        a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3
+    }
+
+    func testNothingOnTheMapOverlapsOrSitsOnARoad() {
+        var things: [(String, (Double, Double, Double, Double), Bool)] = [("your house", houseArea(TownMap.myHouseTile), true)]
+        things += TownMap.friendSpots.enumerated().map { ("friend house \($0.offset)", houseArea($0.element), true) }
+        things += BuildingKind.allCases.map { ($0.name, buildingArea($0.tile), true) }
+        things += TownMap.landmarks.map { ($0.name, landmarkArea($0.tile), false) }
+        let column = Double(TownMap.roadColumn), row = Double(TownMap.roadRow)
+        let roads = [(column, 0.0, column + 1, Double(TownMap.size)), (0.0, row, Double(TownMap.size), row + 1)]
+        for (i, a) in things.enumerated() {
+            for b in things[(i + 1)...] { XCTAssertFalse(overlaps(a.1, b.1), "\(a.0) overlaps \(b.0)") }
+            if a.2 { for r in roads { XCTAssertFalse(overlaps(a.1, r), "\(a.0) sits on a road") } }
+            XCTAssertTrue(a.1.0 >= 0 && a.1.2 <= Double(TownMap.size), "\(a.0) is on the map")
+        }
+        XCTAssertTrue(TownMap.tilesInOrder.prefix(TownMap.startingTiles).contains(TownMap.myHouseTile), "Your house is open from day one")
+    }
+
     // MARK: Safety
 
     func testNothingRewardsUnsafeConditions() {

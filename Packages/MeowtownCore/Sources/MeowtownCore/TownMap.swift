@@ -67,9 +67,9 @@ public struct TownMap: Equatable, Sendable {
     public static let landmarks: [Landmark] = [
         Landmark(id: "pond", name: "The pond", tile: Tile(7, 6),
                  story: "A still little pond. Fish like it here, and so do cats who like watching fish.", finds: [.fish, .stone]),
-        Landmark(id: "grove", name: "The bamboo grove", tile: Tile(17, 8),
+        Landmark(id: "grove", name: "The bamboo grove", tile: Tile(19, 7),
                  story: "A quiet grove past the pond. New finds live here, and it's a good source of wood.", finds: [.wood, .leaf]),
-        Landmark(id: "hills", name: "The hills", tile: Tile(18, 16),
+        Landmark(id: "hills", name: "The hills", tile: Tile(20, 16),
                  story: "Gentle hills with a view over the town. Stones everywhere, and the odd shell.", finds: [.stone, .shell]),
         Landmark(id: "garden", name: "The community garden", tile: Tile(5, 17),
                  story: "Neighbours grow flowers here. Your cat comes back smelling of jasmine.", finds: [.flower, .twig]),
@@ -119,12 +119,20 @@ public struct TownMap: Equatable, Sendable {
     }
 
     /// Where friends' houses go: close friends nearest, in a ring around yours.
+    /// Friends' houses, nearest first, each beside a road rather than on it (TownLayoutTests).
+    public static let friendSpots = [Tile(9, 10), Tile(9, 15), Tile(13, 15), Tile(16, 10), Tile(6, 10), Tile(16, 15), Tile(6, 15), Tile(3, 10)]
+
     public static func houseTile(forFriendAt index: Int) -> Tile {
-        let spots = [Tile(14, 9), Tile(9, 14), Tile(14, 14), Tile(9, 9), Tile(16, 11), Tile(7, 12), Tile(12, 16), Tile(12, 7)]
-        return spots[index % spots.count]
+        friendSpots[index % friendSpots.count]
     }
 
+    /// The middle of the town, where the clouds first clear.
     public static let homeTile = Tile(11, 11)
+    /// Your house sits just off the crossroads.
+    public static let myHouseTile = Tile(13, 10)
+    /// The two roads that cross in the middle of town.
+    public static let roadColumn = 11
+    public static let roadRow = 12
 
     private static let order: [Tile: Int] = {
         var map: [Tile: Int] = [:]

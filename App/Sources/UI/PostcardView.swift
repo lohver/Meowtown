@@ -206,17 +206,16 @@ struct TownPostcardCard: View {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: tile * CGFloat(TownMap.size), height: tile * CGFloat(TownMap.size))
-                    roof(at: TownMap.homeTile, tile: tile, colour: Color(hex: 0xD85A30))
+                    roof(at: TownMap.myHouseTile, tile: tile, colour: Color(hex: 0xD85A30))
                     ForEach(0..<friendCount, id: \.self) { index in
                         let spot = TownMap.houseTile(forFriendAt: index)
                         if town.isUncovered(spot) { roof(at: spot, tile: tile, colour: Color(hex: 0x534AB7)) }
                     }
                     ForEach(buildings, id: \.self) { building in
                         if town.isUncovered(building.tile) {
-                            Rectangle().fill(Color(hex: 0xFFF1DD))
-                                .overlay(Rectangle().strokeBorder(Color(hex: 0x8A5A3A), lineWidth: 1))
-                                .frame(width: tile * 1.4, height: tile)
-                                .offset(x: CGFloat(building.tile.x) * tile, y: CGFloat(building.tile.y) * tile)
+                            BuildingArt(kind: building)
+                                .frame(width: tile * 2.4)
+                                .offset(x: CGFloat(building.tile.x) * tile - tile * 0.7, y: CGFloat(building.tile.y) * tile - tile * 0.6)
                         }
                     }
                 }

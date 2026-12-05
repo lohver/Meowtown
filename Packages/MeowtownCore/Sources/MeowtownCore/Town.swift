@@ -156,11 +156,11 @@ public enum BuildingKind: String, Codable, CaseIterable, Sendable {
     /// Where it stands in the town, near your house.
     public var tile: TownMap.Tile {
         switch self {
-        case .park: return TownMap.Tile(13, 12)
-        case .cafe: return TownMap.Tile(8, 11)
-        case .fountain: return TownMap.Tile(11, 8)
-        case .catTreePlaza: return TownMap.Tile(11, 15)
-        case .hawkerCentre: return TownMap.Tile(9, 13)
+        case .park: return TownMap.Tile(13, 18)
+        case .cafe: return TownMap.Tile(13, 7)
+        case .fountain: return TownMap.Tile(16, 18)
+        case .catTreePlaza: return TownMap.Tile(9, 18)
+        case .hawkerCentre: return TownMap.Tile(19, 10)
         }
     }
 

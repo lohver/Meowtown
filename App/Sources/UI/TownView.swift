@@ -116,7 +116,7 @@ struct TownView: View {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: side, height: side)
-                    house(at: TownMap.homeTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"),
+                    house(at: TownMap.myHouseTile, tile: tile, roof: Color(hex: 0xD85A30), label: String(localized: "You"),
                           coat: game.player?.coat ?? .calico, isHome: !game.isRunningNow,
                           spoken: game.isRunningNow ? Text("Your house. \(game.catName) is out exploring.") : Text("Your house. \(game.catName) is home."))
                     ForEach(game.builtBuildings, id: \.self) { building in
@@ -203,21 +203,24 @@ struct TownCanvas: View {
 
     var body: some View {
         Canvas { context, _ in
-            let landmarks = Dictionary(uniqueKeysWithValues: TownMap.landmarks.map { ($0.tile, $0.id) })
             for y in 0..<TownMap.size {
                 for x in 0..<TownMap.size {
                     let t = TownMap.Tile(x, y)
                     let r = CGRect(x: CGFloat(x) * tile, y: CGFloat(y) * tile, width: tile, height: tile)
                     if town.isUncovered(t) {
                         context.fill(Path(r), with: .color(Color(hex: (x + y) % 2 == 0 ? 0xA8D58A : 0x9FCF80)))
-                        if x == TownMap.homeTile.x || y == TownMap.homeTile.y + 1 {
-                            context.fill(Path(r.insetBy(dx: x == TownMap.homeTile.x ? tile * 0.25 : 0,
-                                                        dy: y == TownMap.homeTile.y + 1 ? tile * 0.25 : 0)),
-                                         with: .color(Color(hex: 0xD9C3A0)))
+                        if x == TownMap.roadColumn || y == TownMap.roadRow {
+                            context.fill(Path(r.insetBy(dx: x == TownMap.roadColumn ? tile * 0.2 : 0,
+                                                        dy: y == TownMap.roadRow ? tile * 0.2 : 0)),
+                                         with: .color(Color(hex: 0xD9C4A3)))
                         }
-                        if let id = landmarks[t] { drawLandmark(id, in: r, context: context) }
                     }
                 }
+            }
+            // Landmarks spread over a few tiles, so they go on after all the grass.
+            for place in TownMap.landmarks where town.isUncovered(place.tile) {
+                let r = CGRect(x: CGFloat(place.tile.x) * tile, y: CGFloat(place.tile.y) * tile, width: tile, height: tile)
+                drawLandmark(place.id, in: r, context: context)
             }
             // Clouds go on top, as on the board: soft tones, a white puff here and there, a shaded underside
             // where cloud meets land, and edges that spill a little over the grass.
@@ -242,25 +245,27 @@ struct TownCanvas: View {
         .accessibilityHidden(true)
     }
 
+    /// Landmarks as on the board (M1): drawn across a few tiles around their spot, in 16-pixel tile units.
     private func drawLandmark(_ id: String, in r: CGRect, context: GraphicsContext) {
+        let k = tile / 16
+        func px(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: UInt32) {
+            context.fill(Path(CGRect(x: r.minX + x * k, y: r.minY + y * k, width: w * k, height: h * k)), with: .color(Color(hex: c)))
+        }
         switch id {
         case "pond":
-            context.fill(Path(ellipseIn: r.insetBy(dx: -tile * 0.4, dy: -tile * 0.2)), with: .color(Color(hex: 0x6FB7E0)))
+            px(-16, -8, 48, 26, 0x85B7EB); px(-12, -12, 40, 4, 0x85B7EB); px(-10, -4, 16, 5, 0xB5D4F4)
+            px(-16, 18, 48, 2, 0x378ADD); px(14, 4, 6, 3, 0xE8873A)   // a fish
         case "grove":
-            for dx in [0.0, 0.35, 0.7] {
-                context.fill(Path(CGRect(x: r.minX + tile * dx, y: r.minY - tile * 0.3, width: tile * 0.2, height: tile * 1.2)),
-                             with: .color(Color(hex: 0x3B6D11)))
+            for (dx, dy) in [(-14, -6), (2, -10), (16, -4), (-6, 8), (10, 8)] as [(CGFloat, CGFloat)] {
+                px(dx + 6, dy + 14, 4, 14, 0x6E4529); px(dx, dy, 16, 16, 0x3B6D11); px(dx + 3, dy - 4, 10, 8, 0x639922)
             }
         case "hills":
-            var p = Path()
-            p.move(to: CGPoint(x: r.minX - tile * 0.4, y: r.maxY))
-            p.addLine(to: CGPoint(x: r.midX, y: r.minY - tile * 0.3))
-            p.addLine(to: CGPoint(x: r.maxX + tile * 0.4, y: r.maxY))
-            context.fill(p, with: .color(Color(hex: 0xB4B2A9)))
-        default:
-            for dx in [0.1, 0.5] {
-                context.fill(Path(ellipseIn: CGRect(x: r.minX + tile * dx, y: r.minY + tile * 0.3, width: tile * 0.35, height: tile * 0.35)),
-                             with: .color(Color(hex: 0xF4C0D1)))
+            px(-16, 2, 52, 18, 0xB4B2A9); px(-6, -10, 32, 14, 0xD3D1C7); px(4, -18, 14, 10, 0x888780)
+            px(-10, 12, 6, 4, 0x888780); px(22, 10, 5, 3, 0x888780)
+        default:   // the community garden
+            px(-12, 2, 40, 14, 0x8A5A3A)
+            for (i, c) in [UInt32(0xF4C0D1), 0xF2C14E, 0xED93B1, 0xFFFFFF, 0xF4C0D1].enumerated() {
+                px(CGFloat(-9 + i * 8), 0, 4, 4, c); px(CGFloat(-8 + i * 8), 4, 2, 6, 0x639922)
             }
         }
     }
@@ -315,7 +320,7 @@ struct FriendTownView: View {
                                 .frame(width: tile * CGFloat(TownMap.size), height: tile * CGFloat(TownMap.size))
                             TownHouse(roof: Color(hex: 0x534AB7), coat: friend.coat, isHome: friend.status.activity == .atHome,
                                       label: friend.name, width: tile * 2.2)
-                                .offset(x: CGFloat(TownMap.homeTile.x) * tile - tile * 0.6, y: CGFloat(TownMap.homeTile.y) * tile - tile * 1.6)
+                                .offset(x: CGFloat(TownMap.myHouseTile.x) * tile - tile * 0.6, y: CGFloat(TownMap.myHouseTile.y) * tile - tile * 1.6)
                                 .accessibilityHidden(true)
                         }
                     }
