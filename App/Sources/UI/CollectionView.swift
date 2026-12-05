@@ -30,12 +30,23 @@ struct CollectionView: View {
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(subtitle: String(localized: "Everything \(game.catName) found"), title: String(localized: "Collection")) { EmptyView() }
             Picker(String(localized: "Show"), selection: $tab) {
-                Text("Cats (\(CatCatalogue.metCount(game.catsMet, region: game.region)) of \(game.collectibleCats.count))").tag(0)
-                Text("Souvenirs (\(game.shelfKinds.count))").tag(1)
+                Text("Cats").tag(0)
+                Text("Souvenirs").tag(1)
             }
             .pickerStyle(.segmented)
+            if tab == 0 { Text(metLine).font(.subheadline).foregroundStyle(Theme.ink2) }
             if tab == 0 { cats } else { souvenirs }
         }
+    }
+
+    /// The one place the total shows, as a plain sentence.
+    private var metLine: String {
+        let met = CatCatalogue.metCount(game.catsMet, region: game.region)
+        let left = game.collectibleCats.count - met
+        if met == 0 { return String(localized: "\(left) cats are out there to meet.") }
+        if left == 0 { return String(localized: "You've met every cat. Well walked.") }
+        return met == 1 ? String(localized: "You've met 1 cat. \(left) more are out there.")
+                        : String(localized: "You've met \(met) cats. \(left) more are out there.")
     }
 
     @ViewBuilder private var detail: some View {
@@ -78,15 +89,13 @@ struct CollectionView: View {
         let regional = CatCatalogue.collectible(region: region).filter { if case .regional = $0.encounter { return true }; return false }
         let reached = game.town.areasCleared / TownMap.areasPerNeighbourhood
         return VStack(alignment: .leading, spacing: 12) {
-            section(String(localized: "Rare cats, \(rare.filter { met.contains($0.id) }.count) of \(rare.count)"),
-                    String(localized: "Each one leaves a keepsake."), rare)
+            section(String(localized: "Rare cats"), String(localized: "Each one leaves a keepsake."), rare)
             section(String(localized: "Your regional cat"), String(localized: "One for everyone, from where you live."), regional)
             let residents = CatCatalogue.residents
-            sectionHeading(String(localized: "Neighbourhood cats, \(residents.filter { met.contains($0.id) }.count) of \(residents.count)"),
-                           String(localized: "Met now and then on your walks."))
+            sectionHeading(String(localized: "Neighbourhood cats"), String(localized: "Met now and then on your walks."))
             ForEach(Neighbourhood.allCases, id: \.self) { place in
                 let here = residents.filter { $0.encounter == .resident(place) }
-                let title = String(localized: "\(String(localized: String.LocalizationValue(place.name))), \(here.filter { met.contains($0.id) }.count) of \(here.count)")
+                let title = String(localized: String.LocalizationValue(place.name))
                 if place.rawValue <= reached {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                     catGrid(here)
@@ -106,7 +115,7 @@ struct CollectionView: View {
                 }
             }
             if !friends.friends.isEmpty {
-                sectionHeading(String(localized: "Friends' cats"), String(localized: "Not counted in your \(game.collectibleCats.count)."))
+                sectionHeading(String(localized: "Friends' cats"), String(localized: "Not part of your collection."))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
                     ForEach(friends.friends) { friend in
                         VStack(spacing: 6) {

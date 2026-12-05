@@ -356,11 +356,11 @@ final class UATTests: XCTestCase {
         launch("-demoPlayer", "-region", "SG")
         app.tabBars.buttons["Collection"].tap()
         // Demo: Biscuit, Duchess, Lulu, Mango and Pebble met, plus four friends' cats and your own.
-        wait(app.buttons["Cats (5 of 25)"])
+        wait(text("You've met 5 cats. 20 more are out there."))
         wait(text("Friends' cats"))
-        wait(text("Not counted in your 25."))
-        wait(text("Rare cats, 3 of 9"))
-        wait(text("Neighbourhood cats, 2 of 15"))
+        wait(text("Not part of your collection."))
+        wait(text("Rare cats"))
+        wait(text("Neighbourhood cats"))
     }
 
     func testUAT16_catDetail() {

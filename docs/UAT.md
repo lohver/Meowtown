@@ -45,7 +45,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
-- UAT-51 Collection: one layout. The count, then rare cats (3 of 9 in the demo), your regional cat, neighbourhood cats by neighbourhood (2 of 15), then friends' cats marked as not counted. [testUAT51_collectionCount]
+- UAT-51 Collection: one layout. A plain line says how many cats you've met (5 in the demo, 20 more to find), then rare cats, your regional cat, neighbourhood cats by neighbourhood, then friends' cats, marked as not part of your collection. No counts in headings. [testUAT51_collectionCount]
 - UAT-17 Souvenirs: open the fish and see where it was found. [testUAT17_souvenirDetail]
 
 ## Me and settings
