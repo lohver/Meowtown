@@ -51,6 +51,7 @@ struct HomeView: View {
                 game.pendingFinds = []
             }
             .presentationDetents([.medium])
+                    .presentationBackground(Theme.cream)
         }
         .panelSheet(isPresented: $showingPostcard) { PostcardView() }
         .panelSheet(isPresented: $showingDecorate) {

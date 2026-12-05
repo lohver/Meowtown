@@ -57,7 +57,7 @@ struct DecorateView: View {
     }
 
     private var seatLine: String {
-        String(localized: "Room for \(game.catName) and \(game.totalGuestSeats) guests in the house. Cat furniture adds seats for more visitors. Decorations never take a cat's seat.")
+        String(localized: "Room for \(game.catName) and \(game.totalGuestSeats) guests in the house. Cat furniture adds seats for more visitors.")
     }
 
     private func sceneText(_ placed: [Furniture]) -> String {

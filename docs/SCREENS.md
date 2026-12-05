@@ -53,7 +53,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 
 - 1. The house view, opened with House in the room bar or by pinching out. Every room is labelled, Mochi's spot is marked and the room you came from is outlined. Tap a room to go in, or Room to go back. Tapping the Home tab always returns to Mochi.
 - 2. Building a room is a personal project using finds from your walks. Each room adds something to do and seats for visiting cats.
-- 3. Decorate. Cat furniture like perches and beds adds seats, so more friends' cats can visit at once. Decorations never take a cat's seat. The Room themes button opens the Shop on Rooms. Reached from the sofa button at the top left of any room.
+- 3. Decorate. Cat furniture like perches and beds adds seats, so more friends' cats can visit at once. The Room themes button opens the Shop on Rooms. Reached from the sofa button at the top left of any room.
 
 ## 6. Making friends
 

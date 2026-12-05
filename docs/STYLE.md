@@ -56,3 +56,5 @@ Coats (outline o, body b, stripe s, chest c, pink p, eye e):
 - Don't restate the rules behind it (no "Never strangers", "Looks only", "Only spare finds are used, so...").
 - No reassurance stacked on top ("No worries", "They aren't told, and anything you built together stays").
 - If a rule matters, the design should show it, not a paragraph explain it.
+
+- Sheets: every sheet sets `presentationBackground(Theme.cream)` so the whole sheet is one colour. Painting only the content leaves the system's see-through glass around it.

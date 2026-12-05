@@ -158,6 +158,7 @@ private struct PanelSheet<Panel: View>: ViewModifier {
         } else {
             content.sheet(isPresented: $isPresented) {
                 panel().environment(\.panelClose, nil)
+                    .presentationBackground(Theme.cream)
             }
         }
     }

@@ -84,12 +84,14 @@ struct TownView: View {
         .sheet(isPresented: Binding(get: { friends.justOpened != nil }, set: { if !$0 { friends.justOpened = nil } })) {
             if let project = friends.justOpened {
                 ProjectOpenedView(project: project).presentationDetents([.medium])
+                    .presentationBackground(Theme.cream)
             }
         }
         .sheet(isPresented: Binding(get: { !game.pendingLand.isEmpty }, set: { if !$0 { game.pendingLand = [] } })) {
             if let place = game.pendingLand.first {
                 NewLandView(place: place) { game.pendingLand.removeFirst() }
                     .presentationDetents([.medium, .large])
+                    .presentationBackground(Theme.cream)
             }
         }
     }
