@@ -718,6 +718,11 @@ final class UATTests: XCTestCase {
                     return true
                 }
                 print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+                if issue.auditType == .textClipped, let element = issue.element {
+                    // Where the clipped text sits and what holds it, so a failure can be fixed without a screenshot.
+                    print("ACCESSIBILITY \(screen) clipped frame: \(element.frame) window: \(self.app.windows.firstMatch.frame)")
+                    print("ACCESSIBILITY \(screen) clipped element: \(element.debugDescription.prefix(1500))")
+                }
                 return false
             }
         }
