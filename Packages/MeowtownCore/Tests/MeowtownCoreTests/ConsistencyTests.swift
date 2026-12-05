@@ -199,6 +199,18 @@ final class ConsistencyTests: XCTestCase {
         }
     }
 
+    // MARK: Costs
+
+    func testBuildingsTakeAReasonableTime() {
+        for building in BuildingKind.allCases {
+            let builders = building.isLarge ? 1 + building.friendsNeeded.lowerBound : 2
+            let days = FindRates.days(for: building.needs, builders: builders)
+            let limit = building.isLarge ? 30.0 : 16.0
+            XCTAssertLessThanOrEqual(days, limit, "\(building.name) takes about \(Int(days)) days with \(builders) builders")
+            XCTAssertGreaterThanOrEqual(days, building.isLarge ? 14 : 4, "\(building.name) still feels like a project")
+        }
+    }
+
     // MARK: Encounter chances
 
     func testRareCatsAreCertainByTheThirdWalk() {

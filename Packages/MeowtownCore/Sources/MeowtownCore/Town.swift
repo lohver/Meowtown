@@ -129,14 +129,15 @@ public enum BuildingKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Small projects take a few days with a friend or two. The hawker centre takes weeks with 4 to 8 friends.
+    /// Sized from how often each find turns up (FindRates), like the rooms: a small building takes about two weeks
+    /// with one friend, the hawker centre about four weeks with four friends, each giving about half their spares.
     public var needs: [FindKind: Int] {
         switch self {
-        case .park: return [.fish: 12, .yarn: 8, .leaf: 12]
-        case .cafe: return [.fish: 12, .yarn: 12]
-        case .fountain: return [.shell: 10, .leaf: 10]
-        case .catTreePlaza: return [.yarn: 10, .twig: 12]
-        case .hawkerCentre: return [.wood: 40, .stone: 30, .fish: 30]
+        case .park: return [.fish: 8, .leaf: 3, .flower: 2]
+        case .cafe: return [.fish: 10, .yarn: 10]
+        case .fountain: return [.shell: 3, .stone: 1, .fish: 4]
+        case .catTreePlaza: return [.yarn: 8, .twig: 3]
+        case .hawkerCentre: return [.fish: 30, .wood: 6, .stone: 6, .lantern: 4]
         }
     }
 

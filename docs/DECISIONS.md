@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: Building costs sized from how often each find turns up (FindRates), like the rooms (Alvin asked for reasonable costs): about two weeks for a small building with one friend, about four weeks for the hawker centre with four friends, each giving half their spares. Park: 8 fish, 3 leaves, 2 flowers. Café: 10 fish, 10 yarn. Fountain: 3 shells, 1 stone, 4 fish. Cat-tree plaza: 8 yarn, 3 twigs. Hawker centre: 30 fish, 6 wood, 6 stone, 4 paper lanterns (as on the board). The old numbers (up to 40 wood) would have taken months. A test keeps every building within these times.
 - 2026-12-05: The lantern find is called the paper lantern, so it isn't confused with the lantern furniture (Alvin). A friend's windows go dark when her cat is out or asleep (Alvin).
 - 2026-12-05: Cat plushies are a Phase 2 idea, not in launch scope (Alvin). Notes in PLAN.md.
 - 2026-12-05: Every cat has her own look: a coat plus features (markings, eyes, shape), drawn from one description in Core and tested so no two cats look alike (Alvin: rare cats looked like neighbourhood cats). Rare cats get two or more features. Pudding and Sunday are chonky (Alvin). New coats: tabby, cream, orange and white, tortoiseshell, silver tabby, Singapura, Siamese points, Russian blue, spotted, white and grey.

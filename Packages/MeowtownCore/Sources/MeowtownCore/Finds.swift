@@ -62,3 +62,28 @@ public enum SurpriseRules {
         return pool[((dayNumber % pool.count) + pool.count) % pool.count]
     }
 }
+
+/// Roughly how many of each find one walker gets per day, used to size what rooms and buildings cost.
+/// Assumes the goal is reached about 5 days in 7: a fish most days, a yarn most days, one goal surprise
+/// rotating through six kinds, a paper lantern one goal day in eleven, and now and then a souvenir from wandering.
+public enum FindRates {
+    public static let goalDaysPerDay = 5.0 / 7.0
+
+    public static func perDay(_ kind: FindKind) -> Double {
+        let surprise = goalDaysPerDay / Double(SurpriseRules.basePool.count)
+        let wander = 0.3 / Double(Wander.souvenirs.count)
+        switch kind {
+        case .fish: return 0.9
+        case .yarn: return 0.8
+        case .wood, .stone: return surprise
+        case .leaf, .flower, .shell, .twig: return surprise + wander
+        case .lantern: return goalDaysPerDay / Double(SurpriseRules.lanternEvery)
+        case .goldenBell: return goalDaysPerDay / Double(SurpriseRules.goldenBellEvery)
+        }
+    }
+
+    /// Days for `builders` people, each giving `share` of what they find, to gather everything in `needs`.
+    public static func days(for needs: [FindKind: Int], builders: Int, share: Double = 0.5) -> Double {
+        needs.map { kind, count in Double(count) / (perDay(kind) * Double(builders) * share) }.max() ?? 0
+    }
+}

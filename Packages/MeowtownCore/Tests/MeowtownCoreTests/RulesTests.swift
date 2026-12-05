@@ -476,7 +476,7 @@ final class ProjectTests: XCTestCase {
 
     func testChipInsFromFriendsNeverOverfill() {
         guard var park = BuildingKind.park.makeProject(id: "p", starter: "me", friends: ["jamie"]) else { return XCTFail() }
-        XCTAssertEqual(park.record(by: "jamie", kind: .fish, count: 50), 12)
+        XCTAssertEqual(park.record(by: "jamie", kind: .fish, count: 50), 8)
         XCTAssertEqual(park.record(by: "stranger", kind: .leaf, count: 5), 0, "Only builders can chip in")
         XCTAssertEqual(park.stillNeeded(.fish), 0)
         XCTAssertTrue(park.contributors.contains("jamie"))
