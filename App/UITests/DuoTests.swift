@@ -73,7 +73,7 @@ final class DuoTests: XCTestCase {
 
     /// Screenshots come back in the screen's portrait pixels; draw them the way the user holds the Duo.
     private static func upright(_ image: UIImage) -> UIImage {
-        guard image.size.height > image.size.width, let cg = image.cgImage else { return image }
+        guard let cg = image.cgImage, cg.height > cg.width else { return image }
         let rotated = UIImage(cgImage: cg, scale: image.scale, orientation: .left)
         let renderer = UIGraphicsImageRenderer(size: rotated.size, format: {
             let f = UIGraphicsImageRendererFormat(); f.scale = image.scale; return f }())
@@ -100,6 +100,9 @@ final class DuoTests: XCTestCase {
         launch("-demoPlayer", "-screen", "town")
         XCTAssertTrue(app.buttons["Share your town"].waitForExistence(timeout: 15))
         check("town")
+        let map = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Town map'")).firstMatch
+        XCTAssertTrue(map.exists)
+        XCTAssertTrue(map.frame.minX < foldStrip().minX && map.frame.maxX > foldStrip().maxX, "The map fills the screen across the fold")
     }
 
     // DUO-04

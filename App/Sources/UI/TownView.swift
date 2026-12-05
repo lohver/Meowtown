@@ -135,9 +135,12 @@ struct TownView: View {
                     }
                 }
                 .frame(width: side, height: side)
+                // On a wide screen the map is smaller than the view; keep it centred and fill around it with clouds.
+                .containerRelativeFrame([.horizontal, .vertical]) { length, _ in max(length, side) }
+                .background(Color(hex: 0xEEF3F8))
             }
             .defaultScrollAnchor(.center)
-            .frame(height: 340)
+            .frame(height: fold.isOpen ? 400 : 340)
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
