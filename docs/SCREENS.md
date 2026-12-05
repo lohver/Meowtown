@@ -214,3 +214,8 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 1. Mochi's view, from the eye button on any room view. The first time, it explains itself in one line: See what Mochi sees. You see the room from cat height, live: whatever she's looking at right now. She adds a thought now and then. Mochi's view is a Meowtown Club perk. Mochi cam stays free for everyone.
 - 2. While you walk, Mochi is out exploring your town. Tap her on the town map to see from her view: the grass, the pond, the clouds still to clear, and how far the next find is.
 - 3. Mochi cam: pictures Mochi takes herself at moments that matter, such as a find, a visitor or new land. Each day's pictures appear in her diary, and the camera button there opens Mochi cam. Snap in Mochi's view adds one yourself. Photo with Mochi is different: that's your own camera, with Mochi in the shot.
+## 22. Seasonal events
+
+- 1. During an event, Home shows its card under the walk (shown scrolled down a little). Lanterns hang in the room. The card shows days left, the festive finds in colour once found and as silhouettes until then, the keepsake on a peach square, today's find, how many more goal days earn the keepsake, and the visiting cat. One find per goal day; nothing can be bought.
+- 2. On the 7th goal day of the event, the keepsake comes home. It's kept forever on the shelf. The card shows what's left to find before the event ends, and promises anything missed comes back next year.
+- 3. Festival finds live in the Collection under Souvenirs, kept forever. Ones not found yet show as silhouettes with a line saying they come back next year. Events never overlap, and new ones arrive without an app update.
