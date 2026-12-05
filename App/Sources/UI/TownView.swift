@@ -136,12 +136,16 @@ struct TownView: View {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(subtitle: String(localized: "\(town.neighbourhood.name), \(town.neighbourhood.percent)% explored"),
                              title: townName) { EmptyView() }
+                // As on the board (M1): Friends, Projects, and sharing as a small round button.
                 HStack(spacing: 10) {
                     friendsButton
                     projectsButton
+                    shareIconButton
                 }
                 map(town)
-                shareButton
+                if let project = (game.player?.projects ?? []).first(where: { !$0.isFinished }) {
+                    projectCard(project)
+                }
                 if friends.friends.isEmpty { welcomeCard }
                 Label(town.isAllExplored ? String(localized: "Every bit of land is explored.")
                                          : String(localized: "Walk to clear more clouds. \(town.stepsToNextArea.formatted()) steps to the next area."),
@@ -167,11 +171,44 @@ struct TownView: View {
         .background(Theme.cream)
     }
 
-    private var shareButton: some View {
+    private var shareIconButton: some View {
         Button { showingPostcard = true } label: {
-            Label("Share your town", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Theme.ink)
+                .frame(width: Theme.buttonHeight, height: Theme.buttonHeight)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.cardBorder, lineWidth: 1.5))
         }
-        .buttonStyle(SecondaryButtonStyle())
+        .accessibilityLabel(Text("Share your town"))
+    }
+
+    /// The shared building in progress, under the map (M1): who it's with, how far along, what it still needs.
+    private func projectCard(_ project: Project) -> some View {
+        let needs = FindKind.allCases.compactMap { kind -> String? in
+            let n = project.stillNeeded(kind)
+            return n > 0 ? "\(n) \(kind.localizedName.lowercased())" : nil
+        }
+        return Button { showingProjects = true } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(projectTitle(project)).font(.headline).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("\(project.percentDone)%").font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                ProgressView(value: Double(project.percentDone), total: 100).tint(Theme.project)
+                if !needs.isEmpty {
+                    Text("Still needs \(needs.formatted(.list(type: .and))).")
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Opens projects"))
     }
 
     private var townName: String {

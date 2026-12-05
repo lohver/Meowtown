@@ -162,11 +162,18 @@ struct CollectionView: View {
                 tile(isSelected: (selectedCat ?? firstMetCat) == entry.id, select: { selectedCat = entry.id },
                      detail: { CatDetailView(entry: entry, met: met, reached: isReached(entry)) }) {
                 VStack(spacing: 6) {
-                    // Unmet cats show as a pale outline of the same shape, so the hint has something to point at.
-                    CatPortrait(look: entry.look, scale: fold.isOpen ? 2 : 3)
-                        .frame(height: fold.isOpen ? 36 : 54, alignment: .bottom)
-                        .opacity(met ? 1 : 0.18)
-                        .saturation(met ? 1 : 0)
+                    // As on the board (C1): each cat on a peach square. Unmet cats are a flat, warm
+                    // silhouette of the same shape, so the hint has something to point at.
+                    Group {
+                        if met {
+                            CatPortrait(look: entry.look, scale: fold.isOpen ? 2 : 3)
+                        } else {
+                            Color(hex: 0xD9C6B2).mask(CatPortrait(look: entry.look, scale: fold.isOpen ? 2 : 3))
+                        }
+                    }
+                    .frame(height: fold.isOpen ? 36 : 54, alignment: .bottom)
+                    .frame(width: fold.isOpen ? 48 : 68, height: fold.isOpen ? 44 : 68)
+                    .background(Theme.peach, in: RoundedRectangle(cornerRadius: 12))
                     Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if !fold.isOpen {
@@ -177,7 +184,7 @@ struct CollectionView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
                     }
-                    if met, !fold.isOpen, let keepsake = entry.localizedKeepsake {
+                    if met, !fold.isOpen, let keepsake = entry.tileKeepsake {
                         Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
                             .multilineTextAlignment(.center)
                     }
@@ -260,6 +267,15 @@ extension CatEntry {
     var localizedHint: String { String(localized: String.LocalizationValue(hint)) }
     var localizedStory: String { String(localized: String.LocalizationValue(story)) }
     var localizedKeepsake: String? { keepsake.map { String(localized: String.LocalizationValue($0.name)) } }
+
+    /// The tile's line about her keepsake, as on the board (C1): "Left a bandana", "Left a tiara".
+    var tileKeepsake: String? {
+        guard var thing = localizedKeepsake else { return nil }
+        if let range = thing.range(of: "'s ") { thing = String(thing[range.upperBound...]) }
+        thing = thing.prefix(1).lowercased() + thing.dropFirst()
+        let article = "aeiou".contains(thing.prefix(1)) ? "an" : "a"
+        return String(localized: "Left \(article) \(thing)")
+    }
     var localizedPlace: String? {
         guard case .resident(let place) = encounter else { return nil }
         return String(localized: String.LocalizationValue(place.name))

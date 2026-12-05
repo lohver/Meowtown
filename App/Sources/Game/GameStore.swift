@@ -339,6 +339,7 @@ final class GameStore {
         guard player == nil else { return }
         let demo = Player(catName: "Mochi", sex: .girl, coat: .calico, goal: DailyGoal(target: 7_000))
         demo.hasFinishedOnboarding = true
+        demo.ownerName = "Alvin"   // as on the board: "Alvin's Meowtown", an initial in the header
         demo.createdAt = calendar.date(byAdding: .day, value: -61, to: now()) ?? now()
         demo.exploreSteps = 15_180
         var park = BuildingKind.park.makeProject(id: "demo-park", starter: "me", friends: ["jamie", "sam"])

@@ -60,12 +60,19 @@ struct MeView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .padding(.vertical, 6)
-                HStack {
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+            }
+            // As on the board (N2): three small tiles under your name.
+            Section {
+                HStack(spacing: 8) {
                     let met = CatCatalogue.metCount(game.catsMet, region: game.region)
                     stat("\(friends.friends.count)", friends.friends.count == 1 ? String(localized: "friend") : String(localized: "friends"))
                     stat("\(game.builtBuildings.count)", game.builtBuildings.count == 1 ? String(localized: "building") : String(localized: "buildings"))
                     stat("\(met)", String(localized: "cats met"))
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
     }
 
@@ -89,6 +96,8 @@ struct MeView: View {
             Text(label).font(.caption).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 

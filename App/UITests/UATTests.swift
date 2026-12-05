@@ -299,6 +299,47 @@ final class UATTests: XCTestCase {
         wait(button("Fountain"))
     }
 
+    func testUAT54_friendsListAsOnTheBoard() {
+        launch("-demoPlayer", "-demoHour", "14")
+        openFriends()
+        // As on the board (V1): a small line above the title, and Visit beside a cat at home.
+        wait(text("friends"))
+        let visit = app.buttons["Visit Jamie"]
+        wait(visit)
+        visit.tap()
+        wait(text("in Jamie's room"))
+    }
+
+    func testUAT55_townProjectAndShare() {
+        launch("-demoPlayer")
+        app.tabBars.buttons["Town"].tap()
+        // As on the board (M1): your name on the town, sharing as a small button, the project under the map.
+        wait(text("Alvin's Meowtown"))
+        XCTAssertTrue(app.buttons["Share your town"].exists)
+        wait(text("Park with"))
+    }
+
+    func testUAT56_homeWalkMilestones() {
+        launch("-demoPlayer", "-demoHour", "9")
+        // As on the board (02): the walk bar marks each find.
+        wait(text("2k fish"))
+        XCTAssertTrue(text("5k yarn").exists)
+    }
+
+    func testUAT57_collectionKeepsakeLine() {
+        launch("-demoPlayer")
+        app.tabBars.buttons["Collection"].tap()
+        // As on the board (C1): a met rare cat's tile says what she left you.
+        wait(text("Left a bandana"))
+    }
+
+    func testUAT58_meAsOnTheBoard() {
+        launch("-demoPlayer", "-screen", "me")
+        // As on the board (N2): your name, then three tiles.
+        wait(text("Alvin"))
+        XCTAssertTrue(text("cats met").exists)
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

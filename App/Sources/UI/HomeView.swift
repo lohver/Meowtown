@@ -326,6 +326,52 @@ struct HomeView: View {
     }
 }
 
+/// The walk bar with a mark at each find, as on the board (02): "2k fish", "5k yarn", "7k surprise".
+struct MilestoneBar: View {
+    let progress: Double
+    let goal: Int
+    let thresholds: [FindThreshold]
+
+    var body: some View {
+        VStack(spacing: 6) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.softFill)
+                    Capsule().fill(Theme.walk).frame(width: max(8, w * min(1, max(0, progress))))
+                    ForEach(thresholds.dropLast(), id: \.steps) { t in
+                        Rectangle().fill(Theme.ink2.opacity(0.45))
+                            .frame(width: 1.5, height: 14)
+                            .offset(x: w * fraction(t) - 0.75)
+                    }
+                }
+            }
+            .frame(height: 10)
+            GeometryReader { geo in
+                ForEach(Array(thresholds.enumerated()), id: \.element.steps) { i, t in
+                    let last = i == thresholds.count - 1
+                    Text(label(t))
+                        .font(.caption).foregroundStyle(Theme.ink2)
+                        .fixedSize()
+                        .frame(width: geo.size.width, alignment: last ? .trailing : .leading)
+                        .offset(x: last ? 0 : max(0, geo.size.width * fraction(t) - 22))
+                }
+            }
+            .frame(height: 16)
+        }
+    }
+
+    private func fraction(_ t: FindThreshold) -> CGFloat {
+        goal > 0 ? CGFloat(min(1, Double(t.steps) / Double(goal))) : 0
+    }
+
+    private func label(_ t: FindThreshold) -> String {
+        let steps = t.steps.formatted(.number.notation(.compactName)).lowercased()
+        let what = t.reward?.localizedName.lowercased() ?? String(localized: "surprise")
+        return "\(steps) \(what)"
+    }
+}
+
 struct WalkCard: View {
     @Environment(GameStore.self) private var game
 
@@ -337,9 +383,14 @@ struct WalkCard: View {
                 Text(game.goalLine)
                     .font(.subheadline).foregroundStyle(Theme.ink2)
             }
-            ProgressView(value: game.goalProgress)
-                .tint(Theme.walk)
-                .accessibilityHidden(true)
+            if game.goal.measure == .steps {
+                MilestoneBar(progress: game.goalProgress, goal: game.goal.target, thresholds: game.findSchedule.thresholds)
+                    .accessibilityHidden(true)
+            } else {
+                ProgressView(value: game.goalProgress)
+                    .tint(Theme.walk)
+                    .accessibilityHidden(true)
+            }
             Text(nextLine).font(.footnote).foregroundStyle(Theme.ink2)
             if case .restDay = game.dayState {
                 Text("A quieter day. That's fine.").font(.footnote).foregroundStyle(Theme.ink2)

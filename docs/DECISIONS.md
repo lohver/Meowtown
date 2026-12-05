@@ -44,6 +44,11 @@ Newest first.
 - Earlier: Steps never leave the phone; no rankings; rooms are built by walking, never bought; kitten sex chosen by the player (girl, boy, rather not say).
 
 
+
+## 2026-12-05: Phone screens brought closer to the board
+
+From the side-by-side audit: Friends gets the news card, Visit and Join buttons and an outlined Add a friend; Activity rows show the friend's cat, their name in bold and the time on the right; Me shows three stat tiles; Collection tiles sit on peach squares with warm silhouettes and "Left a ..." keepsake lines; the Home walk bar marks each find; Town shows the project card and shares from a small round button. The demo player now has a name (Alvin), so the header initial, "Alvin's Meowtown" and Me match the board. Not yet changed: House and Dress up still open as sheets on the phone (the board shows them as full screens), and the Home room's eye button is not built. Meowtown Club and Get more outfits stay out until Phase 2.
+
 ## 2026-12-05: Pushed screens use the board's header
 
 Every pushed screen now has the board's header (V1, N1, N2, B3, W2): the round back button, a small line above, and the title in the pixel font on the left, instead of the small centred system title. `boardTitle(_:kicker:)` replaces `navigationTitle` everywhere; the navigation title is still set, so VoiceOver, the back menu and UI tests are unchanged. Root cause of the mismatch: tab roots used ScreenHeader, but pushed screens fell back to the system title.

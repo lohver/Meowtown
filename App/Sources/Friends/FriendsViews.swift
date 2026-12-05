@@ -172,17 +172,22 @@ struct ActivityView: View {
         .scrollContentBackground(.hidden)
     }
 
+    /// As on the board (N1): the friend's cat, the line with their name in bold, and the time on the right.
     private func row(_ mail: Mail) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon(mail.kind))
-                .font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
-                .frame(width: 36, height: 36)
-                .background(Theme.cream, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(line(mail)).font(.subheadline).foregroundStyle(Theme.ink)
-                Text(mail.created.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(Theme.ink2)
+            if let friend = friends.friend(mail.fromFriendID) {
+                CatAvatar(coat: friend.coat)
+            } else {
+                Image(systemName: icon(mail.kind))
+                    .font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.peach, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
             }
+            Text(friends.activityText(mail)).font(.subheadline).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(mail.created.formatted(date: .omitted, time: .shortened).lowercased())
+                .font(.caption).foregroundStyle(Theme.ink2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -198,9 +203,20 @@ struct ActivityView: View {
         }
     }
 
-    private func line(_ mail: Mail) -> String {
-        let name = friends.friend(mail.fromFriendID)?.name ?? String(localized: "A friend")
-        let cat = friends.friend(mail.fromFriendID)?.catName ?? String(localized: "their cat")
+    private func line(_ mail: Mail) -> String { friends.activityLine(mail) }
+}
+
+extension FriendsStore {
+    /// One line about something a friend did, as Activity and the Friends news card show it.
+    /// With `bold`, the friend's or cat's name is marked for bold, as on the board (N1, V1).
+    func activityLine(_ mail: Mail, bold: Bool = false) -> String {
+        func b(_ s: String) -> String {
+            guard bold else { return s }
+            let escaped = s.replacingOccurrences(of: "*", with: "\\*").replacingOccurrences(of: "_", with: "\\_")
+            return "**" + escaped + "**"
+        }
+        let name = b(friend(mail.fromFriendID)?.name ?? String(localized: "A friend"))
+        let cat = b(friend(mail.fromFriendID)?.catName ?? String(localized: "their cat"))
         switch mail.kind {
         case .gift: return String(localized: "\(name) left \(mail.treat.map { $0.withArticle } ?? mail.find?.withArticle ?? "a gift") at your door")
         case .note: return String(localized: "\(name) left a note on your corkboard")
@@ -212,6 +228,12 @@ struct ActivityView: View {
         case .helpExplore: return String(localized: "\(cat) cleared some clouds in your town")
         }
     }
+
+    /// The line as styled text, with the name in bold.
+    func activityText(_ mail: Mail) -> AttributedString {
+        let md = activityLine(mail, bold: true)
+        return (try? AttributedString(markdown: md)) ?? AttributedString(activityLine(mail))
+    }
 }
 
 // MARK: - Friends list (V1)
@@ -222,6 +244,7 @@ struct FriendsListView: View {
     @Environment(\.fold) private var fold
     @State private var adding = false
     @State private var selected: String?
+    @State private var visiting: String?
 
     var body: some View {
         if fold.isOpen {
@@ -256,6 +279,16 @@ struct FriendsListView: View {
                     Button("Try again") { Task { await friends.refresh() } }
                 }
             }
+            if let news = latestNews {
+                // As on the board (V1): the latest thing a friend's cat did while you were out.
+                Section {
+                    HStack(spacing: 12) {
+                        CatAvatar(coat: friends.friend(news.fromFriendID)?.coat ?? .white)
+                        Text(friends.activityText(news)).font(.subheadline).foregroundStyle(Theme.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
             Section {
                 if friends.friends.isEmpty {
                     Text("No friends yet. Add someone with a link or a QR code.")
@@ -273,11 +306,22 @@ struct FriendsListView: View {
             }
             Section {
                 Button { adding = true } label: { Label("Add a friend", systemImage: "person.badge.plus") }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
         .refreshable { await friends.refresh() }
+        .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
+    }
+
+    /// Today's newest visit or gift, for the card at the top.
+    private var latestNews: Mail? {
+        friends.inbox
+            .filter { Calendar.current.isDateInToday($0.created) && [.visit, .wanderedIn, .gift].contains($0.kind) }
+            .max { $0.created < $1.created }
     }
 
     private func row(_ friend: Friend) -> some View {
@@ -287,6 +331,20 @@ struct FriendsListView: View {
                 Text(friend.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
                 Text(friend.statusLine(friendName: { friends.friend($0)?.catName }))
                     .font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            Spacer(minLength: 8)
+            // As on the board (V1): Visit a cat at home, Join a cat party.
+            if friend.status.activity == .atHome {
+                Button { visiting = friend.id } label: {
+                    Text(friend.status.isParty ? String(localized: "Join") : String(localized: "Visit"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.cream)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: Theme.touch)
+                        .background(Theme.ink, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(friend.status.isParty ? Text("Join \(friend.catName)'s party") : Text("Visit \(friend.name)"))
             }
         }
     }

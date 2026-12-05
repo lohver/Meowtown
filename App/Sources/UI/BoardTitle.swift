@@ -43,10 +43,10 @@ struct BoardTitle: ViewModifier {
                 .font(.pixel(22))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        // A toolbar item is offered very little width, which cut "Friends" to "Frie...". Take the size it needs.
+        .fixedSize()
     }
 }
 
