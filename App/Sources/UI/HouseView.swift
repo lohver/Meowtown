@@ -36,7 +36,7 @@ struct HouseView: View {
                 }
             }
             .background(Theme.cream)
-            .navigationTitle(Text("\(game.catName)'s house"))
+            .boardTitle(Text("\(game.catName)'s house"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -234,7 +234,7 @@ struct BuildRoomView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text("Building a new room"))
+        .boardTitle(Text("Building a new room"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -25,7 +25,7 @@ struct DiaryView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text("\(game.catName)'s diary"))
+        .boardTitle(Text("\(game.catName)'s diary"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showingCam = true } label: { Image(systemName: "camera") }
@@ -121,6 +121,6 @@ struct MochiCamView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text("Mochi cam"))
+        .boardTitle(Text("Mochi cam"))
     }
 }

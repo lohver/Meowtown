@@ -43,6 +43,11 @@ Newest first.
 - 2026-12-04: Developer account should be a company named after a studio, not the app. Name "Meowtown" is provisional until trademark and App Store checks.
 - Earlier: Steps never leave the phone; no rankings; rooms are built by walking, never bought; kitten sex chosen by the player (girl, boy, rather not say).
 
+
+## 2026-12-05: Pushed screens use the board's header
+
+Every pushed screen now has the board's header (V1, N1, N2, B3, W2): the round back button, a small line above, and the title in the pixel font on the left, instead of the small centred system title. `boardTitle(_:kicker:)` replaces `navigationTitle` everywhere; the navigation title is still set, so VoiceOver, the back menu and UI tests are unchanged. Root cause of the mismatch: tab roots used ScreenHeader, but pushed screens fell back to the system title.
+
 ## Known mismatches on the board
 
 - Play energy: the phone shows 3 plays, the Duo play screen shows 4 bars. Code uses 3.

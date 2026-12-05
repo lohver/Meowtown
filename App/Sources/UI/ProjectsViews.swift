@@ -40,7 +40,7 @@ struct ProjectsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Projects"))
+        .boardTitle(Text("Projects"))
         .sheet(isPresented: $starting) { StartProjectView() }
     }
 
@@ -120,7 +120,7 @@ struct StartProjectView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Start a project"))
+            .boardTitle(Text("Start a project"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
@@ -183,7 +183,7 @@ struct ProjectDetailView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Project"))
+            .boardTitle(Text("Project"))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $chippingIn) { ChipInView(project: project) }
         }
@@ -234,7 +234,7 @@ struct ChipInView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.cream)
-            .navigationTitle(Text("Chip in for the \(project.kind?.localizedName.lowercased() ?? "project")"))
+            .boardTitle(Text("Chip in for the \(project.kind?.localizedName.lowercased() ?? "project")"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }

@@ -46,7 +46,7 @@ struct DecorateView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Decorate"))
+            .boardTitle(Text("Decorate"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

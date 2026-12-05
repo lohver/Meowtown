@@ -29,7 +29,7 @@ struct MeView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Me"))
+        .boardTitle(Text("Me"), kicker: Text("From your picture"))
     }
 
     @ViewBuilder private var profileSection: some View {
@@ -119,7 +119,7 @@ struct HistoryView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text("This week"))
+        .boardTitle(Text("This week"), kicker: Text("History"))
     }
 
     /// This week's steps as bars, also shown beside the menu on the open Duo.
@@ -200,7 +200,7 @@ struct GoalSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Daily goal"))
+        .boardTitle(Text("Daily goal"))
         .onAppear {
             target = game.goal.target
             measure = game.goal.measure
@@ -237,7 +237,7 @@ struct PrivacySettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Privacy and sharing"))
+        .boardTitle(Text("Privacy and sharing"))
     }
 
     private func toggle(_ title: String, _ detail: String, _ value: Bool, set: @escaping (Bool) -> Void) -> some View {
@@ -277,7 +277,7 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Settings"))
+        .boardTitle(Text("Settings"))
     }
 }
 
@@ -328,7 +328,7 @@ struct NotificationSettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Notifications"))
+        .boardTitle(Text("Notifications"))
     }
 
     private var alarmSummary: String {
@@ -400,7 +400,7 @@ struct WakeAlarmView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
         .tint(Theme.ink)
-        .navigationTitle(Text("Wake-up alarm"))
+        .boardTitle(Text("Wake-up alarm"))
         .onAppear {
             guard !loaded, let saved = game.player?.wakeAlarm else { return }
             loaded = true
@@ -477,7 +477,7 @@ struct DeleteAccountView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Account"))
+        .boardTitle(Text("Account"))
     }
 }
 
@@ -500,6 +500,6 @@ struct HelpView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Help and support"))
+        .boardTitle(Text("Help and support"))
     }
 }

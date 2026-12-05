@@ -161,6 +161,7 @@ final class DuoTests: XCTestCase {
     func testDuo08_activityListAndDetail() {
         launch("-demoPlayer", "-screen", "activity")
         XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["From the bell"].exists, "The board's header: a small line above the pixel title")
         check("activity")
     }
 

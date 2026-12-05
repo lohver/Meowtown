@@ -32,7 +32,7 @@ struct PostcardView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Today's postcard"))
+            .boardTitle(Text("Today's postcard"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .task { render() }
@@ -162,7 +162,7 @@ struct TownPostcardView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Town postcard"))
+            .boardTitle(Text("Town postcard"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .task { render() }

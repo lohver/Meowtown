@@ -74,7 +74,7 @@ struct KitchenView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Kitchen"))
+            .boardTitle(Text("Kitchen"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
         }

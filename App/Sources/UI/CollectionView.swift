@@ -347,7 +347,7 @@ struct CatDetailView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(met ? Text(entry.name) : Text("Not met yet"))
+        .boardTitle(met ? Text(entry.name) : Text("Not met yet"))
         .toolbar(fold.isOpen ? .hidden : .automatic, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -402,7 +402,7 @@ struct SouvenirDetailView: View {
             .padding(16)
         }
         .background(Theme.cream)
-        .navigationTitle(Text(kind.localizedName))
+        .boardTitle(Text(kind.localizedName))
         .toolbar(fold.isOpen ? .hidden : .automatic, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }

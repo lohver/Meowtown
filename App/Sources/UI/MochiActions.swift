@@ -194,7 +194,7 @@ struct DressUpView: View {
                 }
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Dress up"))
+            .boardTitle(Text("Dress up"), kicker: Text(game.catName))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

@@ -460,7 +460,7 @@ struct FriendTownView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("\(friend.name)'s town"))
+            .boardTitle(Text("\(friend.name)'s town"))
             .navigationBarTitleDisplayMode(.inline)
         }
     }

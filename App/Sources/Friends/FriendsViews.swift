@@ -29,7 +29,7 @@ struct GuestBookView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .navigationTitle(Text("Guest book"))
+        .boardTitle(Text("Guest book"))
         .onAppear { friends.markAllRead() }
     }
 }
@@ -108,7 +108,7 @@ struct ActivityView: View {
             }
         }
         .background(Theme.cream)
-        .navigationTitle(Text("Activity"))
+        .boardTitle(Text("Activity"), kicker: Text("From the bell"))
         .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
         .onAppear { friends.markAllRead() }
     }
@@ -239,11 +239,11 @@ struct FriendsListView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Friends"))
+            .boardTitle(Text("Friends"), kicker: Text("^[\(friends.friends.count) friend](inflect: true)"))
             .sheet(isPresented: $adding) { AddFriendView() }
         } else {
             list
-                .navigationTitle(Text("Friends"))
+                .boardTitle(Text("Friends"), kicker: Text("^[\(friends.friends.count) friend](inflect: true)"))
                 .sheet(isPresented: $adding) { AddFriendView() }
         }
     }
@@ -356,7 +356,7 @@ struct AddFriendView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Add a friend"))
+            .boardTitle(Text("Add a friend"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .task { await load() }
@@ -436,7 +436,7 @@ struct FriendProfileView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(fold.isOpen ? Text("Friends") : Text(friend.name))
+            .boardTitle(fold.isOpen ? Text("Friends") : Text(friend.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -536,7 +536,7 @@ struct VisitView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("\(friend.name)'s room"))
+            .boardTitle(Text("\(friend.name)'s room"))
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $leavingGift) { LeaveGiftView(friend: friend) }
         }
@@ -672,7 +672,7 @@ struct LeaveGiftView: View {
                 .padding(16)
             }
             .background(Theme.cream)
-            .navigationTitle(Text("Leave a gift for \(friend.catName)"))
+            .boardTitle(Text("Leave a gift for \(friend.catName)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
