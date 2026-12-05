@@ -78,12 +78,12 @@ enum SpriteCache {
     }
 }
 
-/// Shows a sprite grid with crisp, whole-number pixel scaling.
 /// Colin, the host cat, as he really is: ginger with orange eyes (Alvin's Colin).
 enum Colin {
     static let eyes: UInt32 = 0xD9661A
 }
 
+/// Shows a sprite grid with crisp, whole-number pixel scaling.
 struct PixelSprite: View {
     var grid: [String]
     var coat: Coat
@@ -96,8 +96,7 @@ struct PixelSprite: View {
 
     var body: some View {
         let overlays = outfits.flatMap(\.pixels)
-        var palette = CoatPalette.of(coat)
-        if let eyes { palette.eye = eyes }
+        let palette = resolvedPalette
         let top = overlays.isEmpty ? 0 : SpriteCache.hatRoom
         let width = CGFloat(grid.first?.count ?? 0) * scale
         let height = CGFloat(grid.count + top) * scale
@@ -114,6 +113,12 @@ struct PixelSprite: View {
         .padding(.top, -CGFloat(top) * scale)
         .scaleEffect(x: flipped ? -1 : 1, y: 1)
         .accessibilityHidden(true)
+    }
+
+    private var resolvedPalette: CoatPalette {
+        var palette = CoatPalette.of(coat)
+        if let eyes { palette.eye = eyes }
+        return palette
     }
 }
 
