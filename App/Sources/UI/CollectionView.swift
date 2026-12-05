@@ -172,7 +172,9 @@ struct CollectionView: View {
                         }
                     }
                     .frame(height: fold.isOpen ? 36 : 54, alignment: .bottom)
-                    .frame(width: fold.isOpen ? 48 : 68, height: fold.isOpen ? 44 : 68)
+                    // On the open Duo the grid is six to a row in half the screen, so the square takes the column's width.
+                    .frame(width: fold.isOpen ? nil : 68, height: fold.isOpen ? 44 : 68)
+                    .frame(maxWidth: fold.isOpen ? .infinity : nil)
                     .background(Theme.peach, in: RoundedRectangle(cornerRadius: 12))
                     Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)

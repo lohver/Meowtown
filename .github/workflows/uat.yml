@@ -41,7 +41,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -only-testing:MeowtownUITests/UATTests \
-            -resultBundlePath UAT.xcresult test 2>&1 | grep -E "error:|Testing failed|encountered|Test Case|Executed|ACCESSIBILITY|\*\* (TEST|BUILD)" | tail -n 400
+            -resultBundlePath UAT.xcresult test 2>&1 | grep -E "error:|Testing failed|encountered|Test Case|Executed|ACCESSIBILITY|crash|exited|Restarting|unexpected|\*\* (TEST|BUILD)" | tail -n 600
       - name: Keep results
         if: always()
         uses: actions/upload-artifact@v4
