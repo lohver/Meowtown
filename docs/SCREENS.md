@@ -47,6 +47,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 6. Every cat you've met. Undiscovered ones show a hint of how to find them.
 - 7. Each cat has a little story, how to meet them and the keepsake they left. Pebble lives on the hills and turns up when you first uncover them.
 - Rare cats at launch (notes beside the collection row): Biscuit, Toast, Noodle, Sunday, Koi, Bamboo, Pebble, Jasmine, Duchess and a regional cat. All from safe, everyday walks.
+- A cat you haven't met: tap her in the Collection to see her outline, her hint and exactly how to meet her. Her name and keepsake stay a surprise.
 - 8. Souvenirs. Everything Mochi has found, with spare counts. The shelf always keeps one of each.
 - 9. Each find has a little story: when, where and how rare.
 
