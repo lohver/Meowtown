@@ -177,7 +177,8 @@ struct CollectionView: View {
                     .frame(maxWidth: fold.isOpen ? .infinity : nil)
                     .background(Theme.peach, in: RoundedRectangle(cornerRadius: 12))
                     Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !fold.isOpen {
                         Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                             .multilineTextAlignment(.center)
@@ -187,6 +188,7 @@ struct CollectionView: View {
                     if met, !fold.isOpen, let keepsake = entry.tileKeepsake {
                         Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: fold.isOpen ? 64 : 112)
