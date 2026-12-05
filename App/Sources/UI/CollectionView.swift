@@ -180,10 +180,13 @@ struct CollectionView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if !fold.isOpen {
+                        // The hint wraps inside the tile with a little room on each side: measured at exactly the
+                        // tile's width, a line like "community garden" could round onto a third line it had no room for.
                         Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 2)
                             .frame(maxWidth: .infinity)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if met, !fold.isOpen, let keepsake = entry.tileKeepsake {
                         Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))
