@@ -86,7 +86,6 @@ struct ActivityView: View {
     @Environment(\.fold) private var fold
     @State private var selected: String?
     @State private var visiting: String?
-    @State private var profile: String?
 
     var body: some View {
         Group {
@@ -246,6 +245,7 @@ struct FriendsListView: View {
     @State private var adding = false
     @State private var selected: String?
     @State private var visiting: String?
+    @State private var profile: String?
 
     var body: some View {
         if fold.isOpen {
@@ -280,33 +280,8 @@ struct FriendsListView: View {
                     Button("Try again") { Task { await friends.refresh() } }
                 }
             }
-            if let news = latestNews {
-                // As on the board (V1): the latest thing a friend's cat did while you were out.
-                Section {
-                    HStack(spacing: 12) {
-                        CatAvatar(coat: friends.friend(news.fromFriendID)?.coat ?? .white)
-                        Text(friends.activityText(news)).font(.subheadline).foregroundStyle(Theme.ink)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            Section {
-                if friends.friends.isEmpty {
-                    Text("No friends yet. Add someone with a link or a QR code.")
-                        .font(.subheadline).foregroundStyle(Theme.ink2)
-                }
-                ForEach(friends.friends) { friend in
-                    if fold.isOpen {
-                        Button { selected = friend.id } label: { row(friend) }
-                            .listRowBackground((selected ?? friends.friends.first?.id) == friend.id ? Theme.card : Color.white)
-                            .accessibilityAddTraits((selected ?? friends.friends.first?.id) == friend.id ? .isSelected : [])
-                    } else {
-                        // A plain row, as on the board (V1): no arrow on the right.
-                        Button { profile = friend.id } label: { row(friend).contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                    }
-                }
-            }
+            newsSection
+            friendsSection
             Section {
                 Button { adding = true } label: { Label("Add a friend", systemImage: "person.badge.plus") }
                     .buttonStyle(SecondaryButtonStyle())
@@ -319,6 +294,42 @@ struct FriendsListView: View {
         .refreshable { await friends.refresh() }
         .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
         .navigationDestination(item: $profile) { FriendProfileView(friendID: $0) }
+    }
+
+    @ViewBuilder private var newsSection: some View {
+        if let news = latestNews {
+            // As on the board (V1): the latest thing a friend's cat did while you were out.
+            Section {
+                HStack(spacing: 12) {
+                    CatAvatar(coat: friends.friend(news.fromFriendID)?.coat ?? .white)
+                    Text(friends.activityText(news)).font(.subheadline).foregroundStyle(Theme.ink)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private var friendsSection: some View {
+        Section {
+            if friends.friends.isEmpty {
+                Text("No friends yet. Add someone with a link or a QR code.")
+                    .font(.subheadline).foregroundStyle(Theme.ink2)
+            }
+            ForEach(friends.friends) { friend in friendRow(friend) }
+        }
+    }
+
+    @ViewBuilder private func friendRow(_ friend: Friend) -> some View {
+        let isSelected = (selected ?? friends.friends.first?.id) == friend.id
+        if fold.isOpen {
+            Button { selected = friend.id } label: { row(friend) }
+                .listRowBackground(isSelected ? Theme.card : Color.white)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            // A plain row, as on the board (V1): no arrow on the right.
+            Button { profile = friend.id } label: { row(friend).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+        }
     }
 
     /// Today's newest visit or gift, for the card at the top.
