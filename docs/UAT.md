@@ -45,7 +45,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
-- UAT-51 Collection count: shows cats met of the catalogue's total; friends' cats sit in their own section and aren't counted. [testUAT51_collectionCount]
+- UAT-51 Collection count: shows cats met of the catalogue's total; friends' cats sit in their own section, marked as not counted, and the heading over the cats you can meet repeats the count. [testUAT51_collectionCount]
 - UAT-17 Souvenirs: open the fish and see where it was found. [testUAT17_souvenirDetail]
 
 ## Me and settings

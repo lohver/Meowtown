@@ -73,7 +73,11 @@ struct CollectionView: View {
         // Friends' cats have their own section and don't count towards the total.
         VStack(alignment: .leading, spacing: 10) {
         if !friends.friends.isEmpty {
-            Text("Friends' cats").font(.headline).foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Friends' cats").font(.headline).foregroundStyle(Theme.ink)
+                Text("Not counted in your \(game.collectibleCats.count).").font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            .accessibilityElement(children: .combine)
         }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(friends.friends) { friend in
@@ -90,7 +94,8 @@ struct CollectionView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        Text("Cats you can meet").font(.headline).foregroundStyle(Theme.ink)
+        Text("Cats you can meet, \(CatCatalogue.metCount(game.catsMet, region: game.region)) of \(game.collectibleCats.count)")
+            .font(.headline).foregroundStyle(Theme.ink)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(game.collectibleCats) { entry in
                 let met = game.catsMet.contains(entry.id)

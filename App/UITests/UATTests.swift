@@ -356,6 +356,8 @@ final class UATTests: XCTestCase {
         // Demo: Biscuit, Duchess, Lulu, Mango and Pebble met, plus four friends' cats and your own.
         wait(app.buttons["Cats (5 of 25)"])
         wait(text("Friends' cats"))
+        wait(text("Not counted in your 25."))
+        wait(text("Cats you can meet, 5 of 25"))
     }
 
     func testUAT16_catDetail() {
