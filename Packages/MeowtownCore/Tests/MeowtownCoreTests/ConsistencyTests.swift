@@ -72,6 +72,43 @@ final class ConsistencyTests: XCTestCase {
         }
     }
 
+    // MARK: Looks
+
+    func testNoTwoCatsLookAlike() {
+        let cats = CatCatalogue.all
+        XCTAssertEqual(Set(cats.map(\.look)).count, cats.count, "Every cat has her own look")
+        let art = cats.map { CatArt.pixels($0.look) }
+        for i in cats.indices {
+            for j in cats.indices where j > i {
+                let a = art[i], b = art[j]
+                var different = cats[i].look.sizeFactor != cats[j].look.sizeFactor ? 40 : 0
+                for y in 0..<max(a.count, b.count) {
+                    for x in 0..<max(a.first?.count ?? 0, b.first?.count ?? 0) {
+                        let pa = y < a.count && x < a[y].count ? a[y][x] : nil
+                        let pb = y < b.count && x < b[y].count ? b[y][x] : nil
+                        if pa != pb { different += 1 }
+                    }
+                }
+                XCTAssertGreaterThanOrEqual(different, 12, "\(cats[i].name) and \(cats[j].name) look too alike")
+            }
+        }
+    }
+
+    func testRareCatsLookSpecial() {
+        for cat in CatCatalogue.rare + CatCatalogue.regional {
+            XCTAssertGreaterThanOrEqual(cat.look.features.count, 2, "\(cat.name) has at least two features")
+        }
+    }
+
+    func testEveryLookDraws() {
+        for cat in CatCatalogue.all {
+            let art = CatArt.pixels(cat.look)
+            XCTAssertFalse(art.isEmpty, cat.name)
+            XCTAssertEqual(Set(art.map(\.count)).count, 1, "\(cat.name)'s rows are all the same width")
+            XCTAssertGreaterThan(art.joined().compactMap { $0 }.count, 100, "\(cat.name) is drawn")
+        }
+    }
+
     // MARK: Safety
 
     func testNothingRewardsUnsafeConditions() {

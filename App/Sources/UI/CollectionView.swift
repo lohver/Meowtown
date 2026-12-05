@@ -97,8 +97,11 @@ struct CollectionView: View {
                 tile(isSelected: (selectedCat ?? firstMetCat) == entry.id, select: { selectedCat = entry.id },
                      detail: { CatDetailView(entry: entry) }) {
                 VStack(spacing: 6) {
-                    PixelSprite(grid: SpriteGrids.head, coat: met ? entry.coat : .white, scale: 5)
-                        .opacity(met ? 1 : 0.25)
+                    // Unmet cats show as a pale outline of the same shape, so the hint has something to point at.
+                    CatPortrait(look: entry.look, scale: 3)
+                        .frame(height: 54, alignment: .bottom)
+                        .opacity(met ? 1 : 0.18)
+                        .saturation(met ? 1 : 0)
                     Text(met ? entry.name : "???").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                     Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                         .multilineTextAlignment(.center)
@@ -192,7 +195,7 @@ struct CatDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                PixelSprite(grid: SpriteGrids.sit, coat: entry.coat, scale: 8)
+                CatPortrait(look: entry.look, scale: 8)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))

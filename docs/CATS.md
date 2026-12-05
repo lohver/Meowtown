@@ -4,6 +4,10 @@ The source of truth is `Packages/MeowtownCore/Sources/MeowtownCore/Cats.swift`. 
 
 The Collection's total is worked out from the catalogue: 9 rare cats, 1 regional cat and 15 neighbourhood cats, 25 in every region. Your own cat and friends' cats are shown but not counted. Community and adoptable cats (Kopi, Luna) arrive in Phase 3, named by the partner in each region.
 
+## Looks
+
+Every cat is a coat plus features (`CatLook`), drawn by `CatArt` from the sitting sprite. Rare and regional cats have two or more features; `ConsistencyTests` checks no two cats share a look and every pair differs by at least 12 pixels. Pudding and Sunday are chonky (Alvin, 2026-12-05). Reference sheet: meowtown-cats-v4.
+
 ## Rare cats (9), each with a keepsake
 
 | Cat | Coat | How you meet her | Keepsake |

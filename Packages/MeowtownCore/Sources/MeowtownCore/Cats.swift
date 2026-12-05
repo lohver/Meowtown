@@ -51,7 +51,6 @@ public struct Keepsake: Equatable, Hashable, Sendable {
 public struct CatEntry: Identifiable, Equatable, Sendable {
     public let id: String
     public let name: String
-    public let coat: Coat
     public let encounter: Encounter
     /// Shown before you've met her. Says what to do, never weather or time of night.
     public let hint: String
@@ -59,6 +58,9 @@ public struct CatEntry: Identifiable, Equatable, Sendable {
     public let note: String
     public let story: String
     public let keepsake: Keepsake?
+    public let look: CatLook
+
+    public var coat: Coat { look.coat }
 
     public var isRare: Bool {
         if case .resident = encounter { return false }
@@ -74,80 +76,80 @@ public enum CatCatalogue {
     public static let all: [CatEntry] = rare + regional + residents
 
     public static let rare: [CatEntry] = [
-        CatEntry(id: "biscuit", name: "Biscuit", coat: .tuxedo, encounter: .firstGoal,
+        CatEntry(id: "biscuit", name: "Biscuit", encounter: .firstGoal,
                  hint: "Sometimes follows your cat home", note: "Followed you home",
                  story: "A stray tuxedo with a big appetite. Follows your cat home on good days and always finds the warmest seat.",
-                 keepsake: Keepsake(id: "bandana", name: "Biscuit's bandana", kind: .outfit)),
-        CatEntry(id: "toast", name: "Toast", coat: .ginger, encounter: .morningWalk(steps: morningSteps),
+                 keepsake: Keepsake(id: "bandana", name: "Biscuit's bandana", kind: .outfit), look: CatLook(.tuxedo, .socks, .blaze)),
+        CatEntry(id: "toast", name: "Toast", encounter: .morningWalk(steps: morningSteps),
                  hint: "Likes early mornings", note: "Early riser",
                  story: "A ginger early riser who sits in the first patch of sun. Walk before 9 and you might share it.",
-                 keepsake: Keepsake(id: "sunHat", name: "Sun hat", kind: .outfit)),
-        CatEntry(id: "noodle", name: "Noodle", coat: .tabby, encounter: .bigDay(multiple: bigDayMultiple),
+                 keepsake: Keepsake(id: "sunHat", name: "Sun hat", kind: .outfit), look: CatLook(.ginger, eyes: EyeColour.amber, .darkTips, .stripes)),
+        CatEntry(id: "noodle", name: "Noodle", encounter: .bigDay(multiple: bigDayMultiple),
                  hint: "Turns up on big walking days", note: "Long and stretchy",
                  story: "The longest cat in town. She only stretches out for a really big walk.",
-                 keepsake: Keepsake(id: "noodleBowl", name: "Noodle bowl", kind: .decoration)),
-        CatEntry(id: "sunday", name: "Sunday", coat: .cream, encounter: .weekendGoal,
+                 keepsake: Keepsake(id: "noodleBowl", name: "Noodle bowl", kind: .decoration), look: CatLook(.tabby, eyes: EyeColour.green, .long, .stripes)),
+        CatEntry(id: "sunday", name: "Sunday", encounter: .weekendGoal,
                  hint: "Likes a weekend walk", note: "Weekend napper",
                  story: "A sleepy cream cat who only gets up at weekends, and only for a good walk.",
-                 keepsake: Keepsake(id: "picnicBlanket", name: "Picnic blanket", kind: .decoration)),
-        CatEntry(id: "koi", name: "Koi", coat: .orangeWhite, encounter: .landmark(id: "pond"),
+                 keepsake: Keepsake(id: "picnicBlanket", name: "Picnic blanket", kind: .decoration), look: CatLook(.cream, .chonky, .fluffy, .sleepy)),
+        CatEntry(id: "koi", name: "Koi", encounter: .landmark(id: "pond"),
                  hint: "Lives by the pond", note: "Watches the fish",
                  story: "Spends all day by the pond, watching the fish and never catching one.",
-                 keepsake: Keepsake(id: "fishCushion", name: "Fish cushion", kind: .decoration)),
-        CatEntry(id: "bamboo", name: "Bamboo", coat: .black, encounter: .landmark(id: "grove"),
+                 keepsake: Keepsake(id: "fishCushion", name: "Fish cushion", kind: .decoration), look: CatLook(.white, eyes: EyeColour.blue, .eyePatch, .tailTip)),
+        CatEntry(id: "bamboo", name: "Bamboo", encounter: .landmark(id: "grove"),
                  hint: "Lives in the bamboo grove", note: "Hides in the grove",
                  story: "A shy black cat you'll hear before you see, rustling through the bamboo.",
-                 keepsake: Keepsake(id: "bambooPlant", name: "Bamboo plant", kind: .decoration)),
-        CatEntry(id: "pebble", name: "Pebble", coat: .grey, encounter: .landmark(id: "hills"),
+                 keepsake: Keepsake(id: "bambooPlant", name: "Bamboo plant", kind: .decoration), look: CatLook(.black, eyes: EyeColour.green, .tailTip, .foldedEar)),
+        CatEntry(id: "pebble", name: "Pebble", encounter: .landmark(id: "hills"),
                  hint: "Lives on the hills", note: "Lives on the hills",
                  story: "A grey tabby who lives up on the hills. She naps on warm stones and watches the town.",
-                 keepsake: Keepsake(id: "smoothStone", name: "Smooth stone", kind: .shelf)),
-        CatEntry(id: "jasmine", name: "Jasmine", coat: .tortie, encounter: .landmark(id: "garden"),
+                 keepsake: Keepsake(id: "smoothStone", name: "Smooth stone", kind: .shelf), look: CatLook(.grey, eyes: EyeColour.copper, .stripes, .whiteChest, .socks)),
+        CatEntry(id: "jasmine", name: "Jasmine", encounter: .landmark(id: "garden"),
                  hint: "Lives in the community garden", note: "Smells of jasmine",
                  story: "Helps the neighbours with the flowers, mostly by lying on them.",
-                 keepsake: Keepsake(id: "flowerCrown", name: "Flower crown", kind: .outfit)),
-        CatEntry(id: "duchess", name: "Duchess", coat: .white, encounter: .catParty,
+                 keepsake: Keepsake(id: "flowerCrown", name: "Flower crown", kind: .outfit), look: CatLook(.tortie, .flower, .blaze)),
+        CatEntry(id: "duchess", name: "Duchess", encounter: .catParty,
                  hint: "Comes to cat parties", note: "Cat parties only",
                  story: "A very grand white cat who only appears when there's a party worth attending.",
-                 keepsake: Keepsake(id: "tiara", name: "Tiara", kind: .outfit)),
+                 keepsake: Keepsake(id: "tiara", name: "Tiara", kind: .outfit), look: CatLook(.white, eyes: EyeColour.blue, .fluffy, .oddEyes)),
     ]
 
     /// One regional cat for everyone, so the total is the same everywhere. Singapore gets a Singapura;
     /// everywhere else meets Atlas, a cat who has been everywhere.
     public static let regional: [CatEntry] = [
-        CatEntry(id: "singapura", name: "Kaya", coat: .singapura, encounter: .regional(region: "SG"),
+        CatEntry(id: "singapura", name: "Kaya", encounter: .regional(region: "SG"),
                  hint: "Lives somewhere near you", note: "A Singapura, from here",
                  story: "A Singapura, one of the smallest cats in the world and born right here.",
-                 keepsake: Keepsake(id: "kopiCup", name: "Kopi cup", kind: .decoration)),
-        CatEntry(id: "atlas", name: "Atlas", coat: .silver, encounter: .regional(region: nil),
+                 keepsake: Keepsake(id: "kopiCup", name: "Kopi cup", kind: .decoration), look: CatLook(.singapura, eyes: EyeColour.olive, .ticked, .small)),
+        CatEntry(id: "atlas", name: "Atlas", encounter: .regional(region: nil),
                  hint: "Lives somewhere near you", note: "Has been everywhere",
                  story: "A well-travelled cat who has napped in every town and still likes yours best.",
-                 keepsake: Keepsake(id: "travelBag", name: "Travel bag", kind: .decoration)),
+                 keepsake: Keepsake(id: "travelBag", name: "Travel bag", kind: .decoration), look: CatLook(.silver, eyes: EyeColour.green, .stripes, .foldedEar, .earTips)),
     ]
 
     /// Everyday neighbourhood cats, met now and then on ordinary walks. No keepsake; the meeting is the fun.
     /// Their names work anywhere in the world; local flavour belongs only to the regional cat.
     public static let residents: [CatEntry] = [
-        resident("mango", "Mango", .ginger, .homeMeadow, "Sits on every fence in the meadow."),
-        resident("pudding", "Pudding", .cream, .homeMeadow, "Soft, round and always on the next doorstep."),
-        resident("ash", "Ash", .silver, .homeMeadow, "Quiet and quick. Gone before you can say hello, most days."),
-        resident("bean", "Bean", .black, .homeMeadow, "Small, black and very sure the meadow is hers."),
-        resident("lulu", "Lulu", .calico, .homeMeadow, "Greets every walker like an old friend."),
-        resident("hazel", "Hazel", .brown, .riversideMarket, "Knows which stall drops the most fish."),
-        resident("nori", "Nori", .grey, .riversideMarket, "Naps on the warm boxes by the river."),
-        resident("toffee", "Toffee", .tortie, .riversideMarket, "Sweet, a little sticky, and always under a table."),
-        resident("waffle", "Waffle", .cream, .riversideMarket, "Sits by the bakery stall and supervises."),
-        resident("olive", "Olive", .brown, .riversideMarket, "Strong opinions about who gets the last fish."),
-        resident("cloud", "Cloud", .white, .hilltopLanes, "So fluffy you might mistake her for the sky."),
-        resident("smudge", "Smudge", .tuxedo, .hilltopLanes, "A tuxedo with one grey smudge on her nose."),
-        resident("fig", "Fig", .black, .hilltopLanes, "Sits on the highest step and watches the town."),
-        resident("maple", "Maple", .orangeWhite, .hilltopLanes, "Collects leaves. Not on purpose."),
-        resident("pip", "Pip", .tabby, .hilltopLanes, "The smallest cat on the hill and the loudest."),
+        resident("mango", "Mango", CatLook(.ginger), .homeMeadow, "Sits on every fence in the meadow."),
+        resident("pudding", "Pudding", CatLook(.cream, .chonky, .caramelCap), .homeMeadow, "Soft, round and always on the next doorstep."),
+        resident("ash", "Ash", CatLook(.silver, .sleepy), .homeMeadow, "Quiet and quick. Gone before you can say hello, most days."),
+        resident("bean", "Bean", CatLook(.black, .small), .homeMeadow, "Small, black and very sure the meadow is hers."),
+        resident("lulu", "Lulu", CatLook(.calico), .homeMeadow, "Greets every walker like an old friend."),
+        resident("hazel", "Hazel", CatLook(.brown, .socks), .riversideMarket, "Knows which stall drops the most fish."),
+        resident("nori", "Nori", CatLook(.grey, .foldedEar), .riversideMarket, "Naps on the warm boxes by the river."),
+        resident("toffee", "Toffee", CatLook(.tortie, .whiteChest), .riversideMarket, "Sweet, a little sticky, and always under a table."),
+        resident("waffle", "Waffle", CatLook(.spotted, .spots), .riversideMarket, "Sits by the bakery stall and supervises."),
+        resident("olive", "Olive", CatLook(.pointed, .points), .riversideMarket, "Strong opinions about who gets the last fish."),
+        resident("cloud", "Cloud", CatLook(.white, .small), .hilltopLanes, "So fluffy you might mistake her for the sky."),
+        resident("smudge", "Smudge", CatLook(.greyWhite), .hilltopLanes, "A tuxedo with one grey smudge on her nose."),
+        resident("fig", "Fig", CatLook(.blueGrey), .hilltopLanes, "Sits on the highest step and watches the town."),
+        resident("maple", "Maple", CatLook(.orangeWhite, .blaze, .socks, .whiteChest, .tailTip), .hilltopLanes, "Collects leaves. Not on purpose."),
+        resident("pip", "Pip", CatLook(.tabby, .small), .hilltopLanes, "The smallest cat on the hill and the loudest."),
     ]
 
-    private static func resident(_ id: String, _ name: String, _ coat: Coat, _ place: Neighbourhood, _ story: String) -> CatEntry {
-        CatEntry(id: id, name: name, coat: coat, encounter: .resident(place),
-                 hint: "Lives in \(place.name)", note: place.name, story: story, keepsake: nil)
+    private static func resident(_ id: String, _ name: String, _ look: CatLook, _ place: Neighbourhood, _ story: String) -> CatEntry {
+        CatEntry(id: id, name: name, encounter: .resident(place),
+                 hint: "Lives in \(place.name)", note: place.name, story: story, keepsake: nil, look: look)
     }
 
     /// The cats a player in this region can meet. This is the Collection's total.

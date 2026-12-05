@@ -12,7 +12,7 @@ public enum CatSex: String, Codable, CaseIterable, Sendable {
 public enum Coat: String, Codable, CaseIterable, Sendable {
     case ginger, calico, black, tuxedo, grey, brown, white
     // Coats for the cats you meet (CatCatalogue). Your own kitten starts from the starters.
-    case tabby, cream, orangeWhite, tortie, silver, singapura
+    case tabby, cream, orangeWhite, tortie, silver, singapura, pointed, blueGrey, spotted, greyWhite
     public static let starters: [Coat] = [.ginger, .calico, .black, .tuxedo]
 }
 

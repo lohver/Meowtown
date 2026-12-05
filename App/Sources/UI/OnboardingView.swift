@@ -230,6 +230,10 @@ extension Coat {
         case .tortie: return String(localized: "Tortoiseshell")
         case .silver: return String(localized: "Silver tabby")
         case .singapura: return String(localized: "Singapura")
+        case .pointed: return String(localized: "Siamese points")
+        case .blueGrey: return String(localized: "Russian blue")
+        case .spotted: return String(localized: "Spotted")
+        case .greyWhite: return String(localized: "White and grey")
         }
     }
 }
