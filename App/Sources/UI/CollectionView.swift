@@ -172,7 +172,10 @@ struct CollectionView: View {
                     if !fold.isOpen {
                         Text(met ? entry.localizedNote : entry.localizedHint).font(.caption2).foregroundStyle(Theme.ink2)
                             .multilineTextAlignment(.center)
+                            .lineLimit(4)
+                            .minimumScaleFactor(0.85)
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
                     }
                     if met, !fold.isOpen, let keepsake = entry.localizedKeepsake {
                         Text(keepsake).font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xA3541F))

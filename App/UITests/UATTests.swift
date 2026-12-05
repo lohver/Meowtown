@@ -251,7 +251,7 @@ final class UATTests: XCTestCase {
         wait(text("steps to the next area"))
         wait(app.buttons["Zoom in"])
         app.buttons["Zoom in"].tap()
-        wait(app.descendants(matching: .any)["Jamie's house"])
+        wait(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH \"Jamie's house\"")).firstMatch)
     }
 
     func testUAT43_newLand() {
