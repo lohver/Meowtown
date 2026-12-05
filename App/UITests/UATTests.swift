@@ -699,14 +699,27 @@ final class UATTests: XCTestCase {
 
     private func audit(_ screen: String) throws {
         // These must be clean: every control labelled, big enough to tap, no cut-off text, correct traits.
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
-            print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
-            return false
+        try withAuditRetry(screen) {
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
+                print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+                return false
+            }
         }
         // Dynamic Type is checked for real at the largest size in UAT-33; this audit's notes are logged for review.
-        try app.performAccessibilityAudit(for: [.dynamicType]) { issue in
-            print("ACCESSIBILITY note \(screen): \(issue.compactDescription) on \(issue.element?.label ?? "?")")
-            return true
+        try withAuditRetry(screen) {
+            try app.performAccessibilityAudit(for: [.dynamicType]) { issue in
+                print("ACCESSIBILITY note \(screen): \(issue.compactDescription) on \(issue.element?.label ?? "?")")
+                return true
+            }
+        }
+    }
+
+    /// The audit can time out on a slow CI runner ("Audit failed to complete in time", code -56).
+    /// That says nothing about the app, so try once more; real issues still fail.
+    private func withAuditRetry(_ screen: String, _ body: () throws -> Void) throws {
+        do { try body() } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+            print("ACCESSIBILITY \(screen): audit timed out, trying once more")
+            try body()
         }
     }
 }
