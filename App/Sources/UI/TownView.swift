@@ -121,14 +121,17 @@ struct TownView: View {
                           spoken: game.isRunningNow ? Text("Your house. \(game.catName) is out exploring.") : Text("Your house. \(game.catName) is home."))
                     ForEach(game.builtBuildings, id: \.self) { building in
                         if town.isUncovered(building.tile) {
-                            Text(building.localizedName)
-                                .font(.system(size: max(8, tile * 0.45), weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 3).padding(.vertical, tile * 0.3)
-                                .background(Color(hex: 0xFFF1DD), in: RoundedRectangle(cornerRadius: 3))
-                                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color(hex: 0x8A5A3A), lineWidth: 1.5))
-                                .offset(x: CGFloat(building.tile.x) * tile, y: CGFloat(building.tile.y) * tile)
-                                .accessibilityLabel(Text("\(building.localizedName), built with friends"))
+                            VStack(spacing: 1) {
+                                BuildingArt(kind: building).frame(width: tile * 2.4)
+                                Text(building.localizedName)
+                                    .font(.pixel(max(8, tile * 0.5)))
+                                    .foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 3)
+                                    .background(Color.white)
+                            }
+                            .offset(x: CGFloat(building.tile.x) * tile - tile * 0.7, y: CGFloat(building.tile.y) * tile - tile * 0.6)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("\(building.localizedName), built with friends"))
                         }
                     }
                     ForEach(Array(friends.friends.enumerated()), id: \.element.id) { index, friend in
@@ -379,6 +382,45 @@ struct TownHouse: View {
                     .padding(.horizontal, 3)
                     .background(Color.white)
             }
+        }
+    }
+}
+
+/// Each building as drawn on the board (32 by 20 pixels).
+struct BuildingArt: View {
+    let kind: BuildingKind
+
+    var body: some View {
+        Canvas { context, size in
+            let k = size.width / 32
+            for r in Self.art(kind) {
+                context.fill(Path(CGRect(x: CGFloat(r.x) * k, y: CGFloat(r.y) * k, width: CGFloat(r.w) * k, height: CGFloat(r.h) * k)),
+                             with: .color(Color(hex: r.rgb)))
+            }
+        }
+        .aspectRatio(32 / 20, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+
+    static func art(_ kind: BuildingKind) -> [PixelRect] {
+        switch kind {
+        case .park:
+            return [PixelRect(0, 12, 32, 8, 0x97C459), PixelRect(8, 13, 14, 4, 0x85B7EB), PixelRect(3, 6, 2, 8, 0x6E4529),
+                    PixelRect(0, 0, 8, 7, 0x3B6D11), PixelRect(26, 14, 3, 3, 0xED93B1)]
+        case .cafe:
+            return [PixelRect(4, 6, 24, 14, 0xFFF1DD), PixelRect(2, 3, 28, 4, 0xE24B4A), PixelRect(6, 4, 4, 2, 0xFFFFFF),
+                    PixelRect(14, 4, 4, 2, 0xFFFFFF), PixelRect(22, 4, 4, 2, 0xFFFFFF), PixelRect(13, 12, 6, 8, 0x8A5A3A),
+                    PixelRect(6, 9, 5, 4, 0xF6D77A)]
+        case .fountain:
+            return [PixelRect(4, 14, 24, 6, 0xC9C6BB), PixelRect(6, 15, 20, 3, 0x85B7EB), PixelRect(14, 4, 4, 11, 0xC9C6BB),
+                    PixelRect(11, 1, 10, 3, 0x85B7EB)]
+        case .catTreePlaza:
+            return [PixelRect(6, 2, 20, 4, 0xC99A6B), PixelRect(14, 6, 4, 12, 0xA8744A), PixelRect(8, 10, 16, 3, 0xC99A6B),
+                    PixelRect(4, 18, 24, 2, 0x8A5A3A)]
+        case .hawkerCentre:
+            return [PixelRect(0, 3, 32, 4, 0x1D9E75), PixelRect(2, 7, 28, 13, 0xFFF1DD), PixelRect(3, 8, 7, 2, 0xE24B4A),
+                    PixelRect(12, 8, 8, 2, 0xF2C14E), PixelRect(22, 8, 7, 2, 0x85B7EB), PixelRect(4, 15, 6, 2, 0x8A5A3A),
+                    PixelRect(13, 15, 6, 2, 0x8A5A3A), PixelRect(22, 15, 6, 2, 0x8A5A3A), PixelRect(14, 1, 4, 2, 0x1D9E75)]
         }
     }
 }

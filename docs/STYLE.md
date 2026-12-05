@@ -58,3 +58,4 @@ Coats (outline o, body b, stripe s, chest c, pink p, eye e):
 - If a rule matters, the design should show it, not a paragraph explain it.
 
 - Sheets: every sheet sets `presentationBackground(Theme.cream)` so the whole sheet is one colour. Painting only the content leaves the system's see-through glass around it.
+- Port the board's art, don't redraw it. Town houses, buildings and scenes in the app use the board's pixel art and its meaning (a lit window means that cat is home). When checking a screenshot, compare it side by side with its board screen, not just for layout.

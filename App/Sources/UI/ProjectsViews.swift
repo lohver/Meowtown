@@ -77,6 +77,7 @@ struct StartProjectView: View {
                         ForEach(BuildingKind.allCases, id: \.self) { option in
                             Button { kind = option } label: {
                                 VStack(spacing: 4) {
+                                    BuildingArt(kind: option).frame(width: 64)
                                     Text(option.localizedName).font(.subheadline.weight(.semibold))
                                     Text(option.needsLine).font(.caption).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                                 }
