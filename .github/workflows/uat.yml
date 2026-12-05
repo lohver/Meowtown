@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Run just these tests, for example UATTests/testUAT32_accessibilityAudit (blank runs the whole suite)"
+        description: "Run just these tests, for example testUAT27_justANote,testUAT28_x (blank runs the whole suite)"
         required: false
         default: ""
   push:
@@ -40,9 +40,18 @@ jobs:
           xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
       - name: User acceptance tests
+        env:
+          ONLY_INPUT: ${{ github.event.inputs.only }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          ONLY="${{ github.event.inputs.only }}"
-          if [ -n "$ONLY" ]; then FILTER="-only-testing:MeowtownUITests/$ONLY"; else FILTER="-only-testing:MeowtownUITests/UATTests"; fi
+          # Pick tests from the dispatch input, or from a "uat-only: A,B" line in the pushed commit message.
+          ONLY="$ONLY_INPUT"
+          if [ -z "$ONLY" ]; then ONLY=$(printf '%s\n' "$COMMIT_MSG" | sed -n 's/^uat-only: *//p' | head -1); fi
+          FILTER=""
+          if [ -n "$ONLY" ]; then
+            for T in $(echo "$ONLY" | tr ',' ' '); do FILTER="$FILTER -only-testing:MeowtownUITests/UATTests/$T"; done
+          else FILTER="-only-testing:MeowtownUITests/UATTests"; fi
+          echo "Running: $FILTER"
           set +e
           xcodebuild -project Meowtown.xcodeproj -scheme Meowtown \
             -destination "id=${{ steps.sim.outputs.udid }}" \
