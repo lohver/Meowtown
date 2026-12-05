@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-05: Cat plushies are a Phase 2 idea, not in launch scope (Alvin). Notes in PLAN.md.
 - 2026-12-05: Every cat has her own look: a coat plus features (markings, eyes, shape), drawn from one description in Core and tested so no two cats look alike (Alvin: rare cats looked like neighbourhood cats). Rare cats get two or more features. Pudding and Sunday are chonky (Alvin). New coats: tabby, cream, orange and white, tortoiseshell, silver tabby, Singapura, Siamese points, Russian blue, spotted, white and grey.
 - 2026-12-05: The cat catalogue is designed up front and lives in Core (docs/CATS.md): 9 rare, 1 regional, 15 neighbourhood cats, 25 in every region. The Collection count is worked out from it; your own cat and friends' cats are shown but not counted (Alvin: counts must come from what's designed, tested across the app). Names everyone sees work anywhere; local flavour only in the regional cat (Alvin: Kopi and similar names won't mean anything elsewhere). Kopi stays a Phase 3 community cat, named per partner region.
 - 2026-12-05: Keepsakes don't reuse rewards earned another way. Changed from the first proposal: Biscuit's bandana (the bell collar comes with your kitten), Noodle bowl (the scarf is 50,000 steps), Tiara for Duchess (the crown is the 7-day streak). The rain hat is earned at 100,000 steps in all; it could never be earned before because rain was never measured.

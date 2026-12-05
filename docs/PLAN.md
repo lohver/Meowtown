@@ -60,6 +60,9 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 ## Phase 2: Money
 Shop, Meowtown Club, real cat portraits. Prices set after seeing retention.
 
+Ideas to consider in Phase 2 (not committed):
+- Cat plushies. Start with your own cat in her coat and favourite outfit; anyone can order their own cat, Club members get early access, a discount or the rare cats they've met. Physical goods are paid outside in-app purchase (Apple Pay or web checkout, App Review Guideline 3.1.3(e)). Needs a plush maker, shipping and returns, toy safety certification and privacy handling for addresses. Check interest first with a simple "Would you like a plush of your cat?" button after launch. Could tie in with the Phase 3 cat charity.
+
 ## Phase 3: Community cats
 Charity partner, community goal, community and adoptable cat visitors.
 
