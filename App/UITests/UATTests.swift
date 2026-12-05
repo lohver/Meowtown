@@ -701,6 +701,12 @@ final class UATTests: XCTestCase {
         // These must be clean: every control labelled, big enough to tap, no cut-off text, correct traits.
         try withAuditRetry(screen) {
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .trait]) { issue in
+                // A row half scrolled under the tab bar or off the bottom of the screen reads as clipped text.
+                // That's the scroll position, not the layout, so only judge text that is fully on screen.
+                if issue.auditType == .textClipped, let element = issue.element, !self.fullyVisible(element) {
+                    print("ACCESSIBILITY \(screen): skipped clipped text at the screen edge on \(element.label)")
+                    return true
+                }
                 print("ACCESSIBILITY \(screen): \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")
                 return false
             }
@@ -712,6 +718,13 @@ final class UATTests: XCTestCase {
                 return true
             }
         }
+    }
+
+    private func fullyVisible(_ element: XCUIElement) -> Bool {
+        var visible = app.windows.firstMatch.frame
+        let tabBar = app.tabBars.firstMatch
+        if tabBar.exists { visible.size.height = tabBar.frame.minY - visible.minY }
+        return visible.contains(element.frame)
     }
 
     /// The audit can time out on a slow CI runner ("Audit failed to complete in time", code -56).
