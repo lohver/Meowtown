@@ -101,10 +101,10 @@ struct CollectionView: View {
         let regional = CatCatalogue.collectible(region: region).filter { if case .regional = $0.encounter { return true }; return false }
         let reached = game.town.areasCleared / TownMap.areasPerNeighbourhood
         return VStack(alignment: .leading, spacing: 12) {
-            section(String(localized: "Rare cats"), String(localized: "Each one leaves a keepsake."), rare)
-            section(String(localized: "Your regional cat"), String(localized: "One for everyone, from where you live."), regional)
+            section(String(localized: "Rare cats"), rare)
+            section(String(localized: "Your regional cat"), regional)
             let residents = CatCatalogue.residents
-            sectionHeading(String(localized: "Neighbourhood cats"), String(localized: "Met now and then on your walks."))
+            sectionHeading(String(localized: "Neighbourhood cats"))
             ForEach(CatNeighbourhood.allCases, id: \.self) { place in
                 let here = residents.filter { $0.encounter == .resident(place) }
                 let title = String(localized: String.LocalizationValue(place.name))
@@ -127,7 +127,7 @@ struct CollectionView: View {
                 }
             }
             if !friends.friends.isEmpty {
-                sectionHeading(String(localized: "Friends' cats"), String(localized: "Not part of your collection."))
+                sectionHeading(String(localized: "Friends' cats"))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
                     ForEach(friends.friends) { friend in
                         VStack(spacing: 6) {
@@ -147,17 +147,15 @@ struct CollectionView: View {
         }
     }
 
-    private func sectionHeading(_ title: String, _ subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline).foregroundStyle(Theme.ink)
-            Text(subtitle).font(.footnote).foregroundStyle(Theme.ink2)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+    /// Just the name of the group (Alvin: no hint lines under them).
+    private func sectionHeading(_ title: String) -> some View {
+        Text(title).font(.headline).foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder private func section(_ title: String, _ subtitle: String, _ entries: [CatEntry]) -> some View {
-        sectionHeading(title, subtitle)
+    @ViewBuilder private func section(_ title: String, _ entries: [CatEntry]) -> some View {
+        sectionHeading(title)
         catGrid(entries)
     }
 

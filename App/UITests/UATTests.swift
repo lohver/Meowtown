@@ -573,7 +573,6 @@ final class UATTests: XCTestCase {
         // Demo: Biscuit, Duchess, Lulu, Mango and Pebble met, plus four friends' cats and your own.
         wait(text("You've met 5 cats. 20 more are out there."))
         wait(text("Friends' cats"))
-        wait(text("Not part of your collection."))
         wait(text("Rare cats"))
         wait(text("Neighbourhood cats"))
     }
