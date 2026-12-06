@@ -30,6 +30,16 @@ targets:
       - target: MeowtownWidgets
     entitlements:
       path: App/Meowtown.entitlements
+      # XcodeGen writes this file from these properties on every generate (an empty list would empty the file).
+      properties:
+        aps-environment: development
+        com.apple.developer.associated-domains: ["applinks:meowtown.app", "applinks:www.meowtown.app"]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.developer.healthkit.background-delivery: true
+        com.apple.security.application-groups: [group.com.lohver.meowtown]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.lohver.meowtown]
+        com.apple.developer.icloud-services: [CloudKit]
     info:
       path: App/Info.plist
       properties:
@@ -79,6 +89,8 @@ targets:
       - sdk: SwiftUI.framework
     entitlements:
       path: Widgets/MeowtownWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lohver.meowtown]
     info:
       path: Widgets/Info.plist
       properties:
