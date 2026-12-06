@@ -44,6 +44,16 @@ final class EncounterTests: XCTestCase {
         let met = p.meet(from: [toast, noodle, sunday], on: day("2027-01-09"), walk: bigWeekend, roll: { 0 })
         XCTAssertEqual(met?.id, "toast")
         XCTAssertNil(p.lastTried["noodle"], "the others keep their try")
+        // A second refresh the same day (the app opening runs two) brings no one else.
+        XCTAssertNil(p.meet(from: [noodle, sunday], on: day("2027-01-09"), walk: bigWeekend, roll: { 0 }))
+        XCTAssertEqual(p.meet(from: [noodle], on: day("2027-01-10"), walk: bigWeekend, roll: { 0 })?.id, "noodle")
+    }
+
+    func testOlderSavedProgressStillLoads() throws {
+        let old = Data(#"{"misses":{"toast":1},"lastTried":{"toast":"2027-01-08"}}"#.utf8)
+        let p = try JSONDecoder().decode(EncounterProgress.self, from: old)
+        XCTAssertEqual(p.misses["toast"], 1)
+        XCTAssertNil(p.lastMetDay)
     }
 
     func testBigDayAndWeekend() {

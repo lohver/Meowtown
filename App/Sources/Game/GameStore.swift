@@ -415,12 +415,14 @@ final class GameStore {
     /// and everyday cats in the neighbourhoods you've reached. At most one new cat a day, each certain within a few
     /// qualifying walks (MeowtownCore EncounterRules). Safe to call after every step read.
     func tryWalkEncounters() async {
-        guard let player else { return }
-        let candidates = EncounterRules.walkCandidates(met: catsMet, town: town, region: region)
-        guard !candidates.isEmpty else { return }
+        guard player != nil else { return }
         let start = calendar.startOfDay(for: now())
         let cutoff = calendar.date(bySettingHour: CatCatalogue.morningBefore, minute: 0, second: 0, of: start) ?? start
         let morning = (try? await steps.stepCount(from: start, to: min(cutoff, now()))) ?? 0
+        // Read who's been met after the wait: two refreshes can overlap when the app opens.
+        guard let player else { return }
+        let candidates = EncounterRules.walkCandidates(met: catsMet, town: town, region: region)
+        guard !candidates.isEmpty else { return }
         let reached = goalReached
         let walk = WalkDay(steps: today.total, stepsBeforeMorningCutoff: morning,
                            // A distance or pushes goal still counts as reaching your goal.
