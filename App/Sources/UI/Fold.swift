@@ -70,11 +70,25 @@ struct FoldReader<Content: View>: View {
             #if DUO_SDK
             if #available(iOS 27.1, *) {
                 GeometryReader { proxy in
-                    let fold = FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame))
-                    content
-                        .environment(\.fold, fold)
-                        // The open layouts are built for each half being phone-width, as in the simulated Duo.
-                        .environment(\.horizontalSizeClass, .compact)
+                    let found = FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame))
+                    if let division = found.division {
+                        // The system bar sits down one side of the open Duo, so the fold isn't in the middle of the
+                        // space the app gets. The layouts split their width evenly either side of the fold, so give
+                        // them a space centred on it: the same width on both sides, the rest left as background.
+                        let half = max(0, min(division.minX, proxy.size.width - division.maxX))
+                        let width = half * 2 + division.width
+                        content
+                            .environment(\.fold, FoldInfo(division: CGRect(x: half, y: division.minY,
+                                                                          width: division.width, height: division.height)))
+                            // The open layouts are built for each half being phone-width, as in the simulated Duo.
+                            .environment(\.horizontalSizeClass, .compact)
+                            .frame(width: width, height: proxy.size.height)
+                            .offset(x: division.midX - width / 2)
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
+                            .background(Theme.cream.ignoresSafeArea())
+                    } else {
+                        content
+                    }
                 }
             } else {
                 content

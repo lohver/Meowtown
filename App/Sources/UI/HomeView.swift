@@ -231,7 +231,7 @@ struct HomeView: View {
                 // The rooms meet at a wall with a doorway that sits on the fold, so nothing you can tap is on it.
                 let wall = fold.foldWidth
                 let width = (geo.size.width - wall) / 2
-                HStack(spacing: 0) {
+                HStack(alignment: .bottom, spacing: 0) {
                     roomView(rooms[0], mochiRoom: mochiRoom, joined: true)
                         .frame(width: width, height: width * 0.75)
                     DoorwayWall(height: width * 0.75)
@@ -240,9 +240,10 @@ struct HomeView: View {
                         roomView(rooms[1], mochiRoom: mochiRoom, joined: true)
                             .frame(width: width, height: width * 0.75)
                     } else {
+                        // Only the bottom of the scene shows, so the card fits that part rather than the whole room.
                         NextRoomCard { showingHouse = true }
                             .padding(16)
-                            .frame(width: width, height: width * 0.75)
+                            .frame(width: width, height: min(width * 0.75, Self.duoSceneHeight))
                     }
                 }
                 // The board shows the middle of each room: floor to the top of the window.
