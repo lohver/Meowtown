@@ -79,8 +79,14 @@ jobs:
             archive 2>&1 | grep -E "error:|warning: .*(signing|provision|entitlement)|\*\* ARCHIVE" | tail -n 200
       - name: Show the signed entitlements
         run: |
+          xcodebuild -project Meowtown.xcodeproj -target Meowtown -configuration Release -showBuildSettings 2>/dev/null | grep -E " CODE_SIGN_(ENTITLEMENTS|STYLE|IDENTITY) | DEVELOPMENT_TEAM " || true
           for app in "$RUNNER_TEMP/Meowtown.xcarchive/Products/Applications/Meowtown.app" "$RUNNER_TEMP/Meowtown.xcarchive/Products/Applications/Meowtown.app/PlugIns/"*.appex; do
             echo "== $(basename "$app")"; codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - || true
+          done
+          # Stop here if iCloud or Health didn't make it into the app: it would crash on opening.
+          ents=$(codesign -d --entitlements - --xml "$RUNNER_TEMP/Meowtown.xcarchive/Products/Applications/Meowtown.app" 2>/dev/null)
+          for need in com.apple.developer.icloud-container-identifiers com.apple.developer.healthkit com.apple.security.application-groups; do
+            echo "$ents" | grep -q "$need" || { echo "::error::The signed app is missing $need"; exit 1; }
           done
       - name: Upload to TestFlight
         env:
@@ -93,6 +99,10 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -n 80
+      - name: Show the uploaded app's entitlements
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/export" 2>/dev/null && ls && unzip -oq *.ipa -d ipa && codesign -d --entitlements - --xml ipa/Payload/Meowtown.app 2>/dev/null | plutil -p - || true
       - name: Remove the key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
