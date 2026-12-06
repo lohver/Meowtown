@@ -102,6 +102,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - Goal settings offered Distance and Wheelchair pushes, but the app only read steps from Health. Fixed: distance and wheelchair pushes are read too; pushes count like steps for finds, and a distance goal shows in km.
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.
 - Two help texts gave different paths to the Health settings. Fixed: both say the same now.
+- First device test (Alvin): petting gave little feedback and the bond rose almost instantly; in play the cat stuck to the finger and the phone buzzed nonstop. Fixed: each pet shows a purr with hearts in the room and only 5 pets a day grow the bond; the cat chases at its own pace and pounces once at a time.
 - Opening the app runs two refreshes at once, so a morning walk could bring Toast and then a resident straight after, breaking the one-new-cat-a-day rule. Fixed: the day a cat is met is saved and checked (UAT-62).
 
 ## iPhone Duo, open (simulated)

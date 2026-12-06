@@ -23,7 +23,8 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi moves between rooms in a gentle daily rhythm (kitchen in the morning, bedroom after lunch, living room in the evening). Home opens on whichever room she is in.
 - Actions when you tap her: Pet (hold for a head rub, stroke to brush), Play (feather wand), Treat, Dress up, Photo.
 - Play energy: up to 3 plays stored; every 1,000 steps refills one (tune).
-- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies).
+- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies). Every pet gets a purr, hearts and closed happy eyes, but only the first 5 pets a day grow the bond.
+- Play: the cat runs after the feather at a cat's pace and pounces when close: one hop, one tap of vibration, then a short rest. It only pounces again once the feather moves.
 - Mochi is always home when you open the app, even if she was visiting a friend.
 
 ## Home

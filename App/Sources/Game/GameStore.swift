@@ -30,6 +30,8 @@ final class GameStore {
     var pendingKeepsake: EventKeepsake?
     /// A rare or everyday cat just met on a walk, celebrated once on Home.
     var pendingMetCat: CatEntry?
+    /// What the cat is doing right now in the room after you pet or treat them: a purr with hearts, or a happy munch.
+    var reaction: CatReaction?
     /// The chance roll for walk encounters, 0 up to 1. Tests and demos can fix it.
     @ObservationIgnored var encounterRoll: () -> Double = { Double.random(in: 0..<1) }
     /// Bumped when event progress changes, so the event card redraws.
@@ -766,13 +768,31 @@ final class GameStore {
 
     /// Cuddles grow the bond a little. Returns false if there's no player yet.
     @discardableResult
+    /// Shows a reaction in the room, then clears it so the scene goes back to its slow idle pace.
+    private func react(_ kind: CatReaction.Kind) {
+        let shown = CatReaction(kind: kind, at: now())
+        reaction = shown
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(CatReaction.duration))
+            if self?.reaction == shown { self?.reaction = nil }
+        }
+    }
+
+    /// Always a purr; only the first few pets each day grow the bond (CuddleDay). Returns whether this one counted.
+    @discardableResult
     func cuddle() -> Bool {
         guard let player else { return false }
-        var bond = player.bond
-        bond.add(1)
-        player.bond = bond
+        react(.purr)
+        var cuddles = player.cuddles
+        let counts = cuddles.pet(on: DayKey(now(), calendar: calendar))
+        player.cuddles = cuddles
+        if counts {
+            var bond = player.bond
+            bond.add(1)
+            player.bond = bond
+        }
         save()
-        return true
+        return counts
     }
 
     /// Uses one play. Returns false when Mochi is out of play energy.
@@ -838,9 +858,12 @@ final class GameStore {
             bond.add(Treat.bond)
             player.bond = bond
             save()
+            react(.munch)
             return .treat(first)
         }
-        return treat() ? .fish : nil
+        guard treat() else { return nil }
+        react(.munch)
+        return .fish
     }
 
     /// Gives Mochi a treat: one spare fish. Returns false when there's no spare fish.
@@ -952,4 +975,14 @@ struct EventKeepsake: Identifiable, Equatable {
     var event: GameEvent
     var goalDays: Int
     var id: String { item.id }
+}
+
+/// A short reaction in the room after a pet or a treat.
+struct CatReaction: Equatable {
+    enum Kind { case purr, munch }
+    var kind: Kind
+    var at: Date
+    /// How long the reaction shows in the room.
+    static let duration: TimeInterval = 2.4
+    func isShowing(at date: Date) -> Bool { date.timeIntervalSince(at) < Self.duration }
 }

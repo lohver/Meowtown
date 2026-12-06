@@ -51,6 +51,8 @@ struct RoomScene: View {
     /// Seasonal decorations over the living room while an event is on.
     var decor: [PixelRect] = []
     var showsCat = true
+    /// A purr or a happy munch just now, shown with closed happy eyes, a little bob and hearts.
+    var reaction: CatReaction? = nil
     var accessibilityText: Text
     /// Rounded on the phone; square when two rooms join edge to edge on the open Duo.
     var cornerRadius: CGFloat = 18
@@ -75,14 +77,28 @@ struct RoomScene: View {
                 }
                 if reduceMotion {
                     guestCats(at: s, t: nil)
-                    if showsCat { cat(at: s, blink: false, tick: 0) }
+                    if showsCat {
+                        cat(at: s, blink: false, tick: 0)
+                        // Still shows that the cat is happy, without movement: one heart while the reaction lasts.
+                        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                            if let reaction, reaction.isShowing(at: context.date) { hearts(at: s, elapsed: nil) }
+                        }
+                    }
                 } else {
                     // A few small idle moments at four frames a second: blinking, visitors blinking in their own
-                    // time, and sleepy z's.
-                    TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                    // time, and sleepy z's. A pet or a treat runs smoother while the hearts float up.
+                    TimelineView(.periodic(from: .now, by: reaction == nil ? 0.25 : 1.0 / 12)) { context in
                         let t = context.date.timeIntervalSinceReferenceDate
                         guestCats(at: s, t: t)
-                        if showsCat { cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75)) }
+                        if showsCat {
+                            if let reaction, reaction.isShowing(at: context.date) {
+                                let elapsed = context.date.timeIntervalSince(reaction.at)
+                                happyCat(at: s, bob: Int(elapsed / 0.3) % 2 == 0)
+                                hearts(at: s, elapsed: elapsed)
+                            } else {
+                                cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75))
+                            }
+                        }
                     }
                 }
             }
@@ -122,6 +138,30 @@ struct RoomScene: View {
                 .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
                 .offset(x: (catPosition.x + 76) * s, y: (catPosition.y - 14 - rise) * s)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// Eyes closed in a happy line, bobbing a pixel up and down as the cat purrs or munches.
+    @ViewBuilder
+    private func happyCat(at s: CGFloat, bob: Bool) -> some View {
+        let sprite = pose == .sitting ? IdleAnimation.happy(grid) : grid
+        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
+            .offset(x: catPosition.x * s, y: (catPosition.y - (bob ? 1 : 0)) * s)
+    }
+
+    /// Little pixel hearts floating up from the cat, one after another.
+    @ViewBuilder
+    private func hearts(at s: CGFloat, elapsed: TimeInterval?) -> some View {
+        let count = reaction?.kind == .purr ? 3 : 1
+        ForEach(0..<count, id: \.self) { i in
+            let local = (elapsed ?? 0.6) - Double(i) * 0.45
+            if local >= 0, local < 1.5 {
+                PixelSprite(grid: IdleAnimation.heart, coat: coat, scale: 2 * s)
+                    .opacity(elapsed == nil ? 1 : 1 - local / 1.5)
+                    .offset(x: (catPosition.x + 34 + CGFloat(i) * 12) * s,
+                            y: (catPosition.y - 8 - CGFloat(local) * 28) * s)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
@@ -252,4 +292,18 @@ enum IdleAnimation {
         blinkCache[grid] = closed
         return closed
     }
+
+    @MainActor private static var happyCache: [[String]: [String]] = [:]
+
+    /// Eyes closed as a dark line: a content, purring cat.
+    @MainActor
+    static func happy(_ grid: [String]) -> [String] {
+        if let cached = happyCache[grid] { return cached }
+        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "o") }
+        happyCache[grid] = closed
+        return closed
+    }
+
+    /// A tiny heart in the coat's pink.
+    static let heart = ["pp.pp", "ppppp", ".ppp.", "..p.."]
 }

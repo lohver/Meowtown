@@ -113,3 +113,20 @@ public enum Streak {
         return count
     }
 }
+
+/// Petting always gets a purr, but only the first few pets each day grow the bond,
+/// so the bond stays about walking and caring every day rather than tapping fast.
+public struct CuddleDay: Codable, Equatable, Sendable {
+    public static let petsThatCount = 5
+    public private(set) var day: String = ""
+    public private(set) var count: Int = 0
+
+    public init() {}
+
+    /// Records a pet. Returns true if this one grows the bond.
+    public mutating func pet(on today: DayKey) -> Bool {
+        if day != today.description { day = today.description; count = 0 }
+        count += 1
+        return count <= CuddleDay.petsThatCount
+    }
+}

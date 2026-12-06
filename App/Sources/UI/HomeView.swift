@@ -102,6 +102,7 @@ struct HomeView: View {
                       guests: room == .livingRoom ? friends.visitors.map(\.coat) + (game.eventVisitorCoat.map { [$0] } ?? []) : [],
                       decor: room == .livingRoom ? (EventCalendar.active(on: game.eventDay, in: events.events).first?.decor ?? []) : [],
                       showsCat: room == mochiRoom,
+                      reaction: room == mochiRoom ? game.reaction : nil,
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
                       cornerRadius: joined ? 0 : 18)
                 .accessibilityIdentifier("roomScene")

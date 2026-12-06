@@ -56,6 +56,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var eventProgressData: Data = Data()
         /// Walks that didn't bring each rare cat yet (MeowtownCore EncounterProgress).
         var encounterProgressData: Data = Data()
+        /// Today's pets, so only the first few grow the bond (CuddleDay).
+        var cuddleData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -270,6 +272,10 @@ extension Player {
     var encounterProgress: EncounterProgress {
         get { (try? JSONDecoder().decode(EncounterProgress.self, from: encounterProgressData)) ?? EncounterProgress() }
         set { encounterProgressData = (try? JSONEncoder().encode(newValue)) ?? encounterProgressData }
+    }
+    var cuddles: CuddleDay {
+        get { (try? JSONDecoder().decode(CuddleDay.self, from: cuddleData)) ?? CuddleDay() }
+        set { cuddleData = (try? JSONEncoder().encode(newValue)) ?? cuddleData }
     }
     var eventProgress: EventProgress {
         get { (try? JSONDecoder().decode(EventProgress.self, from: eventProgressData)) ?? EventProgress() }
