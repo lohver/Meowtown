@@ -114,6 +114,9 @@ struct RoomScene: View {
     var roomChangeHours: [Int] = []
     /// Bedtime light (11pm to 6am): lamps off, the room in moonlight blue, as opposed to the warm evening light.
     var night = false
+    /// The little living touches (twinkling stars, morning sun, rain, steam, a passing bird). Cosy mode turns them
+    /// off while it rests, to save power.
+    var ambient = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -126,6 +129,7 @@ struct RoomScene: View {
                         .resizable()
                         .frame(width: geo.size.width, height: geo.size.width * 0.75)
                 }
+                ambience(s: s, width: geo.size.width)
                 if room != .bedroom { bowls(at: s) }
                 if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
                     Button(action: onCorkboard) {
@@ -215,6 +219,8 @@ struct RoomScene: View {
             // The z's hang off the sprite itself, measured up from its bottom edge, so they always start at the top of
             // the head whatever the sprite's frame (an outfit adds room above it) or where the room is drawn
             // (Alvin, twice: they weren't above the head).
+            // Asleep, the cat breathes: a slow rise and fall.
+            .scaleEffect(x: 1, y: look.sleeping && time != nil ? 1 + 0.025 * sin((time ?? 0) * 1.7) : 1, anchor: .bottom)
             .overlay(alignment: .bottomLeading) {
                 if look.sleeping { sleepyZs(look: look, s: s, clock: time ?? Double(tick) * 0.75) }
             }
@@ -291,6 +297,25 @@ struct RoomScene: View {
             return Look(grid: blink ? IdleAnimation.blinking(SpriteGrids.sit) : SpriteGrids.sit,
                         at: CGPoint(x: x, y: base.y), flipped: state.facingLeft)
         }
+    }
+
+    /// The room's living touches, moving a few times a second; still in widgets, with Reduce Motion and in tests.
+    @ViewBuilder
+    private func ambience(s: CGFloat, width: CGFloat) -> some View {
+        let still = frozenAt != nil || reduceMotion || Self.stillForTests || !ambient
+        Group {
+            if still {
+                RoomAmbience(room: room, furniture: furniture, date: frozenAt.map { Date(timeIntervalSinceReferenceDate: $0) } ?? Date(),
+                             s: s, evening: evening, dark: evening || night)
+            } else {
+                TimelineView(.periodic(from: .now, by: 1.0 / 6)) { context in
+                    RoomAmbience(room: room, furniture: furniture, date: context.date, s: s, evening: evening, dark: evening || night)
+                }
+            }
+        }
+        .frame(width: width, height: width * 0.75)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// The food bowl at the left of the floor and the water bowl at the right, where the cat eats and drinks.
@@ -619,5 +644,198 @@ struct PixelZ: View {
             }
         }
         .frame(width: cell * 5, height: cell * 5, alignment: .topLeading)
+    }
+}
+
+/// The living touches in a room, drawn over the room's picture at a moment in time (Alvin: animate the scene where it
+/// makes sense). All from the clock, so every screen agrees:
+/// - the sky in the window follows the time (day, night, or a made-up rainy afternoon), with stars twinkling after dark,
+///   rain running down the glass, and now and then a bird flying past by day;
+/// - from 6 to 10am a beam of sunlight falls from the window across the floor, with dust drifting in it;
+/// - the kitchen stove steams at breakfast and dinner; the bathroom tap drips and the bath bubbles; the attic's string
+///   lights glow and twinkle in the evening; a lantern, if you've put one up, flickers warmly in the evening.
+struct RoomAmbience: View {
+    let room: RoomKind
+    let furniture: [Furniture]
+    let date: Date
+    let s: CGFloat
+    /// The room art's own evening (the living room draws a night window from 7pm).
+    let evening: Bool
+    /// Dark outside: evening or bedtime.
+    let dark: Bool
+
+    private struct Window {
+        var glass: CGRect
+        var bars: [CGRect]
+        var barColour: UInt32
+        /// What the room's art already shows in the glass: nil when it follows the evening (the living room).
+        var artIsNight: Bool?
+        /// Where the sunbeam lands, and which way it leans (into the room).
+        var floorY: CGFloat
+    }
+
+    private var window: Window {
+        switch room {
+        case .livingRoom:
+            return Window(glass: CGRect(x: 24, y: 28, width: 74, height: 66),
+                          bars: [CGRect(x: 59, y: 28, width: 4, height: 66), CGRect(x: 24, y: 59, width: 74, height: 4)],
+                          barColour: 0x8A5A3A, artIsNight: nil, floorY: 226)
+        case .kitchen:
+            return Window(glass: CGRect(x: 140, y: 34, width: 64, height: 42),
+                          bars: [CGRect(x: 170, y: 34, width: 4, height: 42)], barColour: 0x8A5A3A, artIsNight: false, floorY: 222)
+        case .bedroom:
+            return Window(glass: CGRect(x: 220, y: 28, width: 74, height: 66),
+                          bars: [CGRect(x: 255, y: 28, width: 4, height: 66), CGRect(x: 220, y: 59, width: 74, height: 4)],
+                          barColour: 0x8A5A3A, artIsNight: true, floorY: 226)
+        case .bathroom:
+            return Window(glass: CGRect(x: 134, y: 44, width: 52, height: 62), bars: [], barColour: 0x8A5A3A,
+                          artIsNight: false, floorY: 222)
+        case .attic:
+            return Window(glass: CGRect(x: 144, y: 28, width: 32, height: 32),
+                          bars: [CGRect(x: 158, y: 28, width: 4, height: 32), CGRect(x: 144, y: 42, width: 32, height: 4)],
+                          barColour: 0x6E4529, artIsNight: false, floorY: 222)
+        }
+    }
+
+    var body: some View {
+        Canvas { context, _ in draw(&context) }
+    }
+
+    private func r(_ rect: CGRect) -> CGRect {
+        CGRect(x: rect.minX * s, y: rect.minY * s, width: rect.width * s, height: rect.height * s)
+    }
+
+    private func fill(_ context: inout GraphicsContext, _ rect: CGRect, _ rgb: UInt32, _ opacity: Double = 1) {
+        context.fill(Path(r(rect)), with: .color(Color(hex: rgb).opacity(opacity)))
+    }
+
+    private func frac(_ x: Double) -> Double { x - x.rounded(.down) }
+
+    private func draw(_ context: inout GraphicsContext) {
+        let t = date.timeIntervalSinceReferenceDate
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let hour = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
+        let raining = MadeUpWeather.isRaining(at: date)
+        let w = window
+        let g = w.glass
+
+        // The sky in the glass, when the art doesn't already show it.
+        let artNight = w.artIsNight ?? evening
+        let wanted: UInt32? = raining && !dark ? 0x9AA6B2 : (dark != artNight ? (dark ? 0x2B3A67 : 0xBFE3F5) : nil)
+        if let wanted {
+            fill(&context, g, wanted)
+            if !dark && !raining { fill(&context, CGRect(x: g.minX + 6, y: g.minY + 10, width: 14, height: 5), 0xFFFFFF) }
+            for bar in w.bars { fill(&context, bar, w.barColour) }
+        }
+
+        var glass = context
+        glass.clip(to: Path(r(g)))
+        if dark && !raining {
+            // A few stars, each twinkling in its own time.
+            for i in 0..<5 {
+                let x = g.minX + 4 + CGFloat(frac(Double(i) * 0.613 + 0.17)) * (g.width - 8)
+                let y = g.minY + 4 + CGFloat(frac(Double(i) * 0.379 + 0.41)) * (g.height - 8)
+                let glow = 0.35 + 0.65 * abs(sin(t * (0.6 + Double(i) * 0.23) + Double(i) * 1.7))
+                fill(&glass, CGRect(x: x, y: y, width: 2, height: 2), 0xFFFFFF, glow)
+            }
+        }
+        if raining {
+            for i in 0..<16 {
+                let x = g.minX + CGFloat(frac(Double(i) * 0.37 + t * 0.03)) * g.width
+                let y = g.minY + CGFloat(frac(Double(i) * 0.61 + t * 1.4)) * (g.height + 8) - 6
+                var line = Path()
+                line.move(to: CGPoint(x: x * s, y: y * s))
+                line.addLine(to: CGPoint(x: (x - 1.5) * s, y: (y + 5) * s))
+                glass.stroke(line, with: .color(.white.opacity(0.7)), lineWidth: max(1, 0.8 * s))
+            }
+        }
+        if !dark && !raining && hour >= 7 && hour < 18 {
+            // Now and then a bird flaps past the window.
+            let cycle = frac(t / 300) * 300
+            if cycle < 3 {
+                let p = cycle / 3
+                let x = g.minX - 6 + CGFloat(p) * (g.width + 12)
+                let y = g.minY + g.height * 0.35 + CGFloat(sin(p * 14)) * 2
+                let flap: CGFloat = Int(t * 6) % 2 == 0 ? 2 : -1
+                var bird = Path()
+                bird.move(to: CGPoint(x: (x - 3) * s, y: (y - flap) * s))
+                bird.addLine(to: CGPoint(x: x * s, y: y * s))
+                bird.addLine(to: CGPoint(x: (x + 3) * s, y: (y - flap) * s))
+                glass.stroke(bird, with: .color(Color(hex: 0x3B2A2A)), lineWidth: max(1, 0.9 * s))
+            }
+        }
+
+        // Morning sun through the window, across the floor, with dust drifting in it.
+        if !raining && hour >= 6 && hour < 10 {
+            let p = CGFloat((hour - 6) / 4)
+            let lean: CGFloat = room == .attic ? 14 : (g.midX < 160 ? 1 : -1) * (100 - p * 50)
+            var beam = Path()
+            beam.move(to: CGPoint(x: g.minX * s, y: g.maxY * s))
+            beam.addLine(to: CGPoint(x: g.maxX * s, y: g.maxY * s))
+            beam.addLine(to: CGPoint(x: (g.maxX + lean) * s, y: w.floorY * s))
+            beam.addLine(to: CGPoint(x: (g.minX + lean) * s, y: w.floorY * s))
+            beam.closeSubpath()
+            let strength = 0.22 * Double(min(1, p * 4, (1 - p) * 4))
+            context.fill(beam, with: .color(Color(hex: 0xFFF1C2).opacity(strength)))
+            for i in 0..<7 {
+                let v = frac(Double(i) * 0.29 + t * 0.012)
+                let along = CGFloat(frac(Double(i) * 0.53 + sin(t * 0.3 + Double(i)) * 0.05))
+                let y = g.maxY + CGFloat(v) * (w.floorY - g.maxY)
+                let x = g.minX + along * g.width + lean * CGFloat(v)
+                fill(&context, CGRect(x: x, y: y, width: 1, height: 1), 0xFFFBEA, 0.8 * strength / 0.22)
+            }
+        }
+        if raining {
+            fill(&context, CGRect(x: 0, y: 0, width: 320, height: 240), 0x6E7A8A, 0.1)
+        }
+
+        switch room {
+        case .kitchen where (hour >= 6 && hour < 10) || (hour >= 17 && hour < 20):
+            // Steam from the stove at breakfast and dinner.
+            for (bx, offset) in [(45.0, 0.0), (83.0, 0.5)] {
+                for i in 0..<3 {
+                    let p = frac(t / 3 + Double(i) / 3 + offset)
+                    let radius = 2 + p * 4
+                    let x = bx + sin(p * 6 + Double(i)) * 3
+                    let y = 88 - p * 24
+                    context.fill(Path(ellipseIn: r(CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))),
+                                 with: .color(.white.opacity((1 - p) * 0.55)))
+                }
+            }
+        case .bathroom:
+            // The tap drips now and then, and the bath bubbles.
+            let drip = frac(t / 5) * 5
+            if drip < 0.5 {
+                fill(&context, CGRect(x: 159, y: 118 + drip / 0.5 * 6, width: 2, height: 3), 0x9ED6F0)
+            }
+            for i in 0..<4 {
+                let p = frac(t / 4 + Double(i) / 4)
+                let radius = 1.5 + p * 1.5
+                let x = 214 + Double(i) * 22 + sin(p * 5 + Double(i)) * 2
+                let y = 145 - p * 16
+                context.stroke(Path(ellipseIn: r(CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))),
+                               with: .color(.white.opacity(1 - p)), lineWidth: max(1, 0.6 * s))
+            }
+        case .attic where dark || hour >= 17:
+            // String lights glowing along the beam, each twinkling in turn.
+            let bulbs: [(Double, Double)] = [(100, 104), (114, 100), (128, 104), (142, 100), (156, 104), (170, 100),
+                                             (184, 104), (198, 100), (212, 104), (226, 100)]
+            for (i, b) in bulbs.enumerated() {
+                let glow = 0.25 + 0.3 * (0.5 + 0.5 * sin(t * 1.8 + Double(i) * 1.3))
+                let c = CGPoint(x: (b.0 + 2) * s, y: (b.1 + 2) * s)
+                context.fill(Path(ellipseIn: CGRect(x: c.x - 7 * s, y: c.y - 7 * s, width: 14 * s, height: 14 * s)),
+                             with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE08A).opacity(glow), .clear]),
+                                                   center: c, startRadius: 0, endRadius: 7 * s))
+            }
+        case .livingRoom where dark && furniture.contains(.lantern):
+            // A lantern you've hung flickers warmly after dark.
+            let glow = 0.22 + 0.06 * sin(t * 7) + 0.04 * sin(t * 3.1)
+            let c = CGPoint(x: 125 * s, y: 51 * s)
+            context.fill(Path(ellipseIn: CGRect(x: c.x - 30 * s, y: c.y - 30 * s, width: 60 * s, height: 60 * s)),
+                         with: .radialGradient(Gradient(colors: [Color(hex: 0xFFD27A).opacity(glow), .clear]),
+                                               center: c, startRadius: 0, endRadius: 30 * s))
+        default:
+            break
+        }
     }
 }

@@ -34,9 +34,9 @@ struct CosyModeView: View {
                                   height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
                 ZStack(alignment: .topLeading) {
                     if let crease = fold.crease {
-                        seated(crease: crease.offsetBy(dx: 0, dy: geo.safeAreaInsets.top), size: size, night: night, date: context.date)
+                        seated(crease: crease.offsetBy(dx: 0, dy: geo.safeAreaInsets.top), size: size, night: night, date: context.date, resting: resting)
                     } else {
-                        room(size: size, night: night)
+                        room(size: size, night: night, resting: resting)
                         clock(date: context.date)
                             .padding(.trailing, max(24, geo.safeAreaInsets.trailing + 16))
                             .padding(.bottom, max(24, geo.safeAreaInsets.bottom + 12))
@@ -90,8 +90,8 @@ struct CosyModeView: View {
 
     /// The room filling the space: wider screens crop a sliver off the top and bottom, taller ones carry the wall
     /// on above and the floor on below, so there are never black bars.
-    private func room(size: CGSize, night: Bool) -> some View {
-        let scene = scene(night: night)
+    private func room(size: CGSize, night: Bool, resting: Bool = false) -> some View {
+        let scene = scene(night: night, resting: resting)
         let width = size.width
         let height = width * 0.75
         let colours = SceneCache.edgeColours(scene.rects)
@@ -108,7 +108,7 @@ struct CosyModeView: View {
         .clipped()
     }
 
-    private func scene(night: Bool) -> RoomScene {
+    private func scene(night: Bool, resting: Bool) -> RoomScene {
         RoomScene(room: game.mochiRoom, evening: night || game.isEvening, shelf: game.shelfKinds,
                   coat: game.player?.coat ?? .calico, pose: game.mochiPose,
                   outfits: game.player?.outfitsWorn ?? [],
@@ -119,13 +119,14 @@ struct CosyModeView: View {
                   cornerRadius: 0,
                   thoughts: game.thoughts,
                   roomChangeHours: game.roomChangeHours,
-                  night: game.isNight)
+                  night: game.isNight,
+                  ambient: !resting)
     }
 
     /// Seated on a desk: the room on the top half, the time, steps and a pet button on the bottom half.
-    private func seated(crease: CGRect, size: CGSize, night: Bool, date: Date) -> some View {
+    private func seated(crease: CGRect, size: CGSize, night: Bool, date: Date, resting: Bool) -> some View {
         VStack(spacing: 0) {
-            room(size: CGSize(width: size.width, height: crease.minY), night: night)
+            room(size: CGSize(width: size.width, height: crease.minY), night: night, resting: resting)
             Color.black.frame(height: crease.height)
             HStack(alignment: .center, spacing: 16) {
                 clock(date: date)
