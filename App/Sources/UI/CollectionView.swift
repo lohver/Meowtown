@@ -203,7 +203,7 @@ struct CollectionView: View {
                 .accessibilityLabel(met ? Text("\(entry.name), \(entry.localizedNote)") : Text("Not met yet, \(entry.localizedHint)"))
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(met ? Text("Shows her story") : Text("Shows how to meet her"))
+                .accessibilityHint(met ? Text("Shows the story") : Text("Shows how to meet this cat"))
             }
         }
     }
@@ -346,23 +346,23 @@ extension CatEntry {
         case .firstGoal:
             return String(localized: "Follows your cat home the first day you reach your goal.")
         case .morningWalk(let steps):
-            return String(localized: "Walk \(steps.formatted()) steps before \(CatCatalogue.morningBefore)am. She turns up within a few mornings.")
+            return String(localized: "Walk \(steps.formatted()) steps before \(CatCatalogue.morningBefore)am. Turns up within a few mornings.")
         case .bigDay:
-            return String(localized: "Walk one and a half times your goal in a day. She turns up within a few big days.")
+            return String(localized: "Walk one and a half times your goal in a day. Turns up within a few big days.")
         case .weekendGoal:
-            return String(localized: "Reach your goal on a Saturday or Sunday. She turns up within a few weekends.")
+            return String(localized: "Reach your goal on a Saturday or Sunday. Turns up within a few weekends.")
         case .landmark(let id):
             let place = TownMap.landmarks.first { $0.id == id }.map { String(localized: String.LocalizationValue($0.name)) }
-                ?? String(localized: "her home")
-            return String(localized: "Explore your town until you uncover \(place.lowercased()). She's there waiting.")
+                ?? String(localized: "a quiet corner of town")
+            return String(localized: "Explore your town until you uncover \(place.lowercased()). Waiting there for you.")
         case .catParty:
-            return String(localized: "Have three or more friends' cats over at once. She sometimes drops in.")
+            return String(localized: "Have three or more friends' cats over at once. Sometimes drops in.")
         case .resident:
             return reached
-                ? String(localized: "Walk \(EncounterRules.residentMinSteps.formatted()) steps or more in a day. She turns up now and then.")
-                : String(localized: "Explore further to reach her neighbourhood.")
+                ? String(localized: "Walk \(EncounterRules.residentMinSteps.formatted()) steps or more in a day. Turns up now and then.")
+                : String(localized: "Explore further to reach this cat's neighbourhood.")
         case .regional:
-            return String(localized: "Reach your goal on \(EncounterRules.regionalGoalDays) days. She comes looking for you soon after.")
+            return String(localized: "Reach your goal on \(EncounterRules.regionalGoalDays) days. Comes looking for you soon after.")
         }
     }
 }
@@ -410,10 +410,10 @@ struct CatDetailView: View {
                     if met, let date = game.firstMet(entry.id) {
                         row(String(localized: "First met"), date.formatted(.dateTime.day().month(.wide)))
                     }
-                    if met { row(String(localized: "How to meet her"), entry.localizedHint) }
+                    if met { row(String(localized: "How you met"), entry.localizedHint) }
                     if let place = entry.localizedPlace { row(String(localized: "Lives in"), place) }
                     if met, let keepsake = entry.localizedKeepsake {
-                        row(String(localized: "Her gift to you"), keepsake)
+                        row(String(localized: "A gift for you"), keepsake)
                     } else if !met, entry.keepsake != nil {
                         row(String(localized: "Leaves you"), String(localized: "A surprise keepsake"))
                     }

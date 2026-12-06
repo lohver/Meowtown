@@ -72,11 +72,11 @@ public struct EventItem: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A cat who drops by during the event. Players meet her on goal days, and she goes home when it ends.
+/// A cat who drops by during the event, on goal days, and goes home when it ends.
 public struct EventVisitor: Codable, Hashable, Sendable {
     public var name: LocalizedText
     public var note: LocalizedText
-    /// A coat from the game's coats, so she's drawn with the same sprites as every other cat.
+    /// A coat from the game's coats, so the visitor is drawn with the same sprites as every other cat.
     public var coat: String
 
     public init(name: LocalizedText, note: LocalizedText, coat: String) {

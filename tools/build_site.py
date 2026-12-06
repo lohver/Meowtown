@@ -4,6 +4,67 @@ SUPPORT = "hello@meowtown.app"   # Alvin: change here if the support address is 
 INSTAGRAM = "https://www.instagram.com/meowtown.app/"
 ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
 
+# ---------- Pixel sprites, drawn from the game's own sprite grids (MeowtownCore SpriteGrids) ----------
+SIT = [".........o....o..","........obo..obo.","........obboobbo.","........obbssbbo.","........obebbebo.","........obbcpcbo.","........obbccbbo.",".......obbbbbbo..","......obbsbbcco..","......obsbbbcco..",".o...obbsbbbcco..","oso..obsbbbbcco..","obo..obbbbbbcco..","oso..obbbbbbcbo..",".obsbocccbbbcbco.","...oo.oooooooooo."]
+WALK = [".............o....o.","............obo..obo","oo..........obboobbo","oso.........obbbbbbo",".ob.ooooooooobebbebo","..obbsbbsbbbobbcpcbo","...obsbbsbbbobbccbbo","...obbbbbbbbobbbbbo.","...occcccccccbbbbo..","...ooooooooooooooo..","....o.o.....o.o.....","...o...o.....oo.....","..c.....c....cc....."]
+WALK_LEGS_B = [".....oo.....oo......","....o..o...o..o.....","...c...c..c...c....."]
+SLEEP = ["....oooooooo........","..oobbsbbsbboo.o..o.",".obbsbbsbbsbbooboobo","obbsbbsbbsbbboobbbbo","obsbbsbbsbbbbbosbbso","obbsbbsbbsbbboobbbpo","ooccccccccccooocccco","obsbbsbbsbbsbbbbbbo.",".oooooooooooooooooo."]
+COATS = {
+  "colin":  dict(o="#3B2A2A", b="#F0A04B", s="#C8702A", c="#FFF7EE", p="#F08AA0", e="#D9661A"),
+  "calico": dict(o="#3B2A2A", b="#FFF7EE", s="#E8873A", c="#FFF7EE", p="#F08AA0", e="#3B2A2A"),
+  "black":  dict(o="#141114", b="#2B2730", s="#3D3744", c="#3D3744", p="#C9718A", e="#E8D44D"),
+  "grey":   dict(o="#2C2C2A", b="#9AA0A8", s="#7D848C", c="#E6E8EA", p="#F08AA0", e="#5C8A3A"),
+}
+def _rects(grid, pal, only=None, skip=None, dy=0):
+    out = []
+    for y, row in enumerate(grid):
+        x = 0
+        while x < len(row):
+            ch = row[x]
+            if ch == "." or ch not in pal or (only and ch not in only) or (skip and ch in skip):
+                x += 1; continue
+            x2 = x
+            while x2 + 1 < len(row) and row[x2 + 1] == ch: x2 += 1
+            out.append(f'<rect x="{x}" y="{y+dy}" width="{x2-x+1}" height="1" fill="{pal[ch]}"/>')
+            x = x2 + 1
+    return "".join(out)
+
+def sit_svg(coat, cls, label=None):
+    pal = COATS[coat]
+    w, h = len(SIT[0]), len(SIT)
+    tail_rows = range(10, 15)
+    body = [row if i not in tail_rows else "....." + row[5:] for i, row in enumerate(SIT)]
+    tail = ["....." if i not in tail_rows else row[:5] for i, row in enumerate(SIT)]
+    tail_up = tail[1:] + ["....."]          # the same tail, one pixel higher: a little flick
+    eyes_closed = "".join(f'<rect x="{x}" y="4.5" width="1" height="0.5" fill="{pal["o"]}"/>' for x, ch in enumerate(SIT[4]) if ch == "e")
+    a = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
+    return (f'<svg class="sprite {cls}" {a} viewBox="0 0 {w} {h}" shape-rendering="crispEdges">'
+            f'{_rects(body, pal, skip="e")}'
+            f'<g class="tail-a">{_rects(tail, pal)}</g><g class="tail-b">{_rects(tail_up, pal)}</g>'
+            f'<g class="eyes-open">{_rects(SIT, pal, only="e")}</g><g class="eyes-shut">{eyes_closed}</g></svg>')
+
+def walk_svg(coat, cls):
+    pal = COATS[coat]
+    w, h = len(WALK[0]), len(WALK)
+    top = WALK[:10]
+    return (f'<svg class="sprite {cls}" aria-hidden="true" viewBox="0 0 {w} {h}" shape-rendering="crispEdges">'
+            f'{_rects(top, pal)}<g class="legs-a">{_rects(WALK[10:], pal, dy=10)}</g>'
+            f'<g class="legs-b">{_rects(WALK_LEGS_B, pal, dy=10)}</g></svg>')
+
+def sleep_svg(coat, cls):
+    pal = COATS[coat]
+    return (f'<svg class="sprite {cls}" aria-hidden="true" viewBox="0 0 {len(SLEEP[0])} {len(SLEEP)}" shape-rendering="crispEdges">'
+            f'{_rects(SLEEP, pal)}</svg>')
+
+FISH = [(1,5,10,6,"#2F5F7A"),(2,6,8,4,"#6FB7E0"),(11,4,3,8,"#2F5F7A"),(3,7,1,1,"#FFFFFF")]
+YARN = [(3,3,10,10,"#D4537E"),(5,5,3,3,"#F4C0D1"),(8,9,4,1,"#993556"),(12,12,3,1,"#D4537E")]
+GIFT = [(3,6,10,8,"#5B8DEF"),(3,6,10,2,"#2F5FB3"),(7,6,2,8,"#F2C14E"),(5,3,2,3,"#F2C14E"),(9,3,2,3,"#F2C14E")]
+HEART = [(2,4,4,4,"#E24B4A"),(10,4,4,4,"#E24B4A"),(2,6,12,4,"#E24B4A"),(4,10,8,2,"#E24B4A"),(6,12,4,2,"#E24B4A"),(4,5,2,2,"#F4C0D1")]
+def icon(rects, cls, label=None):
+    a = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
+    body = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>' for x, y, w, h, c in rects)
+    return f'<svg class="sprite {cls}" {a} viewBox="0 0 16 16" shape-rendering="crispEdges">{body}</svg>'
+
 def page(path, title, description, body, robots=True):
     head = f'''<!doctype html>
 <html lang="en">
@@ -46,39 +107,67 @@ def page(path, title, description, body, robots=True):
     open(full, "w").write(head + body + foot)
 
 page("index.html", "Meowtown: walk, and your cat explores",
- "A cosy pixel-art cat game for iPhone, powered by walking. Your steps send your kitten exploring, friends' cats visit, and you build a town together.",
-f'''<section class="hero">
-<div>
+ "A cosy pixel-art cat game for iOS, powered by walking. Your steps send your kitten exploring, friends' cats visit, and you build a town together.",
+f"""<section class="hero">
+<div class="hero-text">
 <h1>Walk, and your cat explores.</h1>
-<p class="lead">Meowtown is a cosy pixel-art cat game for iPhone. Your steps send your kitten out exploring. She brings home little finds, friends' cats drop by to visit, and together you build a town.</p>
+<p class="lead">Meowtown is a cosy pixel-art cat game for iOS. Your steps send your kitten out exploring and home again with little finds. Friends' cats drop by to visit, and together you build a town.</p>
 <div class="actions">
 <a class="button" href="{INSTAGRAM}">Follow Colin on Instagram</a>
 <span class="soon">Coming soon to the App Store</span>
 </div>
 </div>
-<img src="/img/colin.png" alt="Colin, a ginger pixel cat with orange eyes, sitting and looking at you" width="540" height="540">
+<div class="stage" role="img" aria-label="A kitten walks along a little street. As the step count rises, a fish, a ball of yarn and a surprise gift pop up.">
+<div class="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span></div>
+<div class="counter" aria-hidden="true"><span class="count"></span> steps</div>
+<div class="pops" aria-hidden="true">
+<div class="pop p1">{icon(FISH, "find")}<span>2k fish</span></div>
+<div class="pop p2">{icon(YARN, "find")}<span>5k yarn</span></div>
+<div class="pop p3">{icon(GIFT, "find")}<span>7k surprise</span></div>
+</div>
+<div class="street" aria-hidden="true">
+<span class="house h1"></span><span class="house h2"></span><span class="house h3"></span>
+<span class="tree t1"></span><span class="tree t2"></span>
+</div>
+<div class="walker" aria-hidden="true">{walk_svg("calico", "walking")}</div>
+</div>
+</section>
+
+<section class="how" aria-labelledby="how">
+<h2 id="how">How it works</h2>
+<ol class="steps">
+<li><span class="num">1</span><h3>You walk</h3><p>Your iPhone counts your steps, wheelchair pushes or distance, the way it already does.</p></li>
+<li><span class="num">2</span><h3>Your kitten explores</h3><p>Every step sends your kitten further out, uncovering new land in your town.</p></li>
+<li><span class="num">3</span><h3>Finds come home</h3><p>A fish at 2,000 steps, yarn at 5,000, a surprise at your goal. Every find goes on the shelf.</p></li>
+</ol>
 </section>
 
 <section class="features" aria-label="What you can do">
 <article class="feature">
-<div class="pic"><img src="/img/room.png" alt="A pixel living room with a calico kitten sitting on a rug by the window" width="880" height="660"></div>
-<div><h2>A cosy room of your own</h2><p>Your kitten lives here. Decorate with furniture, wallpaper and the things she finds, and build more rooms as you go.</p></div>
+<div class="pic"><img src="/img/room.png" alt="A pixel living room with a calico kitten sitting on a rug by the window" width="880" height="660">
+<span class="zz" aria-hidden="true">z</span></div>
+<div><h2>A cosy room of your own</h2><p>Your kitten lives here. Decorate with furniture, wallpaper and everything that comes home from your walks, and build more rooms as you go.</p></div>
 </article>
 <article class="feature">
-<div class="pic"><img src="/img/finds.png" alt="Shelves with a fish, yarn, a leaf, a bell and a flower beside a ginger cat" width="880" height="660"></div>
-<div><h2>Finds from every walk</h2><p>Walk a little and she comes home with a fish. Walk a bit more and it's yarn, then a surprise. Every find goes on her shelf.</p></div>
+<div class="pic"><img src="/img/finds.png" alt="Shelves with a fish, yarn, a leaf, a bell and a flower beside a ginger cat" width="880" height="660">
+<span class="sparkle s1" aria-hidden="true"></span><span class="sparkle s2" aria-hidden="true"></span></div>
+<div><h2>Finds from every walk</h2><p>Walk a little and your kitten comes home with a fish. Walk a bit more and it's yarn, then a surprise. Rare cats turn up on big walking days.</p></div>
 </article>
 <article class="feature">
-<div class="pic"><img src="/img/town.png" alt="A pixel town map with friends' houses, trees and clouds still to clear" width="880" height="660"></div>
+<div class="pic town"><img src="/img/town.png" alt="A pixel town map with friends' houses, trees and clouds still to clear" width="880" height="660">
+<span class="fog f1" aria-hidden="true"></span><span class="fog f2" aria-hidden="true"></span></div>
 <div><h2>A town you build with friends</h2><p>Your steps clear the clouds and uncover new land. Start projects with friends, like a park or a hawker centre, and chip in together.</p></div>
 </article>
 <article class="feature">
-<div class="pic"><img src="/img/visits.png" alt="A black cat visiting a calico kitten in her living room" width="880" height="660"></div>
+<div class="pic"><img src="/img/visits.png" alt="A black cat visiting a calico kitten in a cosy living room" width="880" height="660">
+<span class="heart" aria-hidden="true">{icon(HEART, "h")}</span></div>
 <div><h2>Friends' cats come to visit</h2><p>Invite friends with a link. Their cats drop by, leave little gifts and notes, and sign your guest book.</p></div>
 </article>
 </section>
 
 <section class="kind">
+<div class="kind-cat">{sit_svg("colin", "colin", "Colin, the ginger meownager, blinking")}</div>
+<div>
 <h2>Kind by design</h2>
 <ul>
 <li>Your steps and health data never leave your phone. Friends see what your cat is up to, never your step count, unless you choose to share it.</li>
@@ -87,8 +176,35 @@ f'''<section class="hero">
 <li>Large text, VoiceOver and Reduce Motion all work, and wheelchair pushes count like steps.</li>
 <li>No ads, no tracking and no accounts to create.</li>
 </ul>
+</div>
 </section>
-''')
+
+<section class="sleepy" aria-hidden="true">{sleep_svg("grey", "sleeper")}<span class="z z1">z</span><span class="z z2">z</span><span class="z z3">z</span></section>
+<script>
+// The hero's step counter: counts a walk up to 7,240 steps, and each find pops up as its milestone passes.
+// With Reduce Motion on, it shows the finished walk and stays still.
+(function () {{
+  var stage = document.querySelector(".stage"), count = document.querySelector(".count");
+  if (!stage || !count) return;
+  var goal = 7240, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function show(n) {{
+    count.textContent = n.toLocaleString("en-GB");
+    stage.classList.toggle("got1", n >= 2000);
+    stage.classList.toggle("got2", n >= 5000);
+    stage.classList.toggle("got3", n >= 7000);
+  }}
+  if (still) {{ show(goal); return; }}
+  var start = null, walk = 9000, rest = 2600;
+  function tick(t) {{
+    if (start === null) start = t;
+    var e = (t - start) % (walk + rest);
+    show(Math.min(goal, Math.round(goal * Math.min(1, e / walk))));
+    requestAnimationFrame(tick);
+  }}
+  requestAnimationFrame(tick);
+}})();
+</script>
+""")
 
 page("privacy/index.html", "Privacy policy: Meowtown",
  "How Meowtown handles your information: your steps stay on your phone, there are no accounts, no ads and no tracking.",

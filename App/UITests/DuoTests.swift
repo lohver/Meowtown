@@ -154,7 +154,7 @@ final class DuoTests: XCTestCase {
         let biscuit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch
         XCTAssertLessThan(biscuit.frame.width, (foldStrip().minX) / 5, "Six tiles to a row")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'First met'")).firstMatch.exists, "First met on her page")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Her gift to you'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'A gift for you'")).firstMatch.exists)
     }
 
     // DUO-08

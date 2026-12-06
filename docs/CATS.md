@@ -10,7 +10,7 @@ Every cat is a coat plus features (`CatLook`), drawn by `CatArt` from the sittin
 
 ## Rare cats (9), each with a keepsake
 
-| Cat | Coat | How you meet her | Keepsake |
+| Cat | Coat | How you meet them | Keepsake |
 |---|---|---|---|
 | Biscuit | Tuxedo | Follows your cat home on your first goal day | Biscuit's bandana (outfit) |
 | Toast | Ginger | A walk of 1,000 steps before 9am | Sun hat (outfit) |
@@ -20,13 +20,13 @@ Every cat is a coat plus features (`CatLook`), drawn by `CatArt` from the sittin
 | Bamboo | Black | Lives in the bamboo grove | Bamboo plant (decoration) |
 | Pebble | Grey | Lives on the hills | Smooth stone (shelf) |
 | Jasmine | Tortoiseshell | Lives in the garden | Flower crown (outfit) |
-| Duchess | White | Drops in on a cat party; everyone there meets her | Tiara (outfit) |
+| Duchess | White | Drops in on a cat party; everyone there gets to meet them | Tiara (outfit) |
 
-Walk-based rare cats are a chance on each qualifying walk and certain by the third. Biscuit always comes on your first goal day, since that day only happens once. Tapping a cat you haven't met shows exactly how to meet her. Landmark cats are certain when you uncover the place.
+Walk-based rare cats are a chance on each qualifying walk and certain by the third. Biscuit always comes on your first goal day, since that day only happens once. Tapping a cat you haven't met shows exactly how to meet them. Landmark cats are certain when you uncover the place.
 
 ## Regional cat (1 per player)
 
-From the phone's region setting, no location. Everyone gets exactly one, so totals match everywhere. She comes looking for you once you've reached your goal on 7 days (by chance on each goal day after that, certain by the third).
+From the phone's region setting, no location. Everyone gets exactly one, so totals match everywhere. They come looking for you once you've reached your goal on 7 days (by chance on each goal day after that, certain by the third).
 
 | Region | Cat | Keepsake |
 |---|---|---|
