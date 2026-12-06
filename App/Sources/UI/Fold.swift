@@ -20,7 +20,9 @@ struct FoldInfo: Equatable {
     /// so only a fold running top to bottom counts; held the other way, the phone layout is used.
     static func fold(from frames: [CGRect]) -> FoldInfo {
         guard let frame = frames.first(where: { $0.height > $0.width }) else { return .none }
-        return FoldInfo(division: frame)
+        // The region can include margins around the hinge; keep the gap the layouts are built for, centred on it.
+        let gap = min(max(frame.width, width), width * 1.5)
+        return FoldInfo(division: CGRect(x: frame.midX - gap / 2, y: frame.minY, width: gap, height: frame.height))
     }
 
     /// A vertical fold down the middle of a wide space.
@@ -68,7 +70,11 @@ struct FoldReader<Content: View>: View {
             #if DUO_SDK
             if #available(iOS 27.1, *) {
                 GeometryReader { proxy in
-                    content.environment(\.fold, FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)))
+                    let fold = FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame))
+                    content
+                        .environment(\.fold, fold)
+                        // The open layouts are built for each half being phone-width, as in the simulated Duo.
+                        .environment(\.horizontalSizeClass, .compact)
                 }
             } else {
                 content

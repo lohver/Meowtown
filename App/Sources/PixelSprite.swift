@@ -50,13 +50,19 @@ enum SpriteCache {
         return made
     }
 
+    /// Each grid pixel is drawn as a block of this many image pixels, so eyes can have a pupil and a highlight.
+    static let detail = 4
+    static let pupil: UInt32 = 0x3B2A2A
+    static let highlight: UInt32 = 0xFFF6EC
+
     private static func render(grid: [String], palette: CoatPalette, overlays: [OutfitPixel]) -> CGImage? {
-        let width = grid.first?.count ?? 0
+        let k = detail
         let top = overlays.isEmpty ? 0 : hatRoom
-        let height = grid.count + top
+        let width = (grid.first?.count ?? 0) * k
+        let height = (grid.count + top) * k
         guard width > 0, height > 0 else { return nil }
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        func put(_ x: Int, _ y: Int, _ rgb: UInt32) {
+        func dot(_ x: Int, _ y: Int, _ rgb: UInt32) {
             guard x >= 0, x < width, y >= 0, y < height else { return }
             let i = (y * width + x) * 4
             bytes[i] = UInt8((rgb >> 16) & 0xFF)
@@ -64,9 +70,19 @@ enum SpriteCache {
             bytes[i + 2] = UInt8(rgb & 0xFF)
             bytes[i + 3] = 0xFF
         }
+        // Fills part of one grid pixel: columns and rows in image pixels within its block.
+        func put(_ x: Int, _ y: Int, _ rgb: UInt32, cols: Range<Int> = 0..<detail, rows: Range<Int> = 0..<detail) {
+            for dy in rows { for dx in cols { dot(x * k + dx, y * k + dy, rgb) } }
+        }
         for (y, row) in grid.enumerated() {
             for (x, ch) in row.enumerated() {
-                if let rgb = palette.color(for: ch, x: x, y: y) { put(x, y + top, rgb) }
+                guard let rgb = palette.color(for: ch, x: x, y: y) else { continue }
+                put(x, y + top, rgb)
+                if ch == "e" {
+                    // As on the website: the iris, a dark pupil on its right half and a tiny highlight top left.
+                    put(x, y + top, pupil, cols: (k / 2)..<k)
+                    put(x, y + top, highlight, cols: 0..<1, rows: 0..<1)
+                }
             }
         }
         for p in overlays { put(p.x, p.y + top, p.rgb) }
