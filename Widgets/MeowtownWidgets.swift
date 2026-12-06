@@ -61,9 +61,9 @@ struct MochiWidgetEntryView: View {
 struct WalkLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WalkActivityAttributes.self) { context in
+            // The system's own glass background on the Lock Screen, with text that adapts to it (Alvin: no orange).
             LockScreenWalkView(attributes: context.attributes, state: context.state)
-                .activityBackgroundTint(Theme.cream)
-                .activitySystemActionForegroundColor(Theme.ink)
+                .activityBackgroundTint(nil)
         } dynamicIsland: { context in
             let coat = Coat(rawValue: context.attributes.coatRaw) ?? .calico
             let state = context.state
@@ -100,14 +100,14 @@ struct WakeAlarmLiveActivity: Widget {
             HStack(spacing: 12) {
                 PixelSprite(grid: SpriteGrids.sleep, coat: coat, scale: 3)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Snoozing").font(.headline).foregroundStyle(Theme.ink)
+                    Text("Snoozing").font(.headline).foregroundStyle(.primary)
                     Text("\(name) will try again in \(WakeAlarm.snoozeMinutes) minutes.")
-                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .activityBackgroundTint(Theme.cream)
+            .activityBackgroundTint(nil)
         } dynamicIsland: { context in
             let coat = Coat(rawValue: context.attributes.metadata?.coatRaw ?? "") ?? .calico
             return DynamicIsland {

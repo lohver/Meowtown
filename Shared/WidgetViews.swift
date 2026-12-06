@@ -77,9 +77,9 @@ struct LockScreenWalkView: View {
             PixelSprite(grid: SpriteGrids.walk, coat: Coat(rawValue: attributes.coatRaw) ?? .calico, scale: 3)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("\(attributes.catName)'s walk").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text("\(attributes.catName)'s walk").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Spacer()
-                    Text("\(state.steps.formatted()) of \(state.goal.formatted())").font(.subheadline).foregroundStyle(Theme.ink2)
+                    Text("\(state.steps.formatted()) of \(state.goal.formatted())").font(.subheadline).foregroundStyle(.secondary)
                 }
                 ProgressView(value: Double(state.steps), total: Double(max(1, state.goal))).tint(Theme.walk)
             }
