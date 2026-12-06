@@ -57,8 +57,6 @@ public struct RoomBuild: Codable, Equatable, Sendable {
         return Double(done) / Double(recipe.totalNeeded)
     }
 
-    /// Chips in every find that is still needed. Returns what was used.
-    @discardableResult
     /// Chips in the amounts you chose, each capped at what's still needed and what you have. Returns what was used.
     @discardableResult
     public mutating func chipIn(_ amounts: [FindKind: Int], from shelf: inout Shelf) -> [FindKind: Int] {
@@ -72,6 +70,8 @@ public struct RoomBuild: Codable, Equatable, Sendable {
         return used
     }
 
+    /// Chips in every find that is still needed. Returns what was used.
+    @discardableResult
     public mutating func chipIn(from shelf: inout Shelf) -> [FindKind: Int] {
         guard let recipe else { return [:] }
         var used: [FindKind: Int] = [:]
