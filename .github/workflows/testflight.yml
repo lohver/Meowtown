@@ -10,7 +10,33 @@ concurrency:
   group: testflight
   cancel-in-progress: false
 jobs:
+  # A quick check on a cheap Linux runner that Apple accepts the key, before the Mac starts.
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask App Store Connect who we are
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography
+          python3 - <<'PY'
+          import os, time, json, re, urllib.request, urllib.error, jwt
+          kid, iss, p8 = os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(), os.environ["ASC_KEY_P8"].strip()
+          print("Key ID length", len(kid), "| issuer looks like a UUID:", bool(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", iss)),
+                "| key has BEGIN/END lines:", p8.startswith("-----BEGIN PRIVATE KEY-----") and p8.endswith("-----END PRIVATE KEY-----"))
+          token = jwt.encode({"iss": iss, "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                             p8, algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?limit=5", headers={"Authorization": "Bearer " + token})
+          try:
+              apps = json.load(urllib.request.urlopen(req))["data"]
+              print("Apple accepted the key. Apps:", [(a["attributes"]["name"], a["attributes"]["bundleId"]) for a in apps])
+          except urllib.error.HTTPError as e:
+              print("::error::Apple refused the key:", e.code, e.read().decode()[:400]); raise SystemExit(1)
+          PY
   upload:
+    needs: key
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
