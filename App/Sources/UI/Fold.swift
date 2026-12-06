@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Where the fold is on an iPhone Duo, in the coordinates of the app's root view (the "foldRoot" space).
+/// Where the fold is on an iPhone Duo, in screen (global) coordinates. Global, not a named space on the root:
+/// a named space doesn't reach into tab, navigation or full-screen presentations, which then measured against
+/// the screen anyway, so the columns missed the fold whenever the root wasn't at the screen's corner.
 /// `division` is a fold running top to bottom: the Duo open and held wide, flat or half-open like a book.
 /// `crease` is a fold running left to right: the Duo seated on a desk like a small laptop.
 /// Both are nil on every other phone and on the Duo when it's closed. Views keep anything tappable off them
@@ -10,12 +12,13 @@ struct FoldInfo: Equatable {
     /// The size of the root view, so each side's width is known even when the fold isn't in the middle
     /// (the system bar runs down one side of the open Duo).
     var bounds: CGSize = .zero
+    /// Where the root view's top-left corner is on screen.
+    var origin: CGPoint = .zero
     /// True while the Duo is partly open (held like a book or seated), not flat.
     var isHalfOpen = false
     var crease: CGRect?
 
     static let none = FoldInfo(division: nil)
-    static let space = "foldRoot"
 
     /// The open Duo's inner screen in points, from Apple's spec (1878 by 2670 pixels at 3x), held wide.
     static let duoOpenSize = CGSize(width: 890, height: 626)
@@ -25,16 +28,19 @@ struct FoldInfo: Equatable {
     var isOpen: Bool { division != nil }
     var foldWidth: CGFloat { division?.width ?? 0 }
     /// Width of the left side and the right side of the root view.
-    var leadingWidth: CGFloat { division?.minX ?? bounds.width }
-    var trailingWidth: CGFloat { division.map { max(0, bounds.width - $0.maxX) } ?? bounds.width }
+    var leadingWidth: CGFloat { division.map { max(0, $0.minX - origin.x) } ?? bounds.width }
+    var trailingWidth: CGFloat { division.map { max(0, origin.x + bounds.width - $0.maxX) } ?? bounds.width }
     /// Held like a book: open, upright and partly folded.
     var isBook: Bool { isOpen && isHalfOpen }
     /// Seated on a desk with the fold across the middle.
     var isSeated: Bool { crease != nil }
 
-    /// The fold from the system's division regions, in root coordinates.
-    static func fold(from frames: [CGRect], active: [CGRect] = [], bounds: CGSize = .zero) -> FoldInfo {
-        var info = FoldInfo(division: nil, bounds: bounds, isHalfOpen: !active.isEmpty)
+    /// The fold from the system's division regions, given in the root's own coordinates, turned into screen
+    /// coordinates with the root's origin.
+    static func fold(from local: [CGRect], active localActive: [CGRect] = [], bounds: CGSize = .zero, origin: CGPoint = .zero) -> FoldInfo {
+        let frames = local.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
+        let active = localActive.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
+        var info = FoldInfo(division: nil, bounds: bounds, origin: origin, isHalfOpen: !active.isEmpty)
         if let frame = frames.first(where: { $0.height > $0.width }) {
             // The region can include margins around the hinge; keep the gap the layouts are built for, centred on it.
             let gap = min(max(frame.width, width), width * 1.5)
@@ -46,10 +52,11 @@ struct FoldInfo: Equatable {
         return info
     }
 
-    /// A vertical fold down the middle of a wide space.
-    static func simulated(in size: CGSize) -> FoldInfo {
-        guard size.width > size.height else { return FoldInfo(division: nil, bounds: size) }
-        return FoldInfo(division: CGRect(x: (size.width - width) / 2, y: 0, width: width, height: size.height), bounds: size)
+    /// A vertical fold down the middle of a wide space whose corner is at `origin` on screen.
+    static func simulated(in size: CGSize, origin: CGPoint = .zero) -> FoldInfo {
+        guard size.width > size.height else { return FoldInfo(division: nil, bounds: size, origin: origin) }
+        return FoldInfo(division: CGRect(x: origin.x + (size.width - width) / 2, y: origin.y, width: width, height: size.height),
+                        bounds: size, origin: origin)
     }
 }
 
@@ -80,10 +87,13 @@ struct FoldReader<Content: View>: View {
             GeometryReader { proxy in
                 let size = CGSize(width: min(proxy.size.width, FoldInfo.duoOpenSize.width),
                                   height: min(proxy.size.height, FoldInfo.duoOpenSize.height))
+                // The Duo-sized frame is centred in the window.
+                let global = proxy.frame(in: .global)
+                let origin = CGPoint(x: global.minX + (proxy.size.width - size.width) / 2,
+                                     y: global.minY + (proxy.size.height - size.height) / 2)
                 content
-                    .environment(\.fold, .simulated(in: size))
+                    .environment(\.fold, .simulated(in: size, origin: origin))
                     .environment(\.horizontalSizeClass, .compact)
-                    .coordinateSpace(.named(FoldInfo.space))
                     .frame(width: size.width, height: size.height)
                     .overlay { DuoOutline(fold: .simulated(in: size)) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -96,7 +106,6 @@ struct FoldReader<Content: View>: View {
                     .environment(\.fold, fold)
                     // Each half of the open Duo is about phone-width, so the halves use the phone's size class.
                     .environment(\.horizontalSizeClass, fold.isOpen ? UserInterfaceSizeClass.compact : sizeClass)
-                    .coordinateSpace(.named(FoldInfo.space))
             }
         }
     }
@@ -106,10 +115,10 @@ struct FoldReader<Content: View>: View {
         if #available(iOS 27.1, *) {
             let all = proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)
             let active = proxy.reservedRegions(kind: .division).map(\.frame)
-            return FoldInfo.fold(from: all, active: active, bounds: proxy.size)
+            return FoldInfo.fold(from: all, active: active, bounds: proxy.size, origin: proxy.frame(in: .global).origin)
         }
         #endif
-        return FoldInfo(division: nil, bounds: proxy.size)
+        return FoldInfo(division: nil, bounds: proxy.size, origin: proxy.frame(in: .global).origin)
     }
 }
 
@@ -135,7 +144,7 @@ struct FoldColumns<Leading: View, Trailing: View>: View {
                     .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FoldInfo.space)) } action: { frame = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
         } else {
             VStack(alignment: .leading, spacing: stackSpacing) {
                 leading
@@ -173,7 +182,7 @@ struct AboveCrease: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxHeight: maxHeight)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FoldInfo.space)).minY } action: { top = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
     }
 
     private var maxHeight: CGFloat? {
@@ -190,7 +199,7 @@ struct CreaseGap: View {
     var body: some View {
         Color.clear
             .frame(height: height)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FoldInfo.space)).minY } action: { top = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
             .accessibilityHidden(true)
     }
 
