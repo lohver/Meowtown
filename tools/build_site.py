@@ -1,8 +1,10 @@
 # Builds the meowtown.app pages from one header and footer. Run from the repo root: python3 tools/build_site.py
-import os
+import os, re, sys
+# --review DIR builds a copy with relative links and explicit index.html, for previewing without the domain.
+REVIEW = sys.argv[sys.argv.index("--review") + 1] if "--review" in sys.argv else None
 SUPPORT = "hello@meowtown.app"   # Alvin: change here if the support address is different
 INSTAGRAM = "https://www.instagram.com/meowtown.app/"
-ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
+ROOT = REVIEW or os.path.join(os.path.dirname(__file__), "..", "site")
 
 # ---------- Pixel sprites, drawn from the game's own sprite grids (MeowtownCore SpriteGrids) ----------
 SIT = [".........o....o..","........obo..obo.","........obboobbo.","........obbssbbo.","........obebbebo.","........obbcpcbo.","........obbccbbo.",".......obbbbbbo..","......obbsbbcco..","......obsbbbcco..",".o...obbsbbbcco..","oso..obsbbbbcco..","obo..obbbbbbcco..","oso..obbbbbbcbo..",".obsbocccbbbcbco.","...oo.oooooooooo."]
@@ -102,9 +104,19 @@ def page(path, title, description, body, robots=True):
 </body>
 </html>
 '''
+    html = head + body + foot
+    if REVIEW:
+        up = "../" * path.count("/")
+        def fix(m):
+            attr, url = m.group(1), m.group(2)
+            if url.startswith("//"): return m.group(0)
+            url = url[1:]
+            if url == "" or url.endswith("/"): url += "index.html"
+            return f'{attr}="{up}{url}"'
+        html = re.sub(r'(href|src)="(/[^"]*)"', fix, html)
     full = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    open(full, "w").write(head + body + foot)
+    open(full, "w").write(html)
 
 page("index.html", "Meowtown: walk, and your cat explores",
  "A cosy pixel-art cat game for iOS, powered by walking. Your steps send your kitten exploring, friends' cats visit, and you build a town together.",

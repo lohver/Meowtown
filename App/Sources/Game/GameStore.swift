@@ -26,6 +26,8 @@ final class GameStore {
     var pendingLand: [TownMap.Landmark] = []
     /// Seasonal event finds brought home today, shown on the event card.
     private(set) var todaysEventItems: [EventItem] = []
+    /// An event keepsake just earned, celebrated once on Home.
+    var pendingKeepsake: EventKeepsake?
     /// Bumped when event progress changes, so the event card redraws.
     private(set) var eventVersion = 0
     /// The events the app knows about (EventStore). Set at launch; built-in events until then.
@@ -458,14 +460,35 @@ final class GameStore {
         let day = eventDay
         var progress = player.eventProgress
         var gained: [EventItem] = []
-        for event in activeEvents { gained += progress.recordGoalDay(day, in: event) }
+        var keepsake: EventKeepsake?
+        for event in activeEvents {
+            let new = progress.recordGoalDay(day, in: event)
+            gained += new
+            if let k = event.keepsake, new.contains(where: { $0.id == k.id }) {
+                keepsake = EventKeepsake(item: k, event: event, goalDays: progress.goalDays(in: event))
+            }
+        }
         guard progress != player.eventProgress else { return }
         player.eventProgress = progress
         todaysEventItems += gained
+        if let keepsake { pendingKeepsake = keepsake }
         eventVersion += 1
         save()
         for item in gained { Log.game.info("Event find: \(item.id, privacy: .public)") }
     }
+
+    #if DEBUG
+    /// `-eventGoalDays N`: pretends the N days before today were goal days in the event that's on, so today's goal
+    /// can bring the keepsake. UI tests only.
+    func pretendEventGoalDays(_ n: Int) {
+        guard let player, let event = activeEvents.first else { return }
+        var progress = player.eventProgress
+        for k in stride(from: n, through: 1, by: -1) { _ = progress.recordGoalDay(eventDay.adding(days: -k), in: event) }
+        player.eventProgress = progress
+        eventVersion += 1
+        save()
+    }
+    #endif
 
     // MARK: - Steps
 
@@ -864,4 +887,12 @@ final class GameStore {
             Log.data.error("Save failed: \(error.localizedDescription, privacy: .public)")
         }
     }
+}
+
+/// A keepsake just earned, with what the celebration shows.
+struct EventKeepsake: Identifiable, Equatable {
+    var item: EventItem
+    var event: GameEvent
+    var goalDays: Int
+    var id: String { item.id }
 }

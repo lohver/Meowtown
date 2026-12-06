@@ -37,6 +37,41 @@ EVENTS = []
 def ev(var, id_, name, blurb, start, end, finds, visitor, keepsake, after):
     EVENTS.append(dict(var=var, id=id_, name=name, blurb=blurb, start=start, end=end, finds=finds, visitor=visitor, keepsake=keepsake, after=after))
 
+# Room decorations, in 320 x 240 scene pixels, hung along the top of the living room.
+def lanterns(body, light, band):
+    r = [(0, 6, 320, 1, 0x3B2A2A)]
+    for x in (30, 95, 160, 225, 290):
+        r += [(x+4, 7, 1, 4, 0x3B2A2A), (x, 11, 9, 12, body), (x+2, 12, 3, 10, light), (x, 11, 9, 1, band), (x, 22, 9, 1, band), (x+4, 23, 1, 4, band)]
+    return r
+def bunting(colours):
+    r = [(0, 6, 320, 1, 0x3B2A2A)]
+    for i, x in enumerate(range(6, 314, 22)):
+        c = colours[i % len(colours)]
+        r += [(x, 7, 12, 3, c), (x+2, 10, 8, 3, c), (x+4, 13, 4, 3, c)]
+    return r
+def fairy(colours):
+    r = [(0, 8, 320, 1, 0x3B2A2A)]
+    for i, x in enumerate(range(10, 320, 20)):
+        r += [(x, 9, 1, 2, 0x3B2A2A), (x-1, 11, 3, 4, colours[i % len(colours)])]
+    return r
+def floor_pumpkins():
+    r = []
+    for x in (18, 270):
+        r += [(x+6, 196, 2, 4, 0x3B6D11), (x, 200, 16, 12, 0xE8862A), (x+4, 200, 1, 12, 0xF6B26B), (x+10, 200, 1, 12, 0xF6B26B)]
+    return r
+DECOR = {
+  "lunarNewYear": lanterns(0xC8312F, 0xE24B4A, 0xF2C14E),
+  "lunarNewYear2028": lanterns(0xC8312F, 0xE24B4A, 0xF2C14E),
+  "gardenWeek2027": bunting([0x97C459, 0xF4C0D1, 0xF2C14E]),
+  "thankYouWeek2027": bunting([0xF4C0D1, 0xD4537E, 0xFFF7EE]),
+  "rainyDays2027": bunting([0x5B8DEF, 0xB5D4F4, 0xF2C14E]),
+  "catDay2027": bunting([0xE8862A, 0xFFF7EE, 0x3B2A2A]),
+  "midAutumn2027": lanterns(0xF2C14E, 0xFFF0B3, 0xBA7517),
+  "pumpkinPatch2027": bunting([0xE8862A, 0x8E6CC9, 0xBA7517]),
+  "winterLights2027": fairy([0xF2C14E, 0xE24B4A, 0x5B8DEF, 0x639922]),
+  "anniversary2028": bunting([0x5B8DEF, 0xF2C14E, 0xE24B4A, 0xF4C0D1]),
+}
+
 ev("lunarNewYear2027", "lunarNewYear", "Lunar New Year",
    "Red lanterns are going up all over town. Reach your goal to find something festive each day.",
    "2027-02-01", "2027-02-20", lny_finds, ("Ang Ang", "Dances in on big walking days", "orangeWhite"),
@@ -162,7 +197,8 @@ for e in EVENTS:
         ],
         visitor: EventVisitor(name: LocalizedText("{vn}"), note: LocalizedText("{vnote}"), coat: Coat.{coat}.rawValue),
         keepsake: {e['keepsake']},
-        keepsakeAfter: {e['after']}
+        keepsakeAfter: {e['after']},
+        decor: [{", ".join(f"PixelRect({x}, {y}, {w}, {h}, 0x{c:06X})" for x, y, w, h, c in DECOR[e['id']])}]
     )
 ''')
 out.append('}')

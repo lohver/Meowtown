@@ -61,7 +61,8 @@ public enum BuiltInEvents {
                 PixelRect(9, 11, 1, 3, 0xBA7517),
                 PixelRect(11, 11, 1, 3, 0xBA7517),
                 PixelRect(12, 4, 1, 1, 0x3B2A2A)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(34, 7, 1, 4, 0x3B2A2A), PixelRect(30, 11, 9, 12, 0xC8312F), PixelRect(32, 12, 3, 10, 0xE24B4A), PixelRect(30, 11, 9, 1, 0xF2C14E), PixelRect(30, 22, 9, 1, 0xF2C14E), PixelRect(34, 23, 1, 4, 0xF2C14E), PixelRect(99, 7, 1, 4, 0x3B2A2A), PixelRect(95, 11, 9, 12, 0xC8312F), PixelRect(97, 12, 3, 10, 0xE24B4A), PixelRect(95, 11, 9, 1, 0xF2C14E), PixelRect(95, 22, 9, 1, 0xF2C14E), PixelRect(99, 23, 1, 4, 0xF2C14E), PixelRect(164, 7, 1, 4, 0x3B2A2A), PixelRect(160, 11, 9, 12, 0xC8312F), PixelRect(162, 12, 3, 10, 0xE24B4A), PixelRect(160, 11, 9, 1, 0xF2C14E), PixelRect(160, 22, 9, 1, 0xF2C14E), PixelRect(164, 23, 1, 4, 0xF2C14E), PixelRect(229, 7, 1, 4, 0x3B2A2A), PixelRect(225, 11, 9, 12, 0xC8312F), PixelRect(227, 12, 3, 10, 0xE24B4A), PixelRect(225, 11, 9, 1, 0xF2C14E), PixelRect(225, 22, 9, 1, 0xF2C14E), PixelRect(229, 23, 1, 4, 0xF2C14E), PixelRect(294, 7, 1, 4, 0x3B2A2A), PixelRect(290, 11, 9, 12, 0xC8312F), PixelRect(292, 12, 3, 10, 0xE24B4A), PixelRect(290, 11, 9, 1, 0xF2C14E), PixelRect(290, 22, 9, 1, 0xF2C14E), PixelRect(294, 23, 1, 4, 0xF2C14E)]
     )
 
     public static let gardenWeek2027 = GameEvent(
@@ -191,7 +192,8 @@ public enum BuiltInEvents {
                 PixelRect(2, 12, 12, 2, 0x6E4529),
                 PixelRect(14, 12, 2, 2, 0xC9C9C9),
                 PixelRect(0, 14, 16, 2, 0xC9C9C9)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0x97C459), PixelRect(8, 10, 8, 3, 0x97C459), PixelRect(10, 13, 4, 3, 0x97C459), PixelRect(28, 7, 12, 3, 0xF4C0D1), PixelRect(30, 10, 8, 3, 0xF4C0D1), PixelRect(32, 13, 4, 3, 0xF4C0D1), PixelRect(50, 7, 12, 3, 0xF2C14E), PixelRect(52, 10, 8, 3, 0xF2C14E), PixelRect(54, 13, 4, 3, 0xF2C14E), PixelRect(72, 7, 12, 3, 0x97C459), PixelRect(74, 10, 8, 3, 0x97C459), PixelRect(76, 13, 4, 3, 0x97C459), PixelRect(94, 7, 12, 3, 0xF4C0D1), PixelRect(96, 10, 8, 3, 0xF4C0D1), PixelRect(98, 13, 4, 3, 0xF4C0D1), PixelRect(116, 7, 12, 3, 0xF2C14E), PixelRect(118, 10, 8, 3, 0xF2C14E), PixelRect(120, 13, 4, 3, 0xF2C14E), PixelRect(138, 7, 12, 3, 0x97C459), PixelRect(140, 10, 8, 3, 0x97C459), PixelRect(142, 13, 4, 3, 0x97C459), PixelRect(160, 7, 12, 3, 0xF4C0D1), PixelRect(162, 10, 8, 3, 0xF4C0D1), PixelRect(164, 13, 4, 3, 0xF4C0D1), PixelRect(182, 7, 12, 3, 0xF2C14E), PixelRect(184, 10, 8, 3, 0xF2C14E), PixelRect(186, 13, 4, 3, 0xF2C14E), PixelRect(204, 7, 12, 3, 0x97C459), PixelRect(206, 10, 8, 3, 0x97C459), PixelRect(208, 13, 4, 3, 0x97C459), PixelRect(226, 7, 12, 3, 0xF4C0D1), PixelRect(228, 10, 8, 3, 0xF4C0D1), PixelRect(230, 13, 4, 3, 0xF4C0D1), PixelRect(248, 7, 12, 3, 0xF2C14E), PixelRect(250, 10, 8, 3, 0xF2C14E), PixelRect(252, 13, 4, 3, 0xF2C14E), PixelRect(270, 7, 12, 3, 0x97C459), PixelRect(272, 10, 8, 3, 0x97C459), PixelRect(274, 13, 4, 3, 0x97C459), PixelRect(292, 7, 12, 3, 0xF4C0D1), PixelRect(294, 10, 8, 3, 0xF4C0D1), PixelRect(296, 13, 4, 3, 0xF4C0D1)]
     )
 
     public static let thankYouWeek2027 = GameEvent(
@@ -318,7 +320,8 @@ public enum BuiltInEvents {
                 PixelRect(10, 10, 2, 2, 0x6E4529),
                 PixelRect(12, 10, 2, 2, 0xA9744A),
                 PixelRect(4, 12, 8, 2, 0xA9744A)]),
-        keepsakeAfter: 5
+        keepsakeAfter: 5,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0xF4C0D1), PixelRect(8, 10, 8, 3, 0xF4C0D1), PixelRect(10, 13, 4, 3, 0xF4C0D1), PixelRect(28, 7, 12, 3, 0xD4537E), PixelRect(30, 10, 8, 3, 0xD4537E), PixelRect(32, 13, 4, 3, 0xD4537E), PixelRect(50, 7, 12, 3, 0xFFF7EE), PixelRect(52, 10, 8, 3, 0xFFF7EE), PixelRect(54, 13, 4, 3, 0xFFF7EE), PixelRect(72, 7, 12, 3, 0xF4C0D1), PixelRect(74, 10, 8, 3, 0xF4C0D1), PixelRect(76, 13, 4, 3, 0xF4C0D1), PixelRect(94, 7, 12, 3, 0xD4537E), PixelRect(96, 10, 8, 3, 0xD4537E), PixelRect(98, 13, 4, 3, 0xD4537E), PixelRect(116, 7, 12, 3, 0xFFF7EE), PixelRect(118, 10, 8, 3, 0xFFF7EE), PixelRect(120, 13, 4, 3, 0xFFF7EE), PixelRect(138, 7, 12, 3, 0xF4C0D1), PixelRect(140, 10, 8, 3, 0xF4C0D1), PixelRect(142, 13, 4, 3, 0xF4C0D1), PixelRect(160, 7, 12, 3, 0xD4537E), PixelRect(162, 10, 8, 3, 0xD4537E), PixelRect(164, 13, 4, 3, 0xD4537E), PixelRect(182, 7, 12, 3, 0xFFF7EE), PixelRect(184, 10, 8, 3, 0xFFF7EE), PixelRect(186, 13, 4, 3, 0xFFF7EE), PixelRect(204, 7, 12, 3, 0xF4C0D1), PixelRect(206, 10, 8, 3, 0xF4C0D1), PixelRect(208, 13, 4, 3, 0xF4C0D1), PixelRect(226, 7, 12, 3, 0xD4537E), PixelRect(228, 10, 8, 3, 0xD4537E), PixelRect(230, 13, 4, 3, 0xD4537E), PixelRect(248, 7, 12, 3, 0xFFF7EE), PixelRect(250, 10, 8, 3, 0xFFF7EE), PixelRect(252, 13, 4, 3, 0xFFF7EE), PixelRect(270, 7, 12, 3, 0xF4C0D1), PixelRect(272, 10, 8, 3, 0xF4C0D1), PixelRect(274, 13, 4, 3, 0xF4C0D1), PixelRect(292, 7, 12, 3, 0xD4537E), PixelRect(294, 10, 8, 3, 0xD4537E), PixelRect(296, 13, 4, 3, 0xD4537E)]
     )
 
     public static let rainyDays2027 = GameEvent(
@@ -414,7 +417,8 @@ public enum BuiltInEvents {
                 PixelRect(10, 8, 2, 2, 0xB5D4F4),
                 PixelRect(12, 8, 4, 2, 0x5B8DEF),
                 PixelRect(2, 10, 12, 2, 0x5B8DEF)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0x5B8DEF), PixelRect(8, 10, 8, 3, 0x5B8DEF), PixelRect(10, 13, 4, 3, 0x5B8DEF), PixelRect(28, 7, 12, 3, 0xB5D4F4), PixelRect(30, 10, 8, 3, 0xB5D4F4), PixelRect(32, 13, 4, 3, 0xB5D4F4), PixelRect(50, 7, 12, 3, 0xF2C14E), PixelRect(52, 10, 8, 3, 0xF2C14E), PixelRect(54, 13, 4, 3, 0xF2C14E), PixelRect(72, 7, 12, 3, 0x5B8DEF), PixelRect(74, 10, 8, 3, 0x5B8DEF), PixelRect(76, 13, 4, 3, 0x5B8DEF), PixelRect(94, 7, 12, 3, 0xB5D4F4), PixelRect(96, 10, 8, 3, 0xB5D4F4), PixelRect(98, 13, 4, 3, 0xB5D4F4), PixelRect(116, 7, 12, 3, 0xF2C14E), PixelRect(118, 10, 8, 3, 0xF2C14E), PixelRect(120, 13, 4, 3, 0xF2C14E), PixelRect(138, 7, 12, 3, 0x5B8DEF), PixelRect(140, 10, 8, 3, 0x5B8DEF), PixelRect(142, 13, 4, 3, 0x5B8DEF), PixelRect(160, 7, 12, 3, 0xB5D4F4), PixelRect(162, 10, 8, 3, 0xB5D4F4), PixelRect(164, 13, 4, 3, 0xB5D4F4), PixelRect(182, 7, 12, 3, 0xF2C14E), PixelRect(184, 10, 8, 3, 0xF2C14E), PixelRect(186, 13, 4, 3, 0xF2C14E), PixelRect(204, 7, 12, 3, 0x5B8DEF), PixelRect(206, 10, 8, 3, 0x5B8DEF), PixelRect(208, 13, 4, 3, 0x5B8DEF), PixelRect(226, 7, 12, 3, 0xB5D4F4), PixelRect(228, 10, 8, 3, 0xB5D4F4), PixelRect(230, 13, 4, 3, 0xB5D4F4), PixelRect(248, 7, 12, 3, 0xF2C14E), PixelRect(250, 10, 8, 3, 0xF2C14E), PixelRect(252, 13, 4, 3, 0xF2C14E), PixelRect(270, 7, 12, 3, 0x5B8DEF), PixelRect(272, 10, 8, 3, 0x5B8DEF), PixelRect(274, 13, 4, 3, 0x5B8DEF), PixelRect(292, 7, 12, 3, 0xB5D4F4), PixelRect(294, 10, 8, 3, 0xB5D4F4), PixelRect(296, 13, 4, 3, 0xB5D4F4)]
     )
 
     public static let catDay2027 = GameEvent(
@@ -516,7 +520,8 @@ public enum BuiltInEvents {
                 PixelRect(10, 10, 4, 2, 0xF2C14E),
                 PixelRect(2, 12, 12, 2, 0xF2C14E),
                 PixelRect(4, 14, 8, 2, 0xF2C14E)]),
-        keepsakeAfter: 5
+        keepsakeAfter: 5,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0xE8862A), PixelRect(8, 10, 8, 3, 0xE8862A), PixelRect(10, 13, 4, 3, 0xE8862A), PixelRect(28, 7, 12, 3, 0xFFF7EE), PixelRect(30, 10, 8, 3, 0xFFF7EE), PixelRect(32, 13, 4, 3, 0xFFF7EE), PixelRect(50, 7, 12, 3, 0x3B2A2A), PixelRect(52, 10, 8, 3, 0x3B2A2A), PixelRect(54, 13, 4, 3, 0x3B2A2A), PixelRect(72, 7, 12, 3, 0xE8862A), PixelRect(74, 10, 8, 3, 0xE8862A), PixelRect(76, 13, 4, 3, 0xE8862A), PixelRect(94, 7, 12, 3, 0xFFF7EE), PixelRect(96, 10, 8, 3, 0xFFF7EE), PixelRect(98, 13, 4, 3, 0xFFF7EE), PixelRect(116, 7, 12, 3, 0x3B2A2A), PixelRect(118, 10, 8, 3, 0x3B2A2A), PixelRect(120, 13, 4, 3, 0x3B2A2A), PixelRect(138, 7, 12, 3, 0xE8862A), PixelRect(140, 10, 8, 3, 0xE8862A), PixelRect(142, 13, 4, 3, 0xE8862A), PixelRect(160, 7, 12, 3, 0xFFF7EE), PixelRect(162, 10, 8, 3, 0xFFF7EE), PixelRect(164, 13, 4, 3, 0xFFF7EE), PixelRect(182, 7, 12, 3, 0x3B2A2A), PixelRect(184, 10, 8, 3, 0x3B2A2A), PixelRect(186, 13, 4, 3, 0x3B2A2A), PixelRect(204, 7, 12, 3, 0xE8862A), PixelRect(206, 10, 8, 3, 0xE8862A), PixelRect(208, 13, 4, 3, 0xE8862A), PixelRect(226, 7, 12, 3, 0xFFF7EE), PixelRect(228, 10, 8, 3, 0xFFF7EE), PixelRect(230, 13, 4, 3, 0xFFF7EE), PixelRect(248, 7, 12, 3, 0x3B2A2A), PixelRect(250, 10, 8, 3, 0x3B2A2A), PixelRect(252, 13, 4, 3, 0x3B2A2A), PixelRect(270, 7, 12, 3, 0xE8862A), PixelRect(272, 10, 8, 3, 0xE8862A), PixelRect(274, 13, 4, 3, 0xE8862A), PixelRect(292, 7, 12, 3, 0xFFF7EE), PixelRect(294, 10, 8, 3, 0xFFF7EE), PixelRect(296, 13, 4, 3, 0xFFF7EE)]
     )
 
     public static let midAutumn2027 = GameEvent(
@@ -618,7 +623,8 @@ public enum BuiltInEvents {
                 PixelRect(0, 10, 16, 2, 0xF2C14E),
                 PixelRect(2, 12, 12, 2, 0xF2C14E),
                 PixelRect(4, 14, 8, 2, 0xF2C14E)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(34, 7, 1, 4, 0x3B2A2A), PixelRect(30, 11, 9, 12, 0xF2C14E), PixelRect(32, 12, 3, 10, 0xFFF0B3), PixelRect(30, 11, 9, 1, 0xBA7517), PixelRect(30, 22, 9, 1, 0xBA7517), PixelRect(34, 23, 1, 4, 0xBA7517), PixelRect(99, 7, 1, 4, 0x3B2A2A), PixelRect(95, 11, 9, 12, 0xF2C14E), PixelRect(97, 12, 3, 10, 0xFFF0B3), PixelRect(95, 11, 9, 1, 0xBA7517), PixelRect(95, 22, 9, 1, 0xBA7517), PixelRect(99, 23, 1, 4, 0xBA7517), PixelRect(164, 7, 1, 4, 0x3B2A2A), PixelRect(160, 11, 9, 12, 0xF2C14E), PixelRect(162, 12, 3, 10, 0xFFF0B3), PixelRect(160, 11, 9, 1, 0xBA7517), PixelRect(160, 22, 9, 1, 0xBA7517), PixelRect(164, 23, 1, 4, 0xBA7517), PixelRect(229, 7, 1, 4, 0x3B2A2A), PixelRect(225, 11, 9, 12, 0xF2C14E), PixelRect(227, 12, 3, 10, 0xFFF0B3), PixelRect(225, 11, 9, 1, 0xBA7517), PixelRect(225, 22, 9, 1, 0xBA7517), PixelRect(229, 23, 1, 4, 0xBA7517), PixelRect(294, 7, 1, 4, 0x3B2A2A), PixelRect(290, 11, 9, 12, 0xF2C14E), PixelRect(292, 12, 3, 10, 0xFFF0B3), PixelRect(290, 11, 9, 1, 0xBA7517), PixelRect(290, 22, 9, 1, 0xBA7517), PixelRect(294, 23, 1, 4, 0xBA7517)]
     )
 
     public static let pumpkinPatch2027 = GameEvent(
@@ -725,7 +731,8 @@ public enum BuiltInEvents {
                 PixelRect(14, 8, 2, 2, 0xE8862A),
                 PixelRect(0, 10, 16, 2, 0xE8862A),
                 PixelRect(2, 12, 12, 2, 0xE8862A)]),
-        keepsakeAfter: 5
+        keepsakeAfter: 5,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0xE8862A), PixelRect(8, 10, 8, 3, 0xE8862A), PixelRect(10, 13, 4, 3, 0xE8862A), PixelRect(28, 7, 12, 3, 0x8E6CC9), PixelRect(30, 10, 8, 3, 0x8E6CC9), PixelRect(32, 13, 4, 3, 0x8E6CC9), PixelRect(50, 7, 12, 3, 0xBA7517), PixelRect(52, 10, 8, 3, 0xBA7517), PixelRect(54, 13, 4, 3, 0xBA7517), PixelRect(72, 7, 12, 3, 0xE8862A), PixelRect(74, 10, 8, 3, 0xE8862A), PixelRect(76, 13, 4, 3, 0xE8862A), PixelRect(94, 7, 12, 3, 0x8E6CC9), PixelRect(96, 10, 8, 3, 0x8E6CC9), PixelRect(98, 13, 4, 3, 0x8E6CC9), PixelRect(116, 7, 12, 3, 0xBA7517), PixelRect(118, 10, 8, 3, 0xBA7517), PixelRect(120, 13, 4, 3, 0xBA7517), PixelRect(138, 7, 12, 3, 0xE8862A), PixelRect(140, 10, 8, 3, 0xE8862A), PixelRect(142, 13, 4, 3, 0xE8862A), PixelRect(160, 7, 12, 3, 0x8E6CC9), PixelRect(162, 10, 8, 3, 0x8E6CC9), PixelRect(164, 13, 4, 3, 0x8E6CC9), PixelRect(182, 7, 12, 3, 0xBA7517), PixelRect(184, 10, 8, 3, 0xBA7517), PixelRect(186, 13, 4, 3, 0xBA7517), PixelRect(204, 7, 12, 3, 0xE8862A), PixelRect(206, 10, 8, 3, 0xE8862A), PixelRect(208, 13, 4, 3, 0xE8862A), PixelRect(226, 7, 12, 3, 0x8E6CC9), PixelRect(228, 10, 8, 3, 0x8E6CC9), PixelRect(230, 13, 4, 3, 0x8E6CC9), PixelRect(248, 7, 12, 3, 0xBA7517), PixelRect(250, 10, 8, 3, 0xBA7517), PixelRect(252, 13, 4, 3, 0xBA7517), PixelRect(270, 7, 12, 3, 0xE8862A), PixelRect(272, 10, 8, 3, 0xE8862A), PixelRect(274, 13, 4, 3, 0xE8862A), PixelRect(292, 7, 12, 3, 0x8E6CC9), PixelRect(294, 10, 8, 3, 0x8E6CC9), PixelRect(296, 13, 4, 3, 0x8E6CC9)]
     )
 
     public static let winterLights2027 = GameEvent(
@@ -810,7 +817,8 @@ public enum BuiltInEvents {
                 PixelRect(10, 10, 4, 2, 0xF2C14E),
                 PixelRect(0, 12, 4, 2, 0xF2C14E),
                 PixelRect(12, 12, 4, 2, 0xF2C14E)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 8, 320, 1, 0x3B2A2A), PixelRect(10, 9, 1, 2, 0x3B2A2A), PixelRect(9, 11, 3, 4, 0xF2C14E), PixelRect(30, 9, 1, 2, 0x3B2A2A), PixelRect(29, 11, 3, 4, 0xE24B4A), PixelRect(50, 9, 1, 2, 0x3B2A2A), PixelRect(49, 11, 3, 4, 0x5B8DEF), PixelRect(70, 9, 1, 2, 0x3B2A2A), PixelRect(69, 11, 3, 4, 0x639922), PixelRect(90, 9, 1, 2, 0x3B2A2A), PixelRect(89, 11, 3, 4, 0xF2C14E), PixelRect(110, 9, 1, 2, 0x3B2A2A), PixelRect(109, 11, 3, 4, 0xE24B4A), PixelRect(130, 9, 1, 2, 0x3B2A2A), PixelRect(129, 11, 3, 4, 0x5B8DEF), PixelRect(150, 9, 1, 2, 0x3B2A2A), PixelRect(149, 11, 3, 4, 0x639922), PixelRect(170, 9, 1, 2, 0x3B2A2A), PixelRect(169, 11, 3, 4, 0xF2C14E), PixelRect(190, 9, 1, 2, 0x3B2A2A), PixelRect(189, 11, 3, 4, 0xE24B4A), PixelRect(210, 9, 1, 2, 0x3B2A2A), PixelRect(209, 11, 3, 4, 0x5B8DEF), PixelRect(230, 9, 1, 2, 0x3B2A2A), PixelRect(229, 11, 3, 4, 0x639922), PixelRect(250, 9, 1, 2, 0x3B2A2A), PixelRect(249, 11, 3, 4, 0xF2C14E), PixelRect(270, 9, 1, 2, 0x3B2A2A), PixelRect(269, 11, 3, 4, 0xE24B4A), PixelRect(290, 9, 1, 2, 0x3B2A2A), PixelRect(289, 11, 3, 4, 0x5B8DEF), PixelRect(310, 9, 1, 2, 0x3B2A2A), PixelRect(309, 11, 3, 4, 0x639922)]
     )
 
     public static let anniversary2028 = GameEvent(
@@ -915,7 +923,8 @@ public enum BuiltInEvents {
                 PixelRect(10, 12, 2, 2, 0xC8312F),
                 PixelRect(0, 14, 2, 2, 0xC8312F),
                 PixelRect(12, 14, 2, 2, 0xC8312F)]),
-        keepsakeAfter: 5
+        keepsakeAfter: 5,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(6, 7, 12, 3, 0x5B8DEF), PixelRect(8, 10, 8, 3, 0x5B8DEF), PixelRect(10, 13, 4, 3, 0x5B8DEF), PixelRect(28, 7, 12, 3, 0xF2C14E), PixelRect(30, 10, 8, 3, 0xF2C14E), PixelRect(32, 13, 4, 3, 0xF2C14E), PixelRect(50, 7, 12, 3, 0xE24B4A), PixelRect(52, 10, 8, 3, 0xE24B4A), PixelRect(54, 13, 4, 3, 0xE24B4A), PixelRect(72, 7, 12, 3, 0xF4C0D1), PixelRect(74, 10, 8, 3, 0xF4C0D1), PixelRect(76, 13, 4, 3, 0xF4C0D1), PixelRect(94, 7, 12, 3, 0x5B8DEF), PixelRect(96, 10, 8, 3, 0x5B8DEF), PixelRect(98, 13, 4, 3, 0x5B8DEF), PixelRect(116, 7, 12, 3, 0xF2C14E), PixelRect(118, 10, 8, 3, 0xF2C14E), PixelRect(120, 13, 4, 3, 0xF2C14E), PixelRect(138, 7, 12, 3, 0xE24B4A), PixelRect(140, 10, 8, 3, 0xE24B4A), PixelRect(142, 13, 4, 3, 0xE24B4A), PixelRect(160, 7, 12, 3, 0xF4C0D1), PixelRect(162, 10, 8, 3, 0xF4C0D1), PixelRect(164, 13, 4, 3, 0xF4C0D1), PixelRect(182, 7, 12, 3, 0x5B8DEF), PixelRect(184, 10, 8, 3, 0x5B8DEF), PixelRect(186, 13, 4, 3, 0x5B8DEF), PixelRect(204, 7, 12, 3, 0xF2C14E), PixelRect(206, 10, 8, 3, 0xF2C14E), PixelRect(208, 13, 4, 3, 0xF2C14E), PixelRect(226, 7, 12, 3, 0xE24B4A), PixelRect(228, 10, 8, 3, 0xE24B4A), PixelRect(230, 13, 4, 3, 0xE24B4A), PixelRect(248, 7, 12, 3, 0xF4C0D1), PixelRect(250, 10, 8, 3, 0xF4C0D1), PixelRect(252, 13, 4, 3, 0xF4C0D1), PixelRect(270, 7, 12, 3, 0x5B8DEF), PixelRect(272, 10, 8, 3, 0x5B8DEF), PixelRect(274, 13, 4, 3, 0x5B8DEF), PixelRect(292, 7, 12, 3, 0xF2C14E), PixelRect(294, 10, 8, 3, 0xF2C14E), PixelRect(296, 13, 4, 3, 0xF2C14E)]
     )
 
     public static let lunarNewYear2028 = GameEvent(
@@ -974,7 +983,8 @@ public enum BuiltInEvents {
                 PixelRect(2, 10, 10, 2, 0xF2C14E),
                 PixelRect(2, 12, 2, 2, 0xF2C14E),
                 PixelRect(8, 12, 2, 2, 0xF2C14E)]),
-        keepsakeAfter: 7
+        keepsakeAfter: 7,
+        decor: [PixelRect(0, 6, 320, 1, 0x3B2A2A), PixelRect(34, 7, 1, 4, 0x3B2A2A), PixelRect(30, 11, 9, 12, 0xC8312F), PixelRect(32, 12, 3, 10, 0xE24B4A), PixelRect(30, 11, 9, 1, 0xF2C14E), PixelRect(30, 22, 9, 1, 0xF2C14E), PixelRect(34, 23, 1, 4, 0xF2C14E), PixelRect(99, 7, 1, 4, 0x3B2A2A), PixelRect(95, 11, 9, 12, 0xC8312F), PixelRect(97, 12, 3, 10, 0xE24B4A), PixelRect(95, 11, 9, 1, 0xF2C14E), PixelRect(95, 22, 9, 1, 0xF2C14E), PixelRect(99, 23, 1, 4, 0xF2C14E), PixelRect(164, 7, 1, 4, 0x3B2A2A), PixelRect(160, 11, 9, 12, 0xC8312F), PixelRect(162, 12, 3, 10, 0xE24B4A), PixelRect(160, 11, 9, 1, 0xF2C14E), PixelRect(160, 22, 9, 1, 0xF2C14E), PixelRect(164, 23, 1, 4, 0xF2C14E), PixelRect(229, 7, 1, 4, 0x3B2A2A), PixelRect(225, 11, 9, 12, 0xC8312F), PixelRect(227, 12, 3, 10, 0xE24B4A), PixelRect(225, 11, 9, 1, 0xF2C14E), PixelRect(225, 22, 9, 1, 0xF2C14E), PixelRect(229, 23, 1, 4, 0xF2C14E), PixelRect(294, 7, 1, 4, 0x3B2A2A), PixelRect(290, 11, 9, 12, 0xC8312F), PixelRect(292, 12, 3, 10, 0xE24B4A), PixelRect(290, 11, 9, 1, 0xF2C14E), PixelRect(290, 22, 9, 1, 0xF2C14E), PixelRect(294, 23, 1, 4, 0xF2C14E)]
     )
 
 }

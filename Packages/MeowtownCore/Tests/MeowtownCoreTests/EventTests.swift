@@ -48,6 +48,8 @@ final class EventTests: XCTestCase {
         XCTAssertNil(DayKey("soon"))
         XCTAssertEqual(day("2027-02-01").days(to: day("2027-02-20")), 19)
         XCTAssertTrue(day("2026-12-31") < day("2027-01-01"))
+        XCTAssertEqual(day("2027-02-27").adding(days: 2).description, "2027-03-01")
+        XCTAssertEqual(day("2027-01-01").adding(days: -1).description, "2026-12-31")
     }
 
     func testActiveOnlyBetweenStartAndEndInclusive() {
@@ -131,6 +133,12 @@ final class EventTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([GameEvent].self, from: data), BuiltInEvents.all)
         let progress = { () -> EventProgress in var p = EventProgress(); _ = p.recordGoalDay(DayKey("2027-02-02")!, in: self.lny); return p }()
         XCTAssertEqual(try JSONDecoder().decode(EventProgress.self, from: JSONEncoder().encode(progress)), progress)
+    }
+
+    func testDecorStaysInsideTheRoom() {
+        for event in BuiltInEvents.all { XCTAssertFalse(event.decor?.isEmpty ?? true, "\(event.id) decorates the room") }
+        var bad = lny; bad.id = "bad"; bad.decor = [PixelRect(310, 0, 20, 4, 0xFFFFFF)]
+        XCTAssertFalse(bad.isValid)
     }
 
     func testVisitorCoatIsARealCoat() {

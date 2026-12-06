@@ -79,6 +79,9 @@ enum AppLaunch {
             if args.contains("-zoomies") { game.pretendRunningNow() }
             if args.contains("-allExplored") { game.player?.exploreSteps = 60 * TownMap.stepsPerArea }
             if args.contains("-newLand") { game.pendingLand = TownMap.landmarks.filter { $0.id == "grove" } }
+            if let i = args.firstIndex(of: "-eventGoalDays"), args.indices.contains(i + 1), let n = Int(args[i + 1]) {
+                game.pretendEventGoalDays(n)
+            }
             #endif
             // Pretend friends only for an established demo player; a brand-new player has none yet.
             let friendsService: FriendsService = useDemo

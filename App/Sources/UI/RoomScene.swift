@@ -48,6 +48,8 @@ struct RoomScene: View {
     var onCorkboard: (() -> Void)?
     /// Visiting cats, drawn sitting beside the main cat.
     var guests: [Coat] = []
+    /// Seasonal decorations over the living room while an event is on.
+    var decor: [PixelRect] = []
     var showsCat = true
     var accessibilityText: Text
     /// Rounded on the phone; square when two rooms join edge to edge on the open Duo.
@@ -71,21 +73,16 @@ struct RoomScene: View {
                     .frame(width: 92 * s, height: 48 * s)
                     .offset(x: 204 * s, y: 84 * s)
                 }
-                ForEach(Array(guests.prefix(3).enumerated()), id: \.offset) { i, guestCoat in
-                    let spot = [CGPoint(x: 196, y: 150), CGPoint(x: 40, y: 156), CGPoint(x: 250, y: 120)][i]
-                    PixelSprite(grid: SpriteGrids.sit, coat: guestCoat, scale: 4 * s)
-                        .offset(x: spot.x * s, y: spot.y * s)
-                        .accessibilityHidden(true)
-                }
-                if showsCat {
-                    if reduceMotion {
-                        cat(at: s, blink: false, tick: 0)
-                    } else {
-                        // A few small idle moments at four frames a second: blinking and sleepy z's.
-                        TimelineView(.periodic(from: .now, by: 0.25)) { context in
-                            let t = context.date.timeIntervalSinceReferenceDate
-                            cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75))
-                        }
+                if reduceMotion {
+                    guestCats(at: s, t: nil)
+                    if showsCat { cat(at: s, blink: false, tick: 0) }
+                } else {
+                    // A few small idle moments at four frames a second: blinking, visitors blinking in their own
+                    // time, and sleepy z's.
+                    TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                        let t = context.date.timeIntervalSinceReferenceDate
+                        guestCats(at: s, t: t)
+                        if showsCat { cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75)) }
                     }
                 }
             }
@@ -98,6 +95,18 @@ struct RoomScene: View {
             if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
                 Button("Open the guest book", action: onCorkboard)
             }
+        }
+    }
+
+    /// Friends' cats and event visitors. Each blinks on its own beat, so they don't blink in step.
+    @ViewBuilder
+    private func guestCats(at s: CGFloat, t: TimeInterval?) -> some View {
+        ForEach(Array(guests.prefix(3).enumerated()), id: \.offset) { i, guestCoat in
+            let spot = [CGPoint(x: 196, y: 150), CGPoint(x: 40, y: 156), CGPoint(x: 250, y: 120)][i]
+            let blink = t.map { ($0 + Double(i) * 1.7).truncatingRemainder(dividingBy: 5.2) < 0.25 } ?? false
+            PixelSprite(grid: blink ? IdleAnimation.blinking(SpriteGrids.sit) : SpriteGrids.sit, coat: guestCoat, scale: 4 * s)
+                .offset(x: spot.x * s, y: spot.y * s)
+                .accessibilityHidden(true)
         }
     }
 
@@ -129,7 +138,7 @@ struct RoomScene: View {
             }
             base += SceneArt.corkboard(notes: corkboardNotes)
             for item in furniture { base += item.pixels }
-            return wall.paint(base)
+            return wall.paint(base) + decor
         }
     }
 

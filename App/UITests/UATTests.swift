@@ -364,6 +364,17 @@ final class UATTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Not found yet"].exists)
     }
 
+    func testUAT61_eventKeepsake() {
+        // Six goal days already in this Lunar New Year; today's goal is the 7th and brings the golden goat.
+        launch("-demoPlayer", "-goalReached", "-eventDay", "2027-02-07", "-eventGoalDays", "6")
+        wait(app.staticTexts["The golden goat is yours"], 20)
+        XCTAssertTrue(app.staticTexts["7 goal days during the festival. Mochi brought it home to keep forever."].exists)
+        button("Done").tap()
+        let card = app.descendants(matching: .any)["eventCard"]
+        wait(card)
+        XCTAssertTrue(card.label.contains("is yours to keep"), card.label)
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

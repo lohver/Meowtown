@@ -104,13 +104,15 @@ public struct GameEvent: Codable, Hashable, Identifiable, Sendable {
     /// Kept forever. Earned on the `keepsakeAfter`th goal day of the event.
     public var keepsake: EventItem?
     public var keepsakeAfter: Int
+    /// Decorations drawn over the living room while the event is on (320 x 240 scene pixels). Optional.
+    public var decor: [PixelRect]?
 
     public init(id: String, version: Int = 1, format: Int = 1, name: LocalizedText, blurb: LocalizedText,
                 start: String, end: String, finds: [EventItem], visitor: EventVisitor? = nil,
-                keepsake: EventItem? = nil, keepsakeAfter: Int = 5) {
+                keepsake: EventItem? = nil, keepsakeAfter: Int = 5, decor: [PixelRect]? = nil) {
         self.id = id; self.version = version; self.format = format; self.name = name; self.blurb = blurb
         self.start = start; self.end = end; self.finds = finds; self.visitor = visitor
-        self.keepsake = keepsake; self.keepsakeAfter = keepsakeAfter
+        self.keepsake = keepsake; self.keepsakeAfter = keepsakeAfter; self.decor = decor
     }
 
     /// Safe to show: a format this version understands, real dates in order, at least one find,
@@ -123,6 +125,11 @@ public struct GameEvent: Codable, Hashable, Identifiable, Sendable {
         guard Set(ids).count == ids.count else { return false }
         if let keepsake {
             guard keepsake.isValid, keepsakeAfter >= 1, keepsakeAfter <= first.days(to: last) + 1 else { return false }
+        }
+        if let decor {
+            guard decor.count <= 400, decor.allSatisfy({ r in
+                r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= 320 && r.y + r.h <= 240 && r.rgb <= 0xFFFFFF
+            }) else { return false }
         }
         return true
     }
@@ -166,6 +173,12 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
     public func days(to other: DayKey) -> Int {
         guard let a = date, let b = other.date else { return 0 }
         return DayKey.gregorian.dateComponents([.day], from: a, to: b).day ?? 0
+    }
+
+    /// The day `n` days later (or earlier, for a negative `n`).
+    public func adding(days n: Int) -> DayKey {
+        guard let date, let moved = DayKey.gregorian.date(byAdding: .day, value: n, to: date) else { return self }
+        return DayKey(moved, calendar: DayKey.gregorian)
     }
 
     private var date: Date? {

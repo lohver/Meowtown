@@ -54,6 +54,14 @@ struct HomeView: View {
             .presentationDetents([.medium])
                     .presentationBackground(Theme.cream)
         }
+        // An event keepsake gets its own moment, after any finds have been celebrated.
+        .sheet(item: Binding(get: { game.pendingFinds.isEmpty ? game.pendingKeepsake : nil },
+                             set: { if $0 == nil { game.pendingKeepsake = nil } })) { keepsake in
+            KeepsakeCelebration(keepsake: keepsake, catName: game.catName, progress: game.eventProgress, today: game.eventDay) {
+                game.pendingKeepsake = nil
+            }
+            .presentationBackground(Theme.cream)
+        }
         .panelSheet(isPresented: $showingPostcard) { PostcardView() }
         .panelSheet(isPresented: $showingDecorate) {
             DecorateView()
@@ -86,6 +94,7 @@ struct HomeView: View {
                       corkboardNotes: friends.corkboard.count,
                       onCorkboard: { showingGuestBook = true },
                       guests: room == .livingRoom ? friends.visitors.map(\.coat) + (game.eventVisitorCoat.map { [$0] } ?? []) : [],
+                      decor: room == .livingRoom ? (EventCalendar.active(on: game.eventDay, in: events.events).first?.decor ?? []) : [],
                       showsCat: room == mochiRoom,
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
                       cornerRadius: joined ? 0 : 18)

@@ -46,8 +46,9 @@ The anniversary sits just before Lunar New Year 2028, because events never overl
 
 ## In the app
 
-- Home: the event card while it's on.
-- The living room: the visiting cat drops in on goal days.
+- Home: the event card while it's on. Today's newest find gives a little hop when the card appears.
+- The living room: decorations for each event (lanterns, bunting, fairy lights), and the visiting cat drops in on goal days, blinking in its own time like friends' cats.
+- The keepsake moment: when the keepsake comes home, it gets its own screen, bobbing with twinkles, with what's left to find.
 - Collection, Souvenirs: Festival finds, grouped by festival, kept forever.
 - One notification when an event starts, counted within the daily notice limit and never overnight.
 

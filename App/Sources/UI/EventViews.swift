@@ -10,6 +10,8 @@ extension LocalizedText {
 /// Everything here is earned by walking; nothing in an event can be bought.
 struct EventCard: View {
     @Environment(GameStore.self) private var game
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var popTrigger = 0
     let event: GameEvent
 
     var body: some View {
@@ -35,9 +37,15 @@ struct EventCard: View {
                         .padding(4)
                         .background(item.id == event.keepsake?.id ? Theme.peach : Theme.cream,
                                     in: RoundedRectangle(cornerRadius: 8))
+                        // Today's newest find gives a little hop when the card appears.
+                        .phaseAnimator([0, 1, 0], trigger: popTrigger) { view, phase in
+                            view.scaleEffect(item.id == game.todaysEventItems.last?.id ? 1 + 0.25 * phase : 1)
+                                .offset(y: item.id == game.todaysEventItems.last?.id ? -6 * phase : 0)
+                        } animation: { _ in .spring(response: 0.28, dampingFraction: 0.55) }
                 }
             }
             .accessibilityHidden(true)
+            .onAppear { if !reduceMotion { popTrigger += 1 } }
             Text(statusLine(progress)).font(.footnote).foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let visitor = event.visitor, let coat = Coat(rawValue: visitor.coat) {
@@ -102,5 +110,91 @@ struct EventItemIcon: View {
             }
         }
         .accessibilityLabel(Text(owned ? item.name.local : String(localized: "Not found yet")))
+    }
+}
+
+/// The moment an event keepsake comes home: the keepsake big and bobbing, a few twinkles, what's left to find.
+struct KeepsakeCelebration: View {
+    let keepsake: EventKeepsake
+    let catName: String
+    let progress: EventProgress
+    let today: DayKey
+    let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bob = false
+
+    var body: some View {
+        let missing = progress.missing(in: keepsake.event).count
+        ScrollView {
+            VStack(spacing: 18) {
+                ZStack {
+                    if !reduceMotion {
+                        TimelineView(.periodic(from: .now, by: 0.3)) { context in
+                            let t = Int(context.date.timeIntervalSinceReferenceDate / 0.3)
+                            twinkles(t)
+                        }
+                    }
+                    EventItemIcon(item: keepsake.item)
+                        .frame(width: 160, height: 160)
+                        .offset(y: bob ? -8 : 0)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: bob)
+                        .accessibilityLabel(Text(keepsake.item.name.local))
+                }
+                .frame(height: 220)
+                .onAppear { bob = true }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(keepsake.event.name.local).font(.subheadline).foregroundStyle(Theme.ink2)
+                    Text("The \(keepsake.item.name.local.lowercased()) is yours")
+                        .font(.pixel(30, relativeTo: .title)).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(keepsake.goalDays) goal days during the festival. \(catName) brought it home to keep forever.")
+                        .font(.body).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Festival finds").font(.footnote).foregroundStyle(Theme.ink2)
+                        HStack(spacing: 8) {
+                            ForEach(keepsake.event.finds) { item in
+                                EventItemIcon(item: item, owned: progress.owns(item))
+                                    .frame(width: 32, height: 32).padding(4)
+                                    .background(Theme.cream, in: RoundedRectangle(cornerRadius: 8))
+                            }
+                        }
+                        .accessibilityHidden(true)
+                        Text(statusLine(missing: missing)).font(.subheadline).foregroundStyle(Theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .card()
+                    .accessibilityElement(children: .combine)
+                }
+                Button("Done", action: done).buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(20)
+        }
+    }
+
+    private func statusLine(missing: Int) -> String {
+        guard missing > 0 else { return String(localized: "You've found everything for this festival.") }
+        let days = keepsake.event.daysLeft(on: today) ?? 0
+        if missing == 1 {
+            return days > 1 ? String(localized: "One more to find in the next \(days) days.") : String(localized: "One more to find today.")
+        }
+        return String(localized: "\(missing) more to find while the festival is on.")
+    }
+
+    /// Four little sparkles that blink in turn around the keepsake.
+    private func twinkles(_ t: Int) -> some View {
+        let spots = [CGPoint(x: -90, y: -70), CGPoint(x: 95, y: -50), CGPoint(x: -80, y: 60), CGPoint(x: 90, y: 75)]
+        return ZStack {
+            ForEach(0..<spots.count, id: \.self) { i in
+                Rectangle().fill(Color.white)
+                    .frame(width: 10, height: 10)
+                    .overlay(Rectangle().stroke(Color(hex: 0xF2C14E), lineWidth: 2))
+                    .rotationEffect(.degrees(45))
+                    .opacity((t + i) % 4 == 0 ? 1 : 0.15)
+                    .offset(x: spots[i].x, y: spots[i].y)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
