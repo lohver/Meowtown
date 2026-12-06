@@ -29,6 +29,23 @@ jobs:
                     "| expired:", a.get("expired"), "| encryption answered:", a.get("usesNonExemptEncryption"))
           if not builds["data"]:
               print("No builds yet")
+          bid = get("/v1/bundleIds?filter[identifier]=com.lohver.meowtown&include=bundleIdCapabilities")
+          for c in bid.get("included", []):
+              print("Capability", c["attributes"].get("capabilityType"), json.dumps(c["attributes"].get("settings"))[:300])
+          apps = get("/v1/apps?filter[bundleId]=com.lohver.meowtown")["data"]
+          if apps:
+              try:
+                  crashes = get(f"/v1/apps/{apps[0]['id']}/betaFeedbackCrashSubmissions?limit=5")
+                  for c in crashes["data"]:
+                      print("Crash report", c["id"], json.dumps(c["attributes"])[:500])
+                      try:
+                          log = get(f"/v1/betaFeedbackCrashSubmissions/{c['id']}/crashLog")
+                          print(log["data"]["attributes"].get("logText", "")[:6000])
+                      except Exception as e:
+                          print("No crash log yet:", e)
+                  if not crashes["data"]: print("No crash reports shared yet")
+              except Exception as e:
+                  print("Crash reports not available:", e)
           for g in get("/v1/betaGroups?limit=20")["data"]:
               print("Group", g["attributes"]["name"], "| internal:", g["attributes"].get("isInternalGroup"))
           PY
