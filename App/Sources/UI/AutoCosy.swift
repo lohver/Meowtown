@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import CoreMotion
 
 /// Stand the Duo up, partly open and still on a table, and Cosy mode comes up by itself (Alvin). Holding it like
@@ -8,11 +9,49 @@ struct AutoCosy: View {
     @Binding var showingCosy: Bool
 
     var body: some View {
+        RotateToCosy(showingCosy: $showingCosy)
         #if DUO_SDK
         if #available(iOS 27.1, *) {
             HingeWatcher(showingCosy: $showingCosy)
         }
         #endif
+    }
+}
+
+/// Turn the phone on its side and Cosy mode fills the screen; turn it back upright and it goes again, if it came up
+/// this way (Alvin). On the Duo only while it's closed: open, it's already wide and has layouts of its own.
+private struct RotateToCosy: View {
+    @Binding var showingCosy: Bool
+    @Environment(\.fold) private var fold
+    @State private var openedByTurning = false
+    @State private var check: Task<Void, Never>?
+
+    var body: some View {
+        GeometryReader { geo in
+            Color.clear
+                .onChange(of: geo.size, initial: true) { _, size in decide(size) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func decide(_ size: CGSize) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        check?.cancel()
+        // Wait for the turn (or a Duo opening) to settle, then look again at the fold as it is now.
+        check = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            let wide = size.width > size.height
+            let phoneLike = fold.division == nil && fold.crease == nil
+            if wide && phoneLike && !showingCosy {
+                openedByTurning = true
+                showingCosy = true
+            } else if (!wide || !phoneLike) && openedByTurning {
+                openedByTurning = false
+                showingCosy = false
+            }
+        }
     }
 }
 

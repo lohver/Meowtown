@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: Turning the phone on its side opens Cosy mode full screen; turning it upright again closes it, if it opened that way (Alvin). On the Duo this only happens while it's closed. Works from Home; with rotation lock on, nothing happens, as you'd expect.
+
 - 2026-12-06: Rooms come alive with the clock (Alvin). Every room's window shows the right sky (day, night, or a made-up rainy afternoon), stars twinkle after dark, rain runs down the glass, and now and then a bird flies past. From 6 to 10am a sunbeam falls from the window across the floor with dust drifting in it. The kitchen stove steams at breakfast and dinner, the bathroom tap drips and the bath bubbles, the attic's string lights glow in the evening, a hung lantern flickers, and a sleeping cat breathes. Rain is made up, never the real weather (no location): about one afternoon in six, 1pm to 5pm, the same for everyone on that date (MadeUpWeather in Core). Effects move a few times a second, stay still with Reduce Motion and in widgets, and stop while Cosy mode rests.
 
 - 2026-12-06: Collection groups (rare cats, your regional cat, neighbourhood cats, friends' cats) show just their names, with no hint line under them (Alvin). Front camera photos are mirrored when the picture is put together, so they match the preview; the camera itself no longer mirrors. The photo screen's controls sit 20 points further in from the edges.
