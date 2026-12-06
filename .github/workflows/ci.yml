@@ -2,6 +2,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # The website, docs and Instagram tools don't touch the app, so they don't start the macOS build.
+    paths-ignore: ["site/**", "docs/**", "tools/build_site.py", "*.md"]
   workflow_dispatch:
 concurrency:
   group: ci-${{ github.ref }}
