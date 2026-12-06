@@ -77,6 +77,11 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER)) \
             archive 2>&1 | grep -E "error:|warning: .*(signing|provision|entitlement)|\*\* ARCHIVE" | tail -n 200
+      - name: Show the signed entitlements
+        run: |
+          for app in "$RUNNER_TEMP/Meowtown.xcarchive/Products/Applications/Meowtown.app" "$RUNNER_TEMP/Meowtown.xcarchive/Products/Applications/Meowtown.app/PlugIns/"*.appex; do
+            echo "== $(basename "$app")"; codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - || true
+          done
       - name: Upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
