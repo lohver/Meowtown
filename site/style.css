@@ -122,10 +122,12 @@ footer.site nav { display: flex; gap: 18px; flex-wrap: wrap; }
 @keyframes tailA { 0%, 70%, 100% { opacity: 1; } 75%, 85% { opacity: 0; } }
 @keyframes tailB { 0%, 70%, 100% { opacity: 0; } 75%, 85% { opacity: 1; } }
 
-.sleepy { position: relative; height: 90px; margin: 0 0 8px; }
-.sleeper { position: absolute; right: 8%; bottom: 0; width: 110px; height: auto; animation: breathe 3.6s ease-in-out infinite; transform-origin: bottom; }
-.z { position: absolute; right: calc(8% + 18px); bottom: 50px; font-family: "Pixelify Sans", ui-monospace, monospace; font-weight: 600; color: var(--ink2); opacity: 0; animation: zz 3.6s ease-out infinite; }
+.sleepy { position: relative; height: 110px; margin: 0 0 8px; }
+.sleeper { position: absolute; right: 8%; bottom: 0; width: 150px; height: auto; animation: breathe 3.6s ease-in-out infinite; transform-origin: bottom; }
+.z { position: absolute; right: calc(8% + 14px); bottom: 70px; font-family: "Pixelify Sans", ui-monospace, monospace; font-weight: 600; color: var(--ink2); opacity: 0; animation: zz 3.6s ease-out infinite; }
 .z2 { animation-delay: 1.2s; } .z3 { animation-delay: 2.4s; }
+.sleeper .ear { animation: earTwitch 7s steps(1) infinite; }
+@keyframes earTwitch { 0%, 88%, 92%, 100% { transform: none; } 90% { transform: translateY(1px); } }
 @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.05); } }
 @keyframes zz { 0% { opacity: 0; transform: translate(0, 0) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px) scale(1.3); } }
 

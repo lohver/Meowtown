@@ -10,12 +10,12 @@ ROOT = REVIEW or os.path.join(os.path.dirname(__file__), "..", "site")
 SIT = [".........o....o..","........obo..obo.","........obboobbo.","........obbssbbo.","........obebbebo.","........obbcpcbo.","........obbccbbo.",".......obbbbbbo..","......obbsbbcco..","......obsbbbcco..",".o...obbsbbbcco..","oso..obsbbbbcco..","obo..obbbbbbcco..","oso..obbbbbbcbo..",".obsbocccbbbcbco.","...oo.oooooooooo."]
 WALK = [".............o....o.","............obo..obo","oo..........obboobbo","oso.........obbbbbbo",".ob.ooooooooobebbebo","..obbsbbsbbbobbcpcbo","...obsbbsbbbobbccbbo","...obbbbbbbbobbbbbo.","...occcccccccbbbbo..","...ooooooooooooooo..","....o.o.....o.o.....","...o...o.....oo.....","..c.....c....cc....."]
 WALK_LEGS_B = [".....oo.....oo......","....o..o...o..o.....","...c...c..c...c....."]
-SLEEP = ["....oooooooo........","..oobbsbbsbboo.o..o.",".obbsbbsbbsbbooboobo","obbsbbsbbsbbboobbbbo","obsbbsbbsbbbbbosbbso","obbsbbsbbsbbboobbbpo","ooccccccccccooocccco","obsbbsbbsbbsbbbbbbo.",".oooooooooooooooooo."]
+SLEEP = ["..............o.........o..",".............obo.......obo.",".............obpooooooopbo.",".....ooooooo.obbbbsbsbbbbo.","...oobsbbsbbsobbbbbsbbbbbo.","..obbsbbsbbsbobobobbbobobo.",".obbbsbbsbbsbobbobbbbbobbo.",".obbbbbbbbbbbokkbbbpbbbkko.","obbbbbbbbbbbbobbccococcbbo.","obbbbbbbbbbbbbobbcccccbbo..","obooooooooooobocccoooccco..","oobsbbsbbsbccoooooooooooo..",".ooooooooooooooo..........."]
 COATS = {
   "colin":  dict(o="#3B2A2A", b="#F0A04B", s="#C8702A", c="#FFF7EE", p="#F08AA0", e="#D9661A"),
   "calico": dict(o="#3B2A2A", b="#FFF7EE", s="#E8873A", c="#FFF7EE", p="#F08AA0", e="#3B2A2A"),
   "black":  dict(o="#141114", b="#2B2730", s="#3D3744", c="#3D3744", p="#C9718A", e="#E8D44D"),
-  "grey":   dict(o="#2C2C2A", b="#9AA0A8", s="#7D848C", c="#E6E8EA", p="#F08AA0", e="#5C8A3A"),
+  "grey":   dict(o="#2C2C2A", b="#9AA0A8", s="#7D848C", c="#E6E8EA", p="#F08AA0", e="#5C8A3A", k="#F4B6C2"),
 }
 def _rects(grid, pal, only=None, skip=None, dy=0):
     out = []
@@ -57,9 +57,12 @@ def walk_svg(coat, cls):
             f'<g class="legs-b">{_rects(WALK_LEGS_B, pal, dy=10)}</g></svg>')
 
 def sleep_svg(coat, cls):
+    # Curled up asleep: closed curved eyes, blush, a little mouth, paws tucked under the chin, tail round the front.
     pal = COATS[coat]
+    ear = [row[:23] + "." * (len(row) - 23) if i < 2 else row for i, row in enumerate(SLEEP)]
+    ear_only = ["." * 23 + row[23:] if i < 2 else "." * len(row) for i, row in enumerate(SLEEP)]
     return (f'<svg class="sprite {cls}" aria-hidden="true" viewBox="0 0 {len(SLEEP[0])} {len(SLEEP)}" shape-rendering="crispEdges">'
-            f'{_rects(SLEEP, pal)}</svg>')
+            f'{_rects(ear, pal)}<g class="ear">{_rects(ear_only, pal)}</g></svg>')
 
 FISH = [(1,5,10,6,"#2F5F7A"),(2,6,8,4,"#6FB7E0"),(11,4,3,8,"#2F5F7A"),(3,7,1,1,"#FFFFFF")]
 YARN = [(3,3,10,10,"#D4537E"),(5,5,3,3,"#F4C0D1"),(8,9,4,1,"#993556"),(12,12,3,1,"#D4537E")]
