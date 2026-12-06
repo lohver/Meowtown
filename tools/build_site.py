@@ -38,12 +38,15 @@ def sit_svg(coat, cls, label=None):
     body = [row if i not in tail_rows else "....." + row[5:] for i, row in enumerate(SIT)]
     tail = ["....." if i not in tail_rows else row[:5] for i, row in enumerate(SIT)]
     tail_up = tail[1:] + ["....."]          # the same tail, one pixel higher: a little flick
+    # Eyes as in the game and the Reels: an iris pixel, a dark pupil on its inner half and a tiny highlight.
+    eye_px = [(x, 4) for x, ch in enumerate(SIT[4]) if ch == "e"]
+    eyes_open = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{pal["e"]}"/><rect x="{x+0.5}" y="{y}" width="0.5" height="1" fill="#3B2A2A"/><rect x="{x}" y="{y}" width="0.34" height="0.34" fill="#FFF6EC"/>' for x, y in eye_px)
     eyes_closed = "".join(f'<rect x="{x}" y="4.5" width="1" height="0.5" fill="{pal["o"]}"/>' for x, ch in enumerate(SIT[4]) if ch == "e")
     a = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
     return (f'<svg class="sprite {cls}" {a} viewBox="0 0 {w} {h}" shape-rendering="crispEdges">'
             f'{_rects(body, pal, skip="e")}'
             f'<g class="tail-a">{_rects(tail, pal)}</g><g class="tail-b">{_rects(tail_up, pal)}</g>'
-            f'<g class="eyes-open">{_rects(SIT, pal, only="e")}</g><g class="eyes-shut">{eyes_closed}</g></svg>')
+            f'<g class="eyes-open">{eyes_open}</g><g class="eyes-shut">{eyes_closed}</g></svg>')
 
 def walk_svg(coat, cls):
     pal = COATS[coat]
@@ -182,6 +185,7 @@ f"""<section class="hero">
 <div>
 <h2>Kind by design</h2>
 <ul>
+<li>Made to help walking and running become a habit. Your daily goal starts from how much you already walk, every walk brings something home, and a run sets off the zoomies.</li>
 <li>Your steps and health data never leave your phone. Friends see what your cat is up to, never your step count, unless you choose to share it.</li>
 <li>No rankings and no leaderboards. It's your walk, at your pace.</li>
 <li>Rest days are part of the game. Missing a day never takes anything away.</li>
