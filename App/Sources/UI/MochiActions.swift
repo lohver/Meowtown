@@ -99,54 +99,79 @@ struct BondCard: View {
     }
 }
 
-/// Playtime with a feather wand. Drag the feather; Mochi chases it.
+/// Playtime with a feather wand. Drag the feather on its stick; your cat stalks it, wiggles, then pounces.
 struct PlayView: View {
     @Environment(GameStore.self) private var game
     @Dismiss private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var feather = CGPoint(x: 260, y: 90)
-    @State private var cat = CGPoint(x: 120, y: 150)
+    @State private var cat = CGPoint(x: 110, y: 200)
+    @State private var facingLeft = false
     @State private var pounces = 0
     @State private var started = false
-    /// When the last pounce happened: the cat lands, sits a moment, then chases again.
-    @State private var pouncedAt: Date?
-    @State private var hop: CGFloat = 0
+    @State private var outOfEnergy = false
+    /// What the cat is doing: stalking the feather, crouched and wiggling, mid-pounce, or landed and resting.
+    @State private var phase: Phase = .stalk
+    @State private var phaseStart = Date()
+    @State private var pounceFrom = CGPoint.zero
+    @State private var pounceTo = CGPoint.zero
+    @State private var lastStep: Date?
     /// The cat only pounces again once you've moved the feather, so a still feather doesn't buzz on and on.
     @State private var teased = true
-    @State private var outOfEnergy = false
+    @State private var cheer: String?
+    @State private var area = CGSize(width: 340, height: 300)
+
+    enum Phase { case stalk, crouch, pounce, rest }
+
+    /// Points per second the cat trots, how close starts a crouch, and how long each part lasts.
+    static let speed: CGFloat = 130
+    static let crouchDistance: CGFloat = 90
+    static let crouchTime: TimeInterval = 0.5
+    static let pounceTime: TimeInterval = 0.32
+    static let restTime: TimeInterval = 0.9
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Drag the feather to tease \(game.catName)").font(.footnote).foregroundStyle(Theme.ink2)
+            Text("Wave the feather and \(game.catName) will stalk it, wiggle and pounce.")
+                .font(.footnote).foregroundStyle(Theme.ink2)
             Text("Playtime").font(.pixel(26)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     Theme.peach
                     Rectangle().fill(Color(hex: 0xF3D9BB)).frame(height: 70).frame(maxHeight: .infinity, alignment: .bottom)
-                    // The cat runs after the feather at a cat's pace, not glued to your finger.
                     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-                        let resting = pouncedAt.map { context.date.timeIntervalSince($0) < Self.rest } ?? false
-                        PixelSprite(grid: resting ? SpriteGrids.sit : SpriteGrids.walk, coat: game.player?.coat ?? .calico,
-                                    scale: 4, flipped: feather.x < cat.x)
-                            .position(x: cat.x, y: cat.y - hop)
-                            .onChange(of: context.date) { _, now in step(now) }
+                        let now = context.date
+                        ZStack(alignment: .topLeading) {
+                            wand(in: geo.size)
+                            catSprite(now)
+                            if let cheer {
+                                Text(cheer).font(.pixel(15, relativeTo: .callout)).foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 10))
+                                    .position(x: geo.size.width / 2, y: 24)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .onChange(of: now) { _, now in step(now) }
                     }
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(Color(hex: 0xD4537E))
-                        .position(feather)
-                        .gesture(DragGesture().onChanged { value in
-                            feather = CGPoint(x: min(max(20, value.location.x), geo.size.width - 20),
-                                              y: min(max(20, value.location.y), geo.size.height - 20))
-                            teased = true
-                            if reduceMotion { jumpToFeather() }
-                        })
-                        .accessibilityLabel(Text("Feather"))
-                        .accessibilityHint(Text("Drag to move the feather"))
                 }
+                .contentShape(Rectangle())
+                // Drag anywhere to wave the wand; the feather follows your finger.
+                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                    let moved = hypot(value.location.x - feather.x, value.location.y - feather.y) > 2
+                    feather = CGPoint(x: min(max(16, value.location.x), geo.size.width - 16),
+                                      y: min(max(16, value.location.y), geo.size.height - 30))
+                    if moved { teased = true }
+                    if reduceMotion { jumpToFeather() }
+                })
                 .clipShape(RoundedRectangle(cornerRadius: 18))
+                .onAppear { area = geo.size }
+                .accessibilityElement()
+                .accessibilityLabel(Text("Play area"))
+                .accessibilityHint(Text("Drag to wave the feather"))
+                .accessibilityAction(named: Text("Wave the feather")) { teased = true; jumpToFeather() }
             }
-            .frame(height: 300)
+            .frame(height: 320)
             HStack(spacing: 12) {
                 stat(String(localized: "Pounces"), "\(pounces)")
                 stat(String(localized: "Play energy"), String(AttributedString(localized: "^[\(game.player?.playEnergy.plays ?? 0) play](inflect: true) left").characters))
@@ -171,46 +196,115 @@ struct PlayView: View {
         }
     }
 
-    /// Points per second the cat runs, how close counts as a pounce, and how long the cat sits after one.
-    static let speed: CGFloat = 150
-    static let reach: CGFloat = 34
-    static let rest: TimeInterval = 1.2
-    @State private var lastStep: Date?
+    /// A wooden stick from the bottom corner to the feather, with a string and the feather swinging on it.
+    private func wand(in size: CGSize) -> some View {
+        let handle = CGPoint(x: size.width - 12, y: size.height + 10)
+        let tip = CGPoint(x: feather.x + (handle.x - feather.x) * 0.35, y: feather.y + (handle.y - feather.y) * 0.35 - 20)
+        return ZStack(alignment: .topLeading) {
+            Path { p in p.move(to: handle); p.addLine(to: tip) }
+                .stroke(Color(hex: 0x8A5A3A), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            Path { p in
+                p.move(to: tip)
+                p.addQuadCurve(to: feather, control: CGPoint(x: (tip.x + feather.x) / 2, y: max(tip.y, feather.y) + 14))
+            }
+            .stroke(Theme.ink.opacity(0.6), lineWidth: 1.5)
+            FeatherShape()
+                .fill(Color(hex: 0xD4537E))
+                .overlay(FeatherShape().stroke(Color(hex: 0x993556), lineWidth: 1))
+                .frame(width: 18, height: 40)
+                .rotationEffect(.degrees(Double((feather.x - tip.x) / 6)))
+                .position(x: feather.x, y: feather.y + 14)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 
-    /// Moves the cat a little towards the feather each frame. Close enough, the cat pounces once:
-    /// one hop, one tap of vibration, then a rest before chasing again.
+    private func catSprite(_ now: Date) -> some View {
+        let since = now.timeIntervalSince(phaseStart)
+        var at = cat
+        var grid = SpriteGrids.walk
+        var squash: CGFloat = 1
+        switch phase {
+        case .stalk:
+            grid = Int(since / 0.18) % 2 == 0 ? SpriteGrids.walk : IdleAnimation.walkB
+        case .crouch:
+            // Low to the ground with a bum wiggle before the pounce.
+            grid = SpriteGrids.walk
+            squash = 0.82
+            at.x += CGFloat(sin(since * 40)) * 2
+        case .pounce:
+            let p = min(1, since / Self.pounceTime)
+            at = CGPoint(x: pounceFrom.x + (pounceTo.x - pounceFrom.x) * p,
+                         y: pounceFrom.y + (pounceTo.y - pounceFrom.y) * p - CGFloat(sin(p * .pi)) * 40)
+            grid = IdleAnimation.walkB
+        case .rest:
+            grid = IdleAnimation.happy(SpriteGrids.sit)
+        }
+        return PixelSprite(grid: grid, coat: game.player?.coat ?? .calico, scale: 4, flipped: facingLeft)
+            .scaleEffect(x: 1, y: squash, anchor: .bottom)
+            .position(at)
+            .accessibilityHidden(true)
+    }
+
+    private func setPhase(_ next: Phase, _ now: Date) {
+        phase = next
+        phaseStart = now
+    }
+
     private func step(_ now: Date) {
         defer { lastStep = now }
         guard let last = lastStep else { return }
         let dt = min(now.timeIntervalSince(last), 0.1)
-        if let at = pouncedAt {
-            let since = now.timeIntervalSince(at)
-            hop = since < 0.3 ? CGFloat(sin(since / 0.3 * .pi)) * 18 : 0
-            if since < Self.rest { return }
+        let since = now.timeIntervalSince(phaseStart)
+        let dx = feather.x - cat.x, dy = (feather.y + 20) - cat.y
+        let distance = max(0.001, (dx * dx + dy * dy).squareRoot())
+        switch phase {
+        case .stalk:
+            if abs(dx) > 4 { facingLeft = dx < 0 }
+            if distance < Self.crouchDistance && teased {
+                setPhase(.crouch, now)
+                Haptics.tap()
+                return
+            }
+            // Trot after the feather, then wait a little way off if it stays still.
+            let stopAt: CGFloat = teased ? 20 : 60
+            let move = min(max(0, distance - stopAt), Self.speed * CGFloat(dt))
+            cat = CGPoint(x: cat.x + dx / distance * move, y: min(cat.y + dy / distance * move, area.height - 30))
+        case .crouch:
+            if since >= Self.crouchTime {
+                pounceFrom = cat
+                pounceTo = CGPoint(x: feather.x - (facingLeft ? -18 : 18), y: min(feather.y + 24, area.height - 30))
+                setPhase(.pounce, now)
+            }
+        case .pounce:
+            if since >= Self.pounceTime {
+                cat = pounceTo
+                landed(now)
+            }
+        case .rest:
+            if since >= Self.restTime { setPhase(.stalk, now) }
         }
-        let dx = feather.x - cat.x, dy = feather.y - cat.y
-        let distance = (dx * dx + dy * dy).squareRoot()
-        if distance < Self.reach {
-            if teased { pounce(now) }
-            return
-        }
-        let move = min(distance - Self.reach * 0.5, Self.speed * CGFloat(dt))
-        cat = CGPoint(x: cat.x + dx / distance * move, y: cat.y + dy / distance * move)
     }
 
-    private func pounce(_ now: Date) {
+    private func landed(_ now: Date) {
         teased = false
         pounces += 1
-        pouncedAt = now
-        Haptics.tap()
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        setPhase(.rest, now)
+        let lines = [String(localized: "Got it!"), String(localized: "Pounce!"), String(localized: "So quick!"),
+                     String(localized: "Again, again!"), String(localized: "Gotcha!")]
+        withAnimation { cheer = lines[pounces % lines.count] }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation { cheer = nil }
+        }
     }
 
     /// With Reduce Motion, the cat appears beside the feather and pounces, without running across.
     private func jumpToFeather() {
-        let now = Date()
-        if let at = pouncedAt, now.timeIntervalSince(at) < Self.rest { return }
-        cat = CGPoint(x: feather.x - Self.reach * 0.8, y: feather.y)
-        pounce(now)
+        guard teased, phase != .rest else { return }
+        cat = CGPoint(x: feather.x - 30, y: min(feather.y + 24, area.height - 30))
+        landed(Date())
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
@@ -220,6 +314,17 @@ struct PlayView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+}
+
+/// A long, soft feather.
+struct FeatherShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.midX, y: r.maxY), control: CGPoint(x: r.maxX + r.width * 0.3, y: r.midY))
+        p.addQuadCurve(to: CGPoint(x: r.midX, y: r.minY), control: CGPoint(x: r.minX - r.width * 0.3, y: r.midY))
+        return p
     }
 }
 
@@ -235,11 +340,11 @@ struct DressUpView: View {
             Group {
                 if fold.isOpen {
                     // As on the board (DuoC): your cat large on the left, the outfits on the right.
-                    HStack(alignment: .top, spacing: fold.foldWidth) {
+                    FoldColumns {
                         preview(height: nil).padding(16)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } trailing: {
                         ScrollView { choices.padding(16) }
-                            .frame(maxWidth: .infinity)
                     }
                 } else {
                     ScrollView {

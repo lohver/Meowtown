@@ -17,3 +17,26 @@ final class FoldTests: XCTestCase {
         XCTAssertFalse(FoldInfo.fold(from: [CGRect(x: 0, y: 300, width: 626, height: 48)]).isOpen)
     }
 }
+
+final class FoldColumnTests: XCTestCase {
+    func testColumnsMeetTheFoldWhereverItIs() {
+        // The system bar takes the right edge, so the fold isn't in the middle of the space.
+        let division = CGRect(x: 421, y: 0, width: 48, height: 626)
+        let widths = FoldColumns<EmptyView, EmptyView>.widths(frame: CGRect(x: 16, y: 0, width: 765, height: 300), division: division)
+        XCTAssertEqual(widths?.0, 405)
+        XCTAssertEqual(widths?.1, 312)
+    }
+
+    func testSeatedDuoHasACrease() {
+        let info = FoldInfo.fold(from: [CGRect(x: 0, y: 440, width: 626, height: 20)], active: [CGRect(x: 0, y: 440, width: 626, height: 20)])
+        XCTAssertFalse(info.isOpen)
+        XCTAssertTrue(info.isSeated)
+        XCTAssertEqual(info.crease?.height, 48)
+    }
+
+    func testBookIsOpenAndHalfOpen() {
+        let fold = CGRect(x: 421, y: 0, width: 48, height: 626)
+        XCTAssertTrue(FoldInfo.fold(from: [fold], active: [fold]).isBook)
+        XCTAssertFalse(FoldInfo.fold(from: [fold], active: []).isBook)
+    }
+}

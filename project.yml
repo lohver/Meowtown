@@ -59,6 +59,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         CKSharingSupported: true
+        # So the postcard can go straight to an Instagram story once Meowtown has a Meta app ID.
+        LSApplicationQueriesSchemes: [instagram-stories]
         # Silent pushes from CloudKit when a friend's cat visits or mail arrives, so friends catch up in the background.
         UIBackgroundModes: [remote-notification]
         NSAlarmKitUsageDescription: Meowtown uses alarms only for the wake-up alarm you set, so your cat can wake you up.

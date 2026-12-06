@@ -92,11 +92,16 @@ final class CloudKitFriendsService: FriendsService {
         // Anyone with your link can join, so you share it with people you know. You can remove anyone, any time.
         share.publicPermission = .readWrite
         let result = try await privateDB.modifyRecords(saving: [share], deleting: [])
-        guard case .success(let saved)? = result.saveResults[shareID], let url = (saved as? CKShare)?.url else {
+        switch result.saveResults[shareID] {
+        case .success(let saved)?:
+            guard let url = (saved as? CKShare)?.url else { throw FriendsError.unavailable }
+            return InviteLink.branded(from: url) ?? url
+        case .failure(let error)?:
+            Log.app.error("Invite not made: \(error.localizedDescription, privacy: .public)")
+            throw error
+        case nil:
             throw FriendsError.unavailable
         }
-        // Players share meowtown.app/join#<code>; the join page forwards to iCloud, which opens Meowtown.
-        return InviteLink.branded(from: url) ?? url
     }
 
     func remove(_ friendID: String) async throws {

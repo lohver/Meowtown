@@ -85,14 +85,17 @@ final class DuoTests: XCTestCase {
         check("home")
         let scenes = app.descendants(matching: .any).matching(identifier: "roomScene")
         XCTAssertGreaterThanOrEqual(scenes.count, 2, "Two rooms side by side")
-        // As on the board (Duo1): the rooms join edge to edge across the whole width.
-        let root = rootFrame
-        XCTAssertLessThan(scenes.element(boundBy: 0).frame.minX, root.minX + 2, "Rooms start at the left edge")
-        XCTAssertGreaterThan(scenes.element(boundBy: 1).frame.maxX, root.maxX - 2, "Rooms reach the right edge")
-        for name in ["Decorate", "Cosy mode, full screen", "Activity", "Me"] {
+        // Each room is framed in its own half, like the phone (Alvin): one on each side of the fold.
+        let fold = foldStrip()
+        XCTAssertLessThanOrEqual(scenes.element(boundBy: 0).frame.maxX, fold.minX + 1, "First room in the left half")
+        XCTAssertGreaterThanOrEqual(scenes.element(boundBy: 1).frame.minX, fold.maxX - 1, "Second room in the right half")
+        for name in ["Activity", "Me"] {
             let button = app.buttons[name]
             XCTAssertTrue(button.exists, "\(name) in the header")
-            XCTAssertGreaterThan(button.frame.minX, foldStrip().maxX, "\(name) sits in the right half")
+            XCTAssertGreaterThan(button.frame.minX, fold.maxX, "\(name) sits top right")
+        }
+        for name in ["Decorate", "Cosy mode, full screen"] {
+            XCTAssertTrue(app.buttons[name].exists, "\(name) on the room, as on the phone")
         }
     }
 

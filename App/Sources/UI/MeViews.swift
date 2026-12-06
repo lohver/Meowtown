@@ -12,13 +12,13 @@ struct MeView: View {
         Group {
             if fold.isOpen {
                 // Open Duo: you, your cat and this week on one side; the full menu on the other.
-                HStack(alignment: .top, spacing: fold.foldWidth) {
+                FoldColumns {
                     List {
                         profileSection
                         Section { HistoryView.Week() }
                     }
-                    .frame(maxWidth: .infinity)
-                    List { menuSection }.frame(maxWidth: .infinity)
+                } trailing: {
+                    List { menuSection }
                 }
             } else {
                 List {

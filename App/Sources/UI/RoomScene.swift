@@ -29,6 +29,16 @@ enum SceneCache {
         images[rects] = image
         return image
     }
+
+    /// The colour at the middle of the top row and of the bottom row: the wall and the floor,
+    /// so a room can carry on past its picture to fill a taller screen.
+    static func edgeColours(_ rects: [PixelRect]) -> (top: UInt32, bottom: UInt32) {
+        func colour(atY y: Int) -> UInt32 {
+            let x = SceneArt.width / 2
+            return rects.last { x >= $0.x && x < $0.x + $0.w && y >= $0.y && y < $0.y + $0.h }?.rgb ?? 0xF3E3C8
+        }
+        return (colour(atY: 1), colour(atY: SceneArt.height - 2))
+    }
 }
 
 /// A short reaction in the room after a pet or a treat. Lives here because the widget shares this file.
@@ -97,16 +107,17 @@ struct RoomScene: View {
                 } else {
                     // A few small idle moments at four frames a second: blinking, visitors blinking in their own
                     // time, and sleepy z's. A pet or a treat runs smoother while the hearts float up.
-                    TimelineView(.periodic(from: .now, by: reaction == nil ? 0.25 : 1.0 / 12)) { context in
+                    TimelineView(.periodic(from: .now, by: Self.frameTime(reaction: reaction, pose: pose))) { context in
                         let t = context.date.timeIntervalSinceReferenceDate
                         guestCats(at: s, t: t)
                         if showsCat {
                             if let reaction, reaction.isShowing(at: context.date) {
                                 let elapsed = context.date.timeIntervalSince(reaction.at)
-                                happyCat(at: s, bob: Int(elapsed / 0.3) % 2 == 0)
-                                hearts(at: s, elapsed: elapsed)
+                                let spot = appearance(at: t, blink: false)
+                                happyCat(at: s, bob: Int(elapsed / 0.3) % 2 == 0, spot: spot)
+                                hearts(at: s, elapsed: elapsed, spot: spot.at)
                             } else {
-                                cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75))
+                                cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75), time: t)
                             }
                         }
                     }
@@ -136,46 +147,127 @@ struct RoomScene: View {
         }
     }
 
+    /// The cat at a moment in time. Asleep at night and in the bedroom; otherwise wandering about (IdleBehaviour):
+    /// sitting, trotting to a new spot, looking round, loafing, napping or standing for a stretch.
     @ViewBuilder
-    private func cat(at s: CGFloat, blink: Bool, tick: Int) -> some View {
-        let sprite = blink && pose == .sitting ? IdleAnimation.blinking(grid) : grid
-        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
-            .offset(x: catPosition.x * s, y: catPosition.y * s)
-        if pose == .sleeping {
+    private func cat(at s: CGFloat, blink: Bool, tick: Int, time: TimeInterval? = nil) -> some View {
+        let look = appearance(at: time, blink: blink)
+        PixelSprite(grid: look.grid, coat: coat, scale: 4 * s, flipped: look.flipped,
+                    outfits: look.grid == SpriteGrids.sit || look.grid == IdleAnimation.blinking(SpriteGrids.sit) ? outfits : [])
+            .offset(x: look.at.x * s, y: look.at.y * s)
+        if look.sleeping {
             let rise = CGFloat(tick % 4) * 3
             Text("z")
                 .font(.pixel(14 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
-                .offset(x: (catPosition.x + 76) * s, y: (catPosition.y - 14 - rise) * s)
+                .offset(x: (look.at.x + 76) * s, y: (look.at.y - 14 - rise) * s)
                 .accessibilityHidden(true)
+        }
+    }
+
+    private struct Look {
+        var grid: [String]
+        var at: CGPoint
+        var flipped = false
+        var sleeping = false
+    }
+
+    /// Which sprite, where and which way, on the 320 x 240 grid.
+    private func appearance(at time: TimeInterval?, blink: Bool) -> Look {
+        let base = catPosition
+        guard pose == .sitting, let time else {
+            let sprite = blink && pose == .sitting ? IdleAnimation.blinking(grid) : grid
+            return Look(grid: sprite, at: base, sleeping: pose == .sleeping)
+        }
+        let state = IdleBehaviour.state(at: time)
+        let range = floorRange
+        let x = range.lowerBound + (range.upperBound - range.lowerBound) * state.x
+        switch state.kind {
+        case .walk:
+            return Look(grid: state.frame == 0 ? SpriteGrids.walk : IdleAnimation.walkB,
+                        at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft)
+        case .stretch:
+            return Look(grid: SpriteGrids.walk, at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft)
+        case .loaf:
+            return Look(grid: blink ? SpriteGrids.sleep : IdleAnimation.loaf, at: CGPoint(x: x, y: base.y + 28),
+                        flipped: state.facingLeft)
+        case .nap:
+            return Look(grid: SpriteGrids.sleep, at: CGPoint(x: x, y: base.y + 28), flipped: state.facingLeft, sleeping: true)
+        case .sit, .lookAround:
+            return Look(grid: blink ? IdleAnimation.blinking(SpriteGrids.sit) : SpriteGrids.sit,
+                        at: CGPoint(x: x, y: base.y), flipped: state.facingLeft)
+        }
+    }
+
+    /// Where on the floor the cat wanders, as the left edge of the sprite.
+    private var floorRange: ClosedRange<CGFloat> {
+        switch room {
+        case .bathroom: return 60...190
+        case .attic: return 70...200
+        default: return 40...200
         }
     }
 
     /// Eyes closed in a happy line, bobbing a pixel up and down as the cat purrs or munches.
     @ViewBuilder
-    private func happyCat(at s: CGFloat, bob: Bool) -> some View {
-        let sprite = pose == .sitting ? IdleAnimation.happy(grid) : grid
-        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, outfits: pose == .sitting ? outfits : [])
-            .offset(x: catPosition.x * s, y: (catPosition.y - (bob ? 1 : 0)) * s)
+    private func happyCat(at s: CGFloat, bob: Bool, spot: Look) -> some View {
+        // A pet or a treat brings the cat to sit up, eyes closed happily, wherever they were.
+        let sitting = pose == .sitting
+        let sprite = sitting ? IdleAnimation.happy(SpriteGrids.sit) : grid
+        let y = sitting ? catPosition.y : spot.at.y
+        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, flipped: spot.flipped, outfits: sitting ? outfits : [])
+            .offset(x: spot.at.x * s, y: (y - (bob ? 1.5 : 0)) * s)
+        if reaction?.kind == .purr {
+            Text("prrr")
+                .font(.pixel(10 * s * 2, relativeTo: .caption))
+                .foregroundStyle(Theme.ink2.opacity(bob ? 0.9 : 0.6))
+                .offset(x: (spot.at.x - 30) * s, y: (y + 8) * s)
+                .accessibilityHidden(true)
+        }
     }
 
     /// Little pixel hearts floating up from the cat, one after another.
     @ViewBuilder
-    private func hearts(at s: CGFloat, elapsed: TimeInterval?) -> some View {
-        let count = reaction?.kind == .purr ? 3 : 1
+    private func hearts(at s: CGFloat, elapsed: TimeInterval?, spot: CGPoint? = nil) -> some View {
+        let at = spot ?? catPosition
+        let y = pose == .sitting ? catPosition.y : at.y
+        let purr = reaction?.kind == .purr
+        // A treat drops in from above first, then gets munched.
+        if !purr, let elapsed, elapsed < 0.6 {
+            Image(systemName: "fish.fill")
+                .font(.system(size: 9 * s * 2))
+                .foregroundStyle(Color(hex: 0x4A86C8))
+                .offset(x: (at.x + 40) * s, y: (y - 40 + CGFloat(elapsed / 0.6) * 44) * s)
+                .accessibilityHidden(true)
+        }
+        if !purr, let elapsed, elapsed >= 0.6, elapsed < 1.6 {
+            Text("nom")
+                .font(.pixel(10 * s * 2, relativeTo: .caption))
+                .foregroundStyle(Theme.ink2)
+                .offset(x: (at.x + 66) * s, y: (y + 2 - CGFloat((elapsed - 0.6) * 10)) * s)
+                .accessibilityHidden(true)
+        }
+        let count = purr ? 5 : 2
+        let delay = purr ? 0.0 : 0.7
         ForEach(0..<count, id: \.self) { i in
-            let local = (elapsed ?? 0.6) - Double(i) * 0.45
-            if local >= 0, local < 1.5 {
-                PixelSprite(grid: IdleAnimation.heart, coat: coat, scale: 2 * s)
-                    .opacity(elapsed == nil ? 1 : 1 - local / 1.5)
-                    .offset(x: (catPosition.x + 34 + CGFloat(i) * 12) * s,
-                            y: (catPosition.y - 8 - CGFloat(local) * 28) * s)
+            let local = (elapsed ?? 0.6) - delay - Double(i) * 0.3
+            if local >= 0, local < 1.4 {
+                PixelSprite(grid: IdleAnimation.heart, coat: coat, scale: (i % 2 == 0 ? 2 : 1.5) * s)
+                    .opacity(elapsed == nil ? 1 : 1 - local / 1.4)
+                    .offset(x: (at.x + 30 + CGFloat((i * 13) % 34) + CGFloat(sin(local * 6)) * 3) * s,
+                            y: (y - 6 - CGFloat(local) * 34) * s)
                     .accessibilityHidden(true)
             }
         }
     }
 
-    private var rects: [PixelRect] {
+    /// Faster frames while something is moving: a walk, or hearts floating up.
+    static func frameTime(reaction: CatReaction?, pose: CatPose) -> TimeInterval {
+        if reaction != nil { return 1.0 / 15 }
+        return pose == .sitting ? 1.0 / 8 : 0.25
+    }
+
+    var rects: [PixelRect] {
         switch room {
         case .kitchen: return SceneArt.kitchen
         case .bedroom: return SceneArt.bedroom
@@ -316,4 +408,19 @@ enum IdleAnimation {
 
     /// A tiny heart in the coat's pink.
     static let heart = ["pp.pp", "ppppp", ".ppp.", "..p.."]
+
+    /// The walking legs mid-stride, to alternate with SpriteGrids.walk.
+    static let walkB: [String] = Array(SpriteGrids.walk.prefix(10)) + [
+        ".....oo.....oo......",
+        "....o..o...o..o.....",
+        "...c...c..c...c.....",
+    ]
+
+    /// Lying down awake: the curled-up shape with eyes open.
+    static let loaf: [String] = SpriteGrids.sleep.enumerated().map { i, row in
+        guard i == 4 else { return row }
+        var chars = Array(row)
+        if chars.count > 18 { chars[15] = "e"; chars[18] = "e" }
+        return String(chars)
+    }
 }

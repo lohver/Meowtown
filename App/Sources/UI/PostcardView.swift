@@ -20,6 +20,14 @@ struct PostcardView: View {
                             Label("Share postcard", systemImage: "square.and.arrow.up")
                         }
                         .buttonStyle(PrimaryButtonStyle())
+                        if InstagramStories.isAvailable, let uiImage {
+                            Button {
+                                Task { if !(await InstagramStories.share(uiImage)) { message = String(localized: "Instagram couldn't be opened.") } }
+                            } label: {
+                                Label("Add to your Instagram story", systemImage: "camera.circle")
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
                     }
                     Button {
                         Task { if let uiImage { message = await PhotoSaver.save(uiImage) } }

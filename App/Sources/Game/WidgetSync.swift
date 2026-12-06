@@ -19,7 +19,7 @@ enum WidgetSync {
         let next = game.nextFind
         return WalkActivityAttributes.ContentState(steps: game.today.total, goal: game.goal.target,
                                                    nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
-                                                   isRunning: game.isRunningNow)
+                                                   isRunning: game.isRunningNow, updatedAt: Date())
     }
 
     static func update(from game: GameStore) {

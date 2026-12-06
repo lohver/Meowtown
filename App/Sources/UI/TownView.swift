@@ -24,10 +24,10 @@ struct TownView: View {
     /// Cards sit in either half, never on the fold; the map may cross it because it pans.
     private var duoBody: some View {
         let town = game.town
-        let gap = (fold.division?.width ?? FoldInfo.width) / 2 + 16
-        return GeometryReader { geo in
-            let half = (geo.size.width / 2) - gap - 16
-            ZStack {
+        let leadingWidth = max(0, fold.leadingWidth - 32)
+        let trailingWidth = max(0, fold.trailingWidth - 32)
+        return ZStack {
+                // The map fills the whole screen, under the system bar too; cards float in each half.
                 mapScroll(town).ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -50,11 +50,12 @@ struct TownView: View {
                         .buttonStyle(SecondaryButtonStyle())
                     }
                 }
-                .frame(width: max(0, half), alignment: .leading)
+                .frame(width: leadingWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.leading, 16).padding(.vertical, 16)
 
                 VStack(alignment: .trailing, spacing: 12) {
+                    HeaderButtons()
                     let open = (game.player?.projects ?? []).filter { !$0.isFinished }
                     if !open.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -90,12 +91,11 @@ struct TownView: View {
                     zoomButtons
                     Spacer()
                 }
-                .frame(width: max(0, min(half, 300)))
+                .frame(width: min(trailingWidth, 340))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(.trailing, 16).padding(.top, 16).padding(.bottom, 80)
-            }
         }
-        .background(Color(hex: 0xE9EEF6))
+        .background(Color(hex: 0xE9EEF6).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }
 

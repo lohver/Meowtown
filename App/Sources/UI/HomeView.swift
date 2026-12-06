@@ -36,7 +36,9 @@ struct HomeView: View {
                                  onBell: { showingActivity = true }, onMe: { showingMe = true }) {
                         Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
                     }
-                    roomView(current, mochiRoom: mochiRoom)
+                    // Seated on a desk, the room stays on the top half and the rest starts below the crease.
+                    roomView(current, mochiRoom: mochiRoom).aboveCrease()
+                    CreaseGap()
                     RoomBar(rooms: game.rooms, current: Binding(get: { current }, set: { viewing = $0 }),
                             mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
                     dayCards
@@ -107,6 +109,12 @@ struct HomeView: View {
                       cornerRadius: joined ? 0 : 18)
                 .accessibilityIdentifier("roomScene")
                 .onTapGesture { if room == mochiRoom { openActions() } }
+                // Press and hold on the room to give a head rub, as the product rules describe.
+                .onLongPressGesture(minimumDuration: 0.35) {
+                    guard room == mochiRoom else { return }
+                    game.cuddle()
+                    if game.player?.purrHaptics ?? true { Haptics.purr() }
+                }
                 .gesture(DragGesture(minimumDistance: 30).onEnded { value in
                     if !actionsOpen { swipe(value.translation.width, from: room) }
                 })
@@ -192,7 +200,7 @@ struct HomeView: View {
             if game.isDayOne {
                 ColinWelcome()
             } else if current == mochiRoom || fold.isOpen {
-                Label("Tap \(game.catName) to pet or play", systemImage: "hand.tap")
+                Label("Tap \(game.catName) to play, or hold for a head rub", systemImage: "hand.tap")
                     .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
             }
         }
@@ -215,45 +223,20 @@ struct HomeView: View {
         return ListFormatter.localizedString(byJoining: names)
     }
 
-    /// The open Duo, as on the board (Duo1 and DuoM): the header across the top with the room buttons beside the bell,
-    /// two neighbouring rooms joined edge to edge across the whole width, then the cards in either half.
-    /// The scene may cross the fold; every button and card stays in a half.
+    /// The open Duo: the header across the top, then each half laid out like the phone. Mochi's room on the left
+    /// with the room bar and today's walk under it; the room next door (or the next one to build) on the right with
+    /// visitors and friends under it. Both rooms are framed and carry their own buttons, as on the phone (Alvin).
     @ViewBuilder private func openDuo(current: RoomKind, mochiRoom: RoomKind) -> some View {
         let rooms = pair(for: current)
         let mochiShown = rooms.contains(mochiRoom)
         VStack(alignment: .leading, spacing: 14) {
             ScreenHeader(subtitle: stepsLine, title: pairTitle(current),
-                         onBell: { showingActivity = true }, onMe: { showingMe = true },
-                         extras: AnyView(duoHeaderButtons(rooms))) {
+                         onBell: { showingActivity = true }, onMe: { showingMe = true }) {
                 Image(systemName: "pawprint.fill").imageScale(.small).accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
-            GeometryReader { geo in
-                // The rooms meet at a wall with a doorway that sits on the fold, so nothing you can tap is on it.
-                let wall = fold.foldWidth
-                let width = (geo.size.width - wall) / 2
-                HStack(alignment: .bottom, spacing: 0) {
-                    roomView(rooms[0], mochiRoom: mochiRoom, joined: true)
-                        .frame(width: width, height: width * 0.75)
-                    DoorwayWall(height: width * 0.75)
-                        .frame(width: wall, height: width * 0.75)
-                    if rooms.count > 1 {
-                        roomView(rooms[1], mochiRoom: mochiRoom, joined: true)
-                            .frame(width: width, height: width * 0.75)
-                    } else {
-                        // Only the bottom of the scene shows, so the card fits that part rather than the whole room.
-                        NextRoomCard { showingHouse = true }
-                            .padding(16)
-                            .frame(width: width, height: min(width * 0.75, Self.duoSceneHeight))
-                    }
-                }
-                // The board shows the middle of each room: floor to the top of the window.
-                .frame(height: geo.size.height, alignment: .bottom)
-                .clipped()
-            }
-            .frame(height: Self.duoSceneHeight)
-            FoldSplit {
+            FoldColumns {
                 VStack(alignment: .leading, spacing: 14) {
+                    roomView(rooms[0], mochiRoom: mochiRoom)
                     RoomBar(rooms: pairs.map { $0[0] }, current: Binding(get: { rooms[0] }, set: { viewing = $0 }),
                             mochiRoom: mochiRoom, catName: game.catName) { showingHouse = true }
                     if actionsOpen && mochiShown {
@@ -265,6 +248,12 @@ struct HomeView: View {
                 }
             } trailing: {
                 VStack(alignment: .leading, spacing: 14) {
+                    if rooms.count > 1 {
+                        roomView(rooms[1], mochiRoom: mochiRoom)
+                    } else {
+                        NextRoomCard { showingHouse = true }
+                            .aspectRatio(4 / 3, contentMode: .fit)
+                    }
                     if actionsOpen && mochiShown {
                         ActionBar(message: $bubble, onPlay: {}, onDressUp: {}, onPhoto: {}, onClose: {}, part: .talk)
                     } else {
@@ -272,48 +261,8 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
         }
-        .padding(.top, 16)
-    }
-
-    /// The wall between two rooms on the open Duo, with an open doorway Mochi walks through.
-    private struct DoorwayWall: View {
-        var height: CGFloat
-        var body: some View {
-            ZStack(alignment: .bottom) {
-                Color(hex: 0x8A5A3A)
-                Color(hex: 0xC99A6B).frame(width: 30, height: height * 0.52)   // the doorway
-                Color(hex: 0xB07A4F).frame(height: height * 0.12)              // the floor through it
-            }
-            .accessibilityHidden(true)
-        }
-    }
-
-    /// About the height the board gives the rooms on the open Duo's 626-point-tall screen.
-    static let duoSceneHeight: CGFloat = 250
-
-    /// Decorate (and Cook when the kitchen is showing) and Cosy mode, in the header on the open Duo.
-    private func duoHeaderButtons(_ rooms: [RoomKind]) -> some View {
-        HStack(spacing: 8) {
-            if rooms.contains(.livingRoom) {
-                headerButton("sofa", String(localized: "Decorate")) { showingDecorate = true }
-            }
-            if rooms.contains(.kitchen) {
-                headerButton("frying.pan", String(localized: "Cook treats")) { showingKitchen = true }
-            }
-            headerButton("arrow.up.left.and.arrow.down.right", String(localized: "Cosy mode, full screen")) { showingCosy = true }
-        }
-    }
-
-    private func headerButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.ink)
-                .frame(width: Theme.touch, height: Theme.touch)
-                .background(Theme.card, in: Circle())
-        }
-        .accessibilityLabel(Text(label))
+        .padding(16)
     }
 
     private func openActions() {
@@ -355,25 +304,32 @@ struct MilestoneBar: View {
         VStack(spacing: 6) {
             GeometryReader { geo in
                 let w = geo.size.width
+                let filled = min(1, max(0, progress))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.softFill)
-                    Capsule().fill(Theme.walk).frame(width: max(8, w * min(1, max(0, progress))))
+                    Capsule().fill(Theme.walk).frame(width: max(12, w * filled))
+                    // A small dot at each find along the bar: filled white once you've passed it.
                     ForEach(thresholds.dropLast(), id: \.steps) { t in
-                        Rectangle().fill(Theme.ink2.opacity(0.45))
-                            .frame(width: 1.5, height: 14)
-                            .offset(x: w * fraction(t) - 0.75)
+                        let reached = filled >= fraction(t)
+                        Circle()
+                            .fill(reached ? Color.white : Theme.ink2.opacity(0.28))
+                            .frame(width: 6, height: 6)
+                            .offset(x: w * fraction(t) - 3)
                     }
                 }
             }
-            .frame(height: 10)
+            .frame(height: 12)
             GeometryReader { geo in
                 ForEach(Array(thresholds.enumerated()), id: \.element.steps) { i, t in
-                    let last = i == thresholds.count - 1
-                    Text(label(t))
-                        .font(.caption).foregroundStyle(Theme.ink2)
-                        .fixedSize()
-                        .frame(width: geo.size.width, alignment: last ? .trailing : .leading)
-                        .offset(x: last ? 0 : max(0, geo.size.width * fraction(t) - 22))
+                    if i == thresholds.count - 1 {
+                        // The goal's label ends with the bar.
+                        Text(label(t)).font(.caption).foregroundStyle(Theme.ink2).fixedSize()
+                            .frame(width: geo.size.width, height: 16, alignment: .trailing)
+                    } else {
+                        // Each find's label sits centred under its dot.
+                        Text(label(t)).font(.caption).foregroundStyle(Theme.ink2).fixedSize()
+                            .position(x: geo.size.width * fraction(t), y: 8)
+                    }
                 }
             }
             .frame(height: 16)

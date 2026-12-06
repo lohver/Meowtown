@@ -91,8 +91,9 @@ struct ActivityView: View {
         Group {
             if fold.isOpen {
                 // Open Duo, as on the board (DuoL): what happened on the left, the selected moment on the right.
-                HStack(alignment: .top, spacing: fold.foldWidth) {
-                    list.frame(maxWidth: .infinity)
+                FoldColumns {
+                    list
+                } trailing: {
                     Group {
                         if let mail = friends.inbox.first(where: { $0.id == (selected ?? friends.inbox.first?.id) }) {
                             detail(mail)
@@ -101,7 +102,6 @@ struct ActivityView: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
-                    .frame(maxWidth: .infinity)
                 }
             } else {
                 list
@@ -250,8 +250,9 @@ struct FriendsListView: View {
     var body: some View {
         if fold.isOpen {
             // Open Duo: friends on one side, the selected friend on the other.
-            HStack(spacing: fold.foldWidth) {
-                list.frame(maxWidth: .infinity)
+            FoldColumns(alignment: .center) {
+                list
+            } trailing: {
                 Group {
                     if let id = selected ?? friends.friends.first?.id {
                         FriendProfileView(friendID: id).id(id)
@@ -260,7 +261,6 @@ struct FriendsListView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
             .background(Theme.cream)
             .boardTitle(Text("Friends"), kicker: Text("^[\(friends.friends.count) friend](inflect: true)"))
@@ -282,14 +282,15 @@ struct FriendsListView: View {
             }
             newsSection
             friendsSection
-            Section {
-                Button { adding = true } label: { Label("Add a friend", systemImage: "person.badge.plus") }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
         }
         .scrollContentBackground(.hidden)
+        // Under the list rather than in it, so the button's outline isn't clipped by the list's rounded rows.
+        .safeAreaInset(edge: .bottom) {
+            Button { adding = true } label: { Label("Add a friend", systemImage: "person.badge.plus") }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.horizontal, 20).padding(.vertical, 10)
+                .background(Theme.cream)
+        }
         .background(Theme.cream)
         .refreshable { await friends.refresh() }
         .navigationDestination(item: $visiting) { VisitView(friendID: $0) }

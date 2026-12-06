@@ -25,11 +25,10 @@ struct HouseView: View {
         NavigationStack {
             Group {
                 if fold.isOpen {
-                    HStack(alignment: .top, spacing: fold.foldWidth) {
+                    FoldColumns {
                         ScrollView { overview.padding(16) }
-                            .frame(maxWidth: .infinity)
+                    } trailing: {
                         ScrollView { previewPane.padding(16) }
-                            .frame(maxWidth: .infinity)
                     }
                 } else {
                     ScrollView { overview.padding(16) }

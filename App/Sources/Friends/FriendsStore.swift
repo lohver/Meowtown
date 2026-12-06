@@ -77,8 +77,14 @@ final class FriendsStore {
     }
 
     static func message(for error: Error) -> String? {
-        if let ck = error as? CKError, [.networkUnavailable, .networkFailure, .serviceUnavailable].contains(ck.code) {
-            return FriendsError.offline.errorDescription
+        if let ck = error as? CKError {
+            if [.networkUnavailable, .networkFailure, .serviceUnavailable].contains(ck.code) {
+                return FriendsError.offline.errorDescription
+            }
+            if ck.code == .notAuthenticated { return FriendsError.notSignedIn.errorDescription }
+            if ck.code == .quotaExceeded { return String(localized: "Your iCloud storage is full. Free up a little space in Settings to add friends.") }
+            // Anything else: say so plainly, with iCloud's own number so it can be looked up.
+            return String(localized: "iCloud didn't accept that just now (code \(ck.code.rawValue)). Please try again in a little while.")
         }
         return (error as? LocalizedError)?.errorDescription ?? FriendsError.unavailable.errorDescription
     }

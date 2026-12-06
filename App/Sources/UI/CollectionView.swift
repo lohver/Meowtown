@@ -15,10 +15,14 @@ struct CollectionView: View {
     var body: some View {
         if fold.isOpen {
             // Open Duo: the grid on one side, the selected cat or souvenir on the other.
-            HStack(alignment: .top, spacing: fold.foldWidth) {
+            FoldColumns {
                 ScrollView { grid.padding(.leading, 16).padding(.vertical, 16) }
-                    .frame(maxWidth: .infinity)
-                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } trailing: {
+                // The bell and your picture sit top right on every screen of the open Duo.
+                VStack(alignment: .trailing, spacing: 0) {
+                    HeaderButtons().padding(.top, 16).padding(.trailing, 16)
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
             }
             .background(Theme.cream)
         } else {
@@ -29,7 +33,8 @@ struct CollectionView: View {
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ScreenHeader(subtitle: String(localized: "Everything \(game.catName) found"), title: String(localized: "Collection")) { EmptyView() }
+            ScreenHeader(subtitle: String(localized: "Everything \(game.catName) found"), title: String(localized: "Collection"),
+                         showsButtons: !fold.isOpen) { EmptyView() }
             Picker(String(localized: "Show"), selection: $tab) {
                 Text("Cats").tag(0)
                 Text("Souvenirs").tag(1)

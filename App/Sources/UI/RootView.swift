@@ -30,10 +30,10 @@ struct RootView: View {
         .tint(Theme.ink)
         // On the open Duo the tabs sit in the right half, as on the board, never across the fold.
         .overlay(alignment: .bottomTrailing) {
-            if let division = fold.division {
+            if fold.isOpen {
                 // Centred in the right half.
                 DuoTabBar(tab: $tab)
-                    .frame(width: division.minX)
+                    .frame(width: fold.trailingWidth)
                     .padding(.bottom, 12)
             }
         }
@@ -89,17 +89,19 @@ private struct DuoTabSpace: ViewModifier {
 
 /// The header on every main screen: a small line above a pixel title, with the bell and your picture on the right.
 struct ScreenHeader<Leading: View>: View {
-    @Environment(GameStore.self) private var game
     var subtitle: String
     var title: String
     var leading: Leading
-    var onBell: () -> Void
-    var onMe: () -> Void
+    var onBell: (() -> Void)?
+    var onMe: (() -> Void)?
     /// Extra round buttons before the bell, such as Decorate and Cosy mode on the open Duo home.
     var extras: AnyView?
+    /// Off where the bell and picture sit elsewhere, such as at the top right of the open Duo.
+    var showsButtons = true
 
-    init(subtitle: String, title: String, onBell: @escaping () -> Void = {}, onMe: @escaping () -> Void = {},
-         extras: AnyView? = nil, @ViewBuilder leading: () -> Leading) {
+    init(subtitle: String, title: String, onBell: (() -> Void)? = nil, onMe: (() -> Void)? = nil,
+         extras: AnyView? = nil, showsButtons: Bool = true, @ViewBuilder leading: () -> Leading) {
+        self.showsButtons = showsButtons
         self.subtitle = subtitle
         self.title = title
         self.leading = leading()
@@ -120,8 +122,25 @@ struct ScreenHeader<Leading: View>: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
+            if showsButtons { HeaderButtons(extras: extras, onBell: onBell, onMe: onMe) }
+        }
+    }
+}
+
+/// The bell and your picture, the same on every screen and on both halves of the Duo.
+/// Screens that don't handle them open Activity and Me themselves.
+struct HeaderButtons: View {
+    @Environment(GameStore.self) private var game
+    var extras: AnyView? = nil
+    var onBell: (() -> Void)? = nil
+    var onMe: (() -> Void)? = nil
+    @State private var showingActivity = false
+    @State private var showingMe = false
+
+    var body: some View {
+        HStack(spacing: 8) {
             if let extras { extras }
-            Button(action: onBell) {
+            Button { if let onBell { onBell() } else { showingActivity = true } } label: {
                 Image(systemName: "bell")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Theme.ink)
@@ -129,7 +148,7 @@ struct ScreenHeader<Leading: View>: View {
                     .background(Theme.card, in: Circle())
             }
             .accessibilityLabel(Text("Activity"))
-            Button(action: onMe) {
+            Button { if let onMe { onMe() } else { showingMe = true } } label: {
                 Group {
                     if let initial = game.player?.ownerName.first {
                         Text(String(initial).uppercased()).font(.headline).foregroundStyle(Theme.cream)
@@ -142,6 +161,8 @@ struct ScreenHeader<Leading: View>: View {
             }
             .accessibilityLabel(Text("Me"))
         }
+        .navigationDestination(isPresented: $showingActivity) { ActivityView() }
+        .navigationDestination(isPresented: $showingMe) { MeView() }
     }
 }
 

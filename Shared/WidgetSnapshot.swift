@@ -54,6 +54,9 @@ struct WalkActivityAttributes: ActivityAttributes {
         var nextFindSteps: Int?
         var nextFindName: String?
         var isRunning: Bool
+        /// When the count was last read. While the phone is locked iOS only wakes the app now and then,
+        /// so the Lock Screen says when the number is from instead of looking stuck.
+        var updatedAt: Date? = nil
     }
 
     var catName: String

@@ -82,6 +82,10 @@ struct LockScreenWalkView: View {
                     Text("\(state.steps.formatted()) of \(state.goal.formatted())").font(.subheadline).foregroundStyle(.secondary)
                 }
                 ProgressView(value: Double(state.steps), total: Double(max(1, state.goal))).tint(Theme.walk)
+                if let updated = state.updatedAt {
+                    Text("Updated \(updated.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
             }
         }
         .padding(16)

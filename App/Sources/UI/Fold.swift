@@ -1,12 +1,21 @@
 import SwiftUI
 
-/// Where the fold is on an open iPhone Duo, in the coordinates of the app's root view.
-/// `division` is nil on every other phone, and on the Duo when it's closed. Views use it to keep
-/// anything tappable out of the fold (STYLE.md: nothing tappable in the middle 48 points).
+/// Where the fold is on an iPhone Duo, in the coordinates of the app's root view (the "foldRoot" space).
+/// `division` is a fold running top to bottom: the Duo open and held wide, flat or half-open like a book.
+/// `crease` is a fold running left to right: the Duo seated on a desk like a small laptop.
+/// Both are nil on every other phone and on the Duo when it's closed. Views keep anything tappable off them
+/// (STYLE.md: nothing tappable in the middle 48 points).
 struct FoldInfo: Equatable {
     var division: CGRect?
+    /// The size of the root view, so each side's width is known even when the fold isn't in the middle
+    /// (the system bar runs down one side of the open Duo).
+    var bounds: CGSize = .zero
+    /// True while the Duo is partly open (held like a book or seated), not flat.
+    var isHalfOpen = false
+    var crease: CGRect?
 
     static let none = FoldInfo(division: nil)
+    static let space = "foldRoot"
 
     /// The open Duo's inner screen in points, from Apple's spec (1878 by 2670 pixels at 3x), held wide.
     static let duoOpenSize = CGSize(width: 890, height: 626)
@@ -15,20 +24,32 @@ struct FoldInfo: Equatable {
 
     var isOpen: Bool { division != nil }
     var foldWidth: CGFloat { division?.width ?? 0 }
+    /// Width of the left side and the right side of the root view.
+    var leadingWidth: CGFloat { division?.minX ?? bounds.width }
+    var trailingWidth: CGFloat { division.map { max(0, bounds.width - $0.maxX) } ?? bounds.width }
+    /// Held like a book: open, upright and partly folded.
+    var isBook: Bool { isOpen && isHalfOpen }
+    /// Seated on a desk with the fold across the middle.
+    var isSeated: Bool { crease != nil }
 
-    /// The fold from the system's division regions. The open layouts split left and right,
-    /// so only a fold running top to bottom counts; held the other way, the phone layout is used.
-    static func fold(from frames: [CGRect]) -> FoldInfo {
-        guard let frame = frames.first(where: { $0.height > $0.width }) else { return .none }
-        // The region can include margins around the hinge; keep the gap the layouts are built for, centred on it.
-        let gap = min(max(frame.width, width), width * 1.5)
-        return FoldInfo(division: CGRect(x: frame.midX - gap / 2, y: frame.minY, width: gap, height: frame.height))
+    /// The fold from the system's division regions, in root coordinates.
+    static func fold(from frames: [CGRect], active: [CGRect] = [], bounds: CGSize = .zero) -> FoldInfo {
+        var info = FoldInfo(division: nil, bounds: bounds, isHalfOpen: !active.isEmpty)
+        if let frame = frames.first(where: { $0.height > $0.width }) {
+            // The region can include margins around the hinge; keep the gap the layouts are built for, centred on it.
+            let gap = min(max(frame.width, width), width * 1.5)
+            info.division = CGRect(x: frame.midX - gap / 2, y: frame.minY, width: gap, height: frame.height)
+        } else if let frame = active.first(where: { $0.width >= $0.height }) {
+            let gap = min(max(frame.height, width), width * 1.5)
+            info.crease = CGRect(x: frame.minX, y: frame.midY - gap / 2, width: frame.width, height: gap)
+        }
+        return info
     }
 
     /// A vertical fold down the middle of a wide space.
     static func simulated(in size: CGSize) -> FoldInfo {
-        guard size.width > size.height else { return .none }
-        return FoldInfo(division: CGRect(x: (size.width - width) / 2, y: 0, width: width, height: size.height))
+        guard size.width > size.height else { return FoldInfo(division: nil, bounds: size) }
+        return FoldInfo(division: CGRect(x: (size.width - width) / 2, y: 0, width: width, height: size.height), bounds: size)
     }
 }
 
@@ -47,11 +68,12 @@ extension EnvironmentValues {
 ///
 /// Built with the iPhone Duo SDK (Xcode 27.1 or later, the `DUO_SDK` flag), this reads the real fold with
 /// `GeometryProxy.reservedRegions(kind: .division)`. The fold only counts as active while the Duo is partly open,
-/// so inactive regions are included: fully open, the fold is still there and nothing tappable should sit on it.
-/// Builds made with older Xcode show the phone layout. In debug builds, `-duoOpen` frames the app at the open
-/// Duo's size with a fold down the middle, so the open layouts can be tested on an iPad simulator.
+/// so inactive regions are included too: fully open, the fold is still there and nothing tappable should sit on it.
+/// The view tree is the same whether the Duo is open or closed, so screens keep their state as it opens and closes.
+/// In debug builds, `-duoOpen` frames the app at the open Duo's size with a fold down the middle.
 struct FoldReader<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         if DemoOptions.simulatesDuo {
@@ -61,42 +83,71 @@ struct FoldReader<Content: View>: View {
                 content
                     .environment(\.fold, .simulated(in: size))
                     .environment(\.horizontalSizeClass, .compact)
+                    .coordinateSpace(.named(FoldInfo.space))
                     .frame(width: size.width, height: size.height)
                     .overlay { DuoOutline(fold: .simulated(in: size)) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.black)
             }
         } else {
-            #if DUO_SDK
-            if #available(iOS 27.1, *) {
-                GeometryReader { proxy in
-                    let found = FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame))
-                    if let division = found.division {
-                        // The system bar sits down one side of the open Duo, so the fold isn't in the middle of the
-                        // space the app gets. The layouts split their width evenly either side of the fold, so give
-                        // them a space centred on it: the same width on both sides, the rest left as background.
-                        let half = max(0, min(division.minX, proxy.size.width - division.maxX))
-                        let width = half * 2 + division.width
-                        content
-                            .environment(\.fold, FoldInfo(division: CGRect(x: half, y: division.minY,
-                                                                          width: division.width, height: division.height)))
-                            // The open layouts are built for each half being phone-width, as in the simulated Duo.
-                            .environment(\.horizontalSizeClass, .compact)
-                            .frame(width: width, height: proxy.size.height)
-                            .offset(x: division.midX - width / 2)
-                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
-                            .background(Theme.cream.ignoresSafeArea())
-                    } else {
-                        content
-                    }
-                }
-            } else {
+            GeometryReader { proxy in
+                let fold = Self.read(proxy)
                 content
+                    .environment(\.fold, fold)
+                    // Each half of the open Duo is about phone-width, so the halves use the phone's size class.
+                    .environment(\.horizontalSizeClass, fold.isOpen ? UserInterfaceSizeClass.compact : sizeClass)
+                    .coordinateSpace(.named(FoldInfo.space))
             }
-            #else
-            content
-            #endif
         }
+    }
+
+    private static func read(_ proxy: GeometryProxy) -> FoldInfo {
+        #if DUO_SDK
+        if #available(iOS 27.1, *) {
+            let all = proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)
+            let active = proxy.reservedRegions(kind: .division).map(\.frame)
+            return FoldInfo.fold(from: all, active: active, bounds: proxy.size)
+        }
+        #endif
+        return FoldInfo(division: nil, bounds: proxy.size)
+    }
+}
+
+/// Two columns either side of the fold: the leading one ends where the fold starts and the trailing one starts
+/// where it ends, wherever the fold is. Stacks them on a phone.
+struct FoldColumns<Leading: View, Trailing: View>: View {
+    @Environment(\.fold) private var fold
+    var alignment: VerticalAlignment = .top
+    var stackSpacing: CGFloat = 14
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+    @State private var frame: CGRect = .zero
+
+    var body: some View {
+        if let division = fold.division {
+            let widths = Self.widths(frame: frame, division: division)
+            HStack(alignment: alignment, spacing: division.width) {
+                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); leading }
+                    .frame(width: widths?.0, alignment: .topLeading)
+                    .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
+                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); trailing }
+                    .frame(width: widths?.1, alignment: .topLeading)
+                    .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FoldInfo.space)) } action: { frame = $0 }
+        } else {
+            VStack(alignment: .leading, spacing: stackSpacing) {
+                leading
+                trailing
+            }
+        }
+    }
+
+    /// The two widths that put the gap exactly on the fold, given where this view sits.
+    static func widths(frame: CGRect, division: CGRect) -> (CGFloat, CGFloat)? {
+        guard frame.width > 0, division.minX > frame.minX, division.maxX < frame.maxX else { return nil }
+        return (division.minX - frame.minX, frame.maxX - division.maxX)
     }
 }
 
@@ -114,28 +165,53 @@ private struct DuoOutline: View {
     }
 }
 
+/// On a seated Duo, keeps a view (such as the room) above the crease by shrinking it to fit.
+struct AboveCrease: ViewModifier {
+    @Environment(\.fold) private var fold
+    @State private var top: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxHeight: maxHeight)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FoldInfo.space)).minY } action: { top = $0 }
+    }
+
+    private var maxHeight: CGFloat? {
+        guard let crease = fold.crease, let top, top < crease.minY else { return nil }
+        return max(120, crease.minY - top - 8)
+    }
+}
+
+/// On a seated Duo, an empty gap so what follows starts below the crease. Nothing on a phone.
+struct CreaseGap: View {
+    @Environment(\.fold) private var fold
+    @State private var top: CGFloat?
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FoldInfo.space)).minY } action: { top = $0 }
+            .accessibilityHidden(true)
+    }
+
+    private var height: CGFloat {
+        guard let crease = fold.crease, let top, top < crease.maxY else { return 0 }
+        return crease.maxY + 8 - top
+    }
+}
+
+extension View {
+    func aboveCrease() -> some View { modifier(AboveCrease()) }
+}
+
 /// Lays out two halves either side of the fold, or stacks them on a phone.
 struct FoldSplit<Leading: View, Trailing: View>: View {
-    @Environment(\.fold) private var fold
     var alignment: VerticalAlignment = .top
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        if fold.isOpen {
-            // Each half keeps its width even when one side is empty.
-            HStack(alignment: alignment, spacing: fold.foldWidth) {
-                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); leading }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); trailing }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 14) {
-                leading
-                trailing
-            }
-        }
+        FoldColumns(alignment: alignment) { leading } trailing: { trailing }
     }
 }
 
@@ -204,9 +280,9 @@ struct PanelOverlay: View {
     @Environment(PanelHost.self) private var host
 
     var body: some View {
-        if let division = fold.division, let content = host.content {
+        if fold.isOpen, let content = host.content {
             content
-                .frame(width: division.minX)
+                .frame(width: fold.trailingWidth)
                 .frame(maxHeight: .infinity)
                 .background(Theme.cream)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
