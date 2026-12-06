@@ -76,7 +76,10 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER)) \
-            archive 2>&1 | grep -E "error:|warning: .*(signing|provision|entitlement)|\*\* ARCHIVE" | tail -n 200
+            archive > archive.log 2>&1 || { grep -E "error:" archive.log | tail -n 50; exit 1; }
+          grep -E "\*\* ARCHIVE|Signing Identity|Provisioning Profile|[Ee]ntitlement|xcent" archive.log | sort -u | head -n 60
+          echo "== Entitlements files Xcode used"
+          for f in $(find ~/Library/Developer/Xcode/DerivedData -name "*.xcent" 2>/dev/null | grep -v Simulated); do echo "-- $f"; plutil -p "$f"; done
       - name: Show the signed entitlements
         run: |
           xcodebuild -project Meowtown.xcodeproj -target Meowtown -configuration Release -showBuildSettings 2>/dev/null | grep -E " CODE_SIGN_(ENTITLEMENTS|STYLE|IDENTITY) | DEVELOPMENT_TEAM " || true
