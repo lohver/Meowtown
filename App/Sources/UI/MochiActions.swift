@@ -635,8 +635,8 @@ struct Pettable: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-            .overlay(alignment: .top) {
-                if active { BondMeter().padding(10).transition(.opacity).allowsHitTesting(false) }
+            .overlay(alignment: .bottom) {
+                if active { HeadRubNote().padding(10).transition(.opacity).allowsHitTesting(false) }
             }
             .gesture(
                 LongPressGesture(minimumDuration: 0.3, maximumDistance: 12)
@@ -682,15 +682,22 @@ struct Pettable: ViewModifier {
     }
 }
 
-/// The bond, small enough to sit over the room while you pet: the level and today's hearts.
-struct BondMeter: View {
+/// What a head rub is doing, said small at the foot of the room while you hold (Alvin: the full bond meter there was
+/// cramped and not about the head rub): your cat loves it, and whether it brought today's pet heart.
+struct HeadRubNote: View {
     @Environment(GameStore.self) private var game
 
     var body: some View {
-        let bond = game.player?.bond ?? Bond()
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Bond level \(bond.level), \(bond.levelName.lowercased())").font(.footnote.weight(.semibold))
-            BondBar(bond: bond, height: 16).frame(width: 220)
+        let earnedNow = (game.reaction?.bondGain ?? 0) > 0
+        HStack(spacing: 8) {
+            Image(systemName: game.hasHeart(.pet) ? "heart.fill" : "heart")
+                .foregroundStyle(Color(hex: 0xE24B4A))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(game.catName) loves this").font(.footnote.weight(.semibold))
+                Text(earnedNow ? String(localized: "A heart for today's pet") : String(localized: "Today's pet heart is yours"))
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+            }
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -700,6 +707,6 @@ struct BondMeter: View {
 }
 
 extension View {
-    /// Hold to pet, with a hand, a purr and the bond meter.
+    /// Hold to pet, with a purr, hearts and a small note about the head rub.
     func pettable(_ enabled: Bool = true) -> some View { modifier(Pettable(enabled: enabled)) }
 }
