@@ -30,6 +30,9 @@ struct HomeView: View {
         ScrollView {
             if fold.isOpen {
                 openDuo(current: current, mochiRoom: mochiRoom)
+                    // Exactly as wide as the screen. After the open Duo turned to portrait and back, the page could
+                    // be left wider than the screen and scrolled sideways, cutting off the left (Alvin's screenshots).
+                    .containerRelativeFrame(.horizontal)
             } else {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(subtitle: stepsLine, title: current.displayName,

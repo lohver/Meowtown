@@ -165,9 +165,10 @@ struct FoldColumns<Leading: View, Trailing: View>: View {
                         .frame(width: widths?.1, alignment: .topLeading)
                         .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
                 }
-                .frame(width: frame.width > 0 ? frame.width : nil, alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // A turn starts the measuring again, so nothing from the old shape carries over.
+            .onChange(of: fold.bounds) { frame = .zero }
         } else {
             VStack(alignment: .leading, spacing: stackSpacing) {
                 leading

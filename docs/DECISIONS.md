@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: Turning into Cosy mode: it now appears at once and turns with the screen in one movement, instead of sliding up while the screen turned (Alvin: rough). Open Duo cut-off after a turn, third try: the Home page could be left wider than the screen and scrolled sideways after the turn, hiding the left. The page is now pinned to the screen's width, and the two columns start measuring afresh after any change of shape.
+
 - 2026-12-07: Open Duo: turning it never opens Cosy mode, in either direction (only a closed Duo or other phone does). A flat open Duo held upright reports its fold running across, which the layouts don't treat as a fold, so it looked like a phone; the app now knows the Duo is open whenever any fold is reported. Also on the open Duo, a tall region near one edge was taken for the fold, squeezing one side and pushing the screen off the other after turning; a fold down the screen now only counts near the middle, and the root's position is read in the same pass as the fold.
 
 - 2026-12-07: On a phone (and a closed Duo) the app stays upright; only Cosy mode turns to landscape (Alvin: the app showed in landscape behind it). Turning the phone is read from the device's own orientation, Cosy mode opens and the screen turns with it; upright again closes it and turns back. An open Duo and an iPad can turn any way as before.

@@ -55,15 +55,21 @@ private struct RotateToCosy: View {
         if orientation.isLandscape {
             // The device's landscape left is the interface's landscape right, and the other way round.
             let side: UIInterfaceOrientationMask = orientation == .landscapeLeft ? .landscapeRight : .landscapeLeft
+            // Cosy mode appears at once, without sliding up, and turns with the screen in one smooth movement
+            // (Alvin: sliding up while turning looked rough).
+            lock(.allButUpsideDown, turnTo: side)
             if !showingCosy {
                 openedByTurning = true
-                showingCosy = true
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) { showingCosy = true }
             }
-            lock(.allButUpsideDown, turnTo: side)
         } else if orientation == .portrait {
             if openedByTurning {
                 openedByTurning = false
-                showingCosy = false
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) { showingCosy = false }
             }
             lock(.portrait, turnTo: .portrait)
         }
