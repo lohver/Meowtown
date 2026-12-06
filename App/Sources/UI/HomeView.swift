@@ -222,7 +222,7 @@ struct HomeView: View {
             if game.isDayOne {
                 ColinWelcome()
             } else if current == mochiRoom || fold.isOpen {
-                Label("Tap \(game.catName) to play, or hold for a head rub", systemImage: "hand.tap")
+                Label("Tap \(game.catName) to interact, or hold for a head rub", systemImage: "hand.tap")
                     .font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity)
             }
         }
