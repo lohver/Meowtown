@@ -635,8 +635,13 @@ struct Pettable: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-            .overlay(alignment: .bottom) {
-                if active { HeadRubNote().padding(10).transition(.opacity).allowsHitTesting(false) }
+            // At the top, between the room's corner buttons, where your finger on the cat doesn't hide it (Alvin).
+            .overlay(alignment: .top) {
+                if active {
+                    HeadRubNote()
+                        .padding(.top, 10).padding(.horizontal, 64)
+                        .transition(.opacity).allowsHitTesting(false)
+                }
             }
             .gesture(
                 LongPressGesture(minimumDuration: 0.3, maximumDistance: 12)
@@ -693,10 +698,11 @@ struct HeadRubNote: View {
             Image(systemName: game.hasHeart(.pet) ? "heart.fill" : "heart")
                 .foregroundStyle(Color(hex: 0xE24B4A))
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(game.catName) loves this").font(.footnote.weight(.semibold))
+                Text("\(game.catName) loves this").font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(earnedNow ? String(localized: "A heart for today's pet") : String(localized: "Today's pet heart is yours"))
                     .font(.caption)
                     .foregroundStyle(Theme.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .foregroundStyle(Theme.ink)
