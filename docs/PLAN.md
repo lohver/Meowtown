@@ -65,6 +65,7 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [ ] Dynamic Type, VoiceOver, empty and error states, offline
 - [ ] App Store page text and screenshots
 - [x] Signing with team H543HM5M5K, universal invite links on meowtown.app/join, TestFlight workflow (docs/TESTFLIGHT.md)
+- [x] Device feedback rounds 1 to 4 on TestFlight (DECISIONS 2026-12-06)
 - [ ] First TestFlight build on two phones (needs the API key secrets, the app record and the CloudKit production schema)
 
 ## Phase 2: Money

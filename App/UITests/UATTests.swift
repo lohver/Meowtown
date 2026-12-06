@@ -441,6 +441,18 @@ final class UATTests: XCTestCase {
         XCTAssertTrue(add.isHittable, "Add a friend stays in view under the list")
     }
 
+    func testUAT68_bondIsThreeHeartsADay() {
+        // The bond in one line: three hearts a day (a walk to your goal, a cuddle, a treat or a play).
+        launch("-demoPlayer", "-demoHour", "14")
+        wait(scene)
+        scene.tap()
+        wait(text("Cuddle, not yet today"))
+        wait(text("Up to three a day"))
+        app.buttons["Pet"].tap()
+        wait(text("A heart for today's cuddle"))
+        wait(text("Cuddle, done today"))
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

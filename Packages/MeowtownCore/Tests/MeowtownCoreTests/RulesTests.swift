@@ -65,15 +65,15 @@ final class ShelfAndProjectTests: XCTestCase {
 final class MochiTests: XCTestCase {
     func testBondNeverDrops() {
         var bond = Bond()
-        bond.add(160)
+        bond.add(10)
         bond.add(-100)
-        XCTAssertEqual(bond.points, 160)
+        XCTAssertEqual(bond.points, 10)
         XCTAssertEqual(bond.level, 2)
     }
 
     func testBondLevelFour() {
-        XCTAssertEqual(Bond(points: 620).levelName, "Best buddies")
-        XCTAssertEqual(Bond(points: 1_000).level, 5)
+        XCTAssertEqual(Bond(points: 50).levelName, "Best buddies")
+        XCTAssertEqual(Bond(points: 90).level, 5)
     }
 
     func testPlayEnergyRefills() {

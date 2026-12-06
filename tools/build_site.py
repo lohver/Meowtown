@@ -10,7 +10,7 @@ ROOT = REVIEW or os.path.join(os.path.dirname(__file__), "..", "site")
 SIT = [".........o....o..","........obo..obo.","........obboobbo.","........obbssbbo.","........obebbebo.","........obbcpcbo.","........obbccbbo.",".......obbbbbbo..","......obbsbbcco..","......obsbbbcco..",".o...obbsbbbcco..","oso..obsbbbbcco..","obo..obbbbbbcco..","oso..obbbbbbcbo..",".obsbocccbbbcbco.","...oo.oooooooooo."]
 WALK = [".............o....o.","............obo..obo","oo..........obboobbo","oso.........obbbbbbo",".ob.ooooooooobebbebo","..obbsbbsbbbobbcpcbo","...obsbbsbbbobbccbbo","...obbbbbbbbobbbbbo.","...occcccccccbbbbo..","...ooooooooooooooo..","....o.o.....o.o.....","...o...o.....oo.....","..c.....c....cc....."]
 WALK_LEGS_B = [".....oo.....oo......","....o..o...o..o.....","...c...c..c...c....."]
-SLEEP = ["................o.......o.",".....ooooooooo.obo.....obo","...oobsbbsbbsbbobpooooopbo","..obbsbbsbbsbbbobbbsbsbbbo",".obbbsbbsbbsbbbobbbbbbbbbo",".obbbbbbbbbbbbboboobbboobo","obbbbbbbbbbbbbbokbbbpbbbko","obbbbbbbbbbbbbbobccococcbo","obooooooooooobbbobcccccbo.","oobsbbsbbsbccooocccooccco.",".oooooooooooooooooooooooo."]
+SLEEP = ["..............o....o..",".............obo..obo.",".............obboobbo.","....oooooooooobbbbbbo.","..oobbsbbsbbsobobbobo.",".obbbsbbsbbsbokbcpcko.","obbbbbbbbbbbbbobbccbbo","obbbbbbbbbbbbbbobbbbo.","obbbbbbbbbbbbboccocco.",".ooooooooooooooooooo.."]
 COATS = {
   "colin":  dict(o="#3B2A2A", b="#F0A04B", s="#C8702A", c="#FFF7EE", p="#F08AA0", e="#D9661A"),
   "calico": dict(o="#3B2A2A", b="#FFF7EE", s="#E8873A", c="#FFF7EE", p="#F08AA0", e="#3B2A2A"),
@@ -59,8 +59,8 @@ def walk_svg(coat, cls):
 def sleep_svg(coat, cls):
     # Curled up asleep: closed curved eyes, blush, a little mouth, paws tucked under the chin, tail round the front.
     pal = COATS[coat]
-    ear = [row[:22] + "." * (len(row) - 22) if i < 2 else row for i, row in enumerate(SLEEP)]
-    ear_only = ["." * 22 + row[22:] if i < 2 else "." * len(row) for i, row in enumerate(SLEEP)]
+    ear = [row[:18] + "." * (len(row) - 18) if i < 2 else row for i, row in enumerate(SLEEP)]
+    ear_only = ["." * 18 + row[18:] if i < 2 else "." * len(row) for i, row in enumerate(SLEEP)]
     return (f'<svg class="sprite {cls}" aria-hidden="true" viewBox="0 0 {len(SLEEP[0])} {len(SLEEP)}" shape-rendering="crispEdges">'
             f'{_rects(ear, pal)}<g class="ear">{_rects(ear_only, pal)}</g></svg>')
 

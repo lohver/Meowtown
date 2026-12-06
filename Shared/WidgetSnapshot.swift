@@ -20,7 +20,15 @@ struct WidgetSnapshot: Codable, Equatable {
     /// What your cat is wearing, so the widget matches the room. Optional so older saved snapshots still load.
     var outfitsRaw: [String]? = nil
 
+    /// The room as you've decorated it, so the widget shows the same room as the app.
+    var furnitureRaw: [String]? = nil
+    var wallRaw: String? = nil
+    var shelfRaw: [String]? = nil
+
     var outfits: [Outfit] { (outfitsRaw ?? []).compactMap(Outfit.init(rawValue:)) }
+    var furniture: [Furniture] { (furnitureRaw ?? []).compactMap(Furniture.init(rawValue:)) }
+    var wall: WallStyle { wallRaw.flatMap(WallStyle.init(rawValue:)) ?? .cream }
+    var shelf: Set<FindKind> { Set((shelfRaw ?? []).compactMap(FindKind.init(rawValue:))) }
 
     static let placeholder = WidgetSnapshot(catName: "Mochi", coatRaw: "calico", roomRaw: "livingRoom", isEvening: false,
                                             steps: 5_180, goal: 7_000, nextFindSteps: 7_000, nextFindName: nil,

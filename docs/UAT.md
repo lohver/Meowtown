@@ -52,6 +52,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-65 Cosy mode at night: it dims by itself from 7pm to 6am; there's no dimming switch. [testUAT65_cosyModeDimsAtNight]
 - UAT-66 No spares: a souvenir's page shows how many you have and never mentions spares. [testUAT66_everyFindCanBeUsed]
 - UAT-67 Add a friend sits under the friends list, its outline whole. [testUAT67_addAFriendBelowTheList]
+- UAT-68 Bond is three hearts a day: tapping your cat shows the bond card with Walk, Cuddle, and Treat or play, each empty until earned, and "Up to three a day, and they never go away." Pet once: "Purrrr. A heart for today's cuddle." and the cuddle heart fills. More pets still purr but add nothing today. [testUAT68_bondIsThreeHeartsADay]
 - UAT-62 Meet a cat on a walk: with 1,500 steps before 9am, Toast joins the walk. The moment shows the cat with a little hop, "Your morning walk", "Toast joined your walk", why ("Only comes out for early walkers") and the keepsake left (Sun hat). After Done, Toast is in the Collection. [testUAT62_meetToastOnAMorningWalk]
 - UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
 - UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
@@ -109,7 +110,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - Two help texts gave different paths to the Health settings. Fixed: both say the same now.
 - First device test (Alvin): petting gave little feedback and the bond rose almost instantly; in play the cat stuck to the finger and the phone buzzed nonstop. Fixed: each pet shows a purr with hearts in the room and only 5 pets a day grow the bond; the cat chases at its own pace and pounces once at a time.
 - Second device round (Alvin, 18 points): see DECISIONS 2026-12-06. Spares removed; idle behaviours; pet by holding the room; treat and play animations; feather on a stick; Duo columns follow the real fold; seated and book postures; Cosy mode fills the screen and dims at night; walk bar dots; Add a friend below the list; iCloud error codes shown; Lock Screen shows when it last updated.
-- Opening the app runs two refreshes at once, so a morning walk could bring Toast and then a resident straight after, breaking the one-new-cat-a-day rule. Fixed: the day a cat is met is saved and checked (UAT-62).
+- Fourth device round (Alvin, 9 points): see DECISIONS 2026-12-06. Lying and sitting cats the same size; new lying face; thoughts stay inside the room; the hand strokes the head; no play when too sleepy; bond is three hearts a day (UAT-68); photo review after the shutter; widgets show the decorated room and when they last updated.
 
 ## iPhone Duo, open (simulated)
 Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is framed at the open Duo's size (890 by 626 points) with the fold down the middle. Every case also checks that nothing tappable touches the middle 48 points. Screens without an open layout yet are added as their layouts land. The real fold is read once the CI runners have Xcode 27.1.

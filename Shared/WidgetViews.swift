@@ -28,6 +28,7 @@ struct MochiWidgetView: View {
                 Text("\(s.catName)'s walk").font(.headline)
                 Text("\(s.steps.formatted()) of \(s.goal.formatted())")
                 ProgressView(value: s.progress).tint(.primary)
+                updatedLine
             }
         case .accessoryInline:
             Text("\(s.catName): \(s.steps.formatted()) steps")
@@ -43,13 +44,15 @@ struct MochiWidgetView: View {
             Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
             Text(nextLine).font(.caption2).foregroundStyle(Theme.ink2).lineLimit(2)
             ProgressView(value: s.progress).tint(Theme.walk)
+            updatedLine.foregroundStyle(Theme.ink2)
         }
     }
 
     private var medium: some View {
         HStack(spacing: 12) {
-            RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: evening, shelf: [],
+            RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: evening, shelf: s.shelf,
                       coat: coat, pose: night ? .sleeping : .sitting, outfits: s.outfits,
+                      furniture: s.furniture, wall: s.wall,
                       accessibilityText: Text("\(s.catName)'s room"), frozenAt: date.timeIntervalSinceReferenceDate)
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
@@ -59,6 +62,7 @@ struct MochiWidgetView: View {
                 if let visitor = s.visitorName {
                     Text("\(visitor) is visiting").font(.caption2).foregroundStyle(Theme.ink2)
                 }
+                updatedLine.foregroundStyle(Theme.ink2)
             }
         }
     }
@@ -73,6 +77,12 @@ struct MochiWidgetView: View {
         case .nap: return (SpriteGrids.sleep, .lie, state.facingLeft)
         case .sit, .lookAround: return (SpriteGrids.sit, .sit, state.facingLeft)
         }
+    }
+
+    /// When the step count was last read, the same as on the Lock Screen, so a quiet number never looks stuck.
+    private var updatedLine: some View {
+        Text("Updated \(s.updated.formatted(date: .omitted, time: .shortened))")
+            .font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
     }
 
     private var shortSteps: String {

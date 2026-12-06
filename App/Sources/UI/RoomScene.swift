@@ -46,7 +46,7 @@ struct CatReaction: Equatable {
     enum Kind { case purr, munch }
     var kind: Kind
     var at: Date
-    /// Bond this one added, floated up as "+1 bond". Zero once today's cuddles stop counting.
+    /// Hearts this one added, floated up as "+1 heart". Zero once today's heart for it is already earned.
     var bondGain = 0
     /// How long the reaction shows in the room.
     static let duration: TimeInterval = 2.4
@@ -149,7 +149,7 @@ struct RoomScene: View {
                                 let elapsed = context.date.timeIntervalSince(reaction.at)
                                 let spot = appearance(at: t, blink: false)
                                 happyCat(at: s, bob: Int(elapsed / 0.3) % 2 == 0, spot: spot)
-                                hearts(at: s, elapsed: elapsed, spot: spot.at)
+                                hearts(at: s, elapsed: elapsed, spot: spot.at, flipped: spot.flipped)
                             } else {
                                 cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75), time: t)
                                 thought(at: s, time: t)
@@ -196,7 +196,7 @@ struct RoomScene: View {
             // The z's rise from just above the head.
             let rise = CGFloat(tick % 4) * 3
             let width = CGFloat(look.grid.first?.count ?? 0)
-            let headX = look.flipped ? 3.0 : width - 9
+            let headX = look.flipped ? 2.0 : width - 6
             Text("z")
                 .font(.pixel(14 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
@@ -213,8 +213,8 @@ struct RoomScene: View {
         var outfitPose: OutfitPose = .sit
     }
 
-    /// How much lower a lying cat sits than a sitting one, so both rest on the same floor (16 rows against 11).
-    private static let lieDrop: CGFloat = 20
+    /// How much lower a lying cat sits than a sitting one, so both rest on the same floor (16 rows against 10).
+    private static let lieDrop: CGFloat = 24
 
     /// Which sprite, where and which way, on the 320 x 240 grid.
     private func appearance(at time: TimeInterval?, blink: Bool) -> Look {
@@ -284,21 +284,30 @@ struct RoomScene: View {
             let look = appearance(at: time, blink: false)
             let text = thoughts[abs(n / 3) % thoughts.count]
             let width = CGFloat(look.grid.first?.count ?? 17)
-            let headX = look.flipped ? 4 : width - 6
-            VStack(alignment: .leading, spacing: 1 * s) {
+            let headX = look.at.x + (look.flipped ? 4 : width - 6) * 4
+            let roomWidth = CGFloat(SceneArt.width)
+            // Kept inside the room: it grows right from the head on the left half, left from it on the right half.
+            let onLeft = headX < roomWidth / 2
+            VStack(alignment: onLeft ? .leading : .trailing, spacing: 1 * s) {
                 Text(text)
                     .font(.pixel(8 * s * 2, relativeTo: .caption))
                     .foregroundStyle(Theme.ink)
-                    .fixedSize()
+                    .lineLimit(2)
+                    .multilineTextAlignment(onLeft ? .leading : .trailing)
+                    .frame(maxWidth: 130 * s, alignment: onLeft ? .leading : .trailing)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 5 * s).padding(.vertical, 3 * s)
                     .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 6 * s))
                 HStack(spacing: 2 * s) {
                     Circle().fill(Color.white.opacity(0.95)).frame(width: 4 * s, height: 4 * s)
                     Circle().fill(Color.white.opacity(0.95)).frame(width: 2.5 * s, height: 2.5 * s)
                 }
-                .padding(.leading, 8 * s)
+                .padding(.horizontal, 8 * s)
             }
-            .offset(x: (look.at.x + headX * 4 - 10) * s, y: (look.at.y - 30) * s)
+            .padding(.leading, onLeft ? max(4, headX - 10) * s : 0)
+            .padding(.trailing, onLeft ? 0 : max(4, roomWidth - headX - 10) * s)
+            .frame(width: roomWidth * s, alignment: onLeft ? .leading : .trailing)
+            .offset(y: max(4, look.at.y - 34) * s)
             .opacity(into < 1.4 ? (into - 1) / 0.4 : (into > 5.6 ? (6 - into) / 0.4 : 1))
             .accessibilityHidden(true)
         }
@@ -309,7 +318,7 @@ struct RoomScene: View {
 
     /// Little pixel hearts floating up from the cat, one after another.
     @ViewBuilder
-    private func hearts(at s: CGFloat, elapsed: TimeInterval?, spot: CGPoint? = nil) -> some View {
+    private func hearts(at s: CGFloat, elapsed: TimeInterval?, spot: CGPoint? = nil, flipped: Bool = false) -> some View {
         let at = spot ?? catPosition
         let y = pose == .sitting ? catPosition.y : at.y
         let purr = reaction?.kind == .purr
@@ -330,17 +339,20 @@ struct RoomScene: View {
         }
         // A hand stroking the head while the cat purrs, so a pet always shows who's doing it.
         if purr, let elapsed, elapsed < 1.8 {
+            // On the crown of the head, stroking from ear to ear. The cat sits up for a pet, so it's the sitting head.
+            let headCentre = at.x + (flipped ? 4.5 : 12) * 4
             Image(systemName: "hand.raised.fill")
-                .font(.system(size: 11 * s * 2))
+                .font(.system(size: 10 * s * 2))
                 .foregroundStyle(Color.white)
-                .shadow(color: Theme.ink.opacity(0.5), radius: 0, x: 1, y: 1)
-                .rotationEffect(.degrees(-30))
-                .offset(x: (at.x + 36 + CGFloat(sin(elapsed * 9)) * 7) * s, y: (y - 18) * s)
+                .shadow(color: Theme.ink.opacity(0.55), radius: 0, x: 1, y: 1)
+                .rotationEffect(.degrees(flipped ? 160 : -160))
+                .frame(width: 22 * s, height: 22 * s)
+                .offset(x: (headCentre - 11 + CGFloat(sin(elapsed * 8)) * 6) * s, y: (catPosition.y - 14) * s)
                 .accessibilityHidden(true)
         }
         // The bond it added, floating up.
         if let gain = reaction?.bondGain, gain > 0, let elapsed, elapsed > 0.2, elapsed < 2.0 {
-            Text("+\(gain) bond")
+            Text("+\(gain) heart")
                 .font(.pixel(9 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Color(hex: 0xC2334D))
                 .padding(.horizontal, 3 * s)
@@ -393,14 +405,14 @@ struct RoomScene: View {
     /// Where Mochi stands in each room, on the 320 x 240 grid.
     private var catPosition: CGPoint {
         switch (room, pose) {
-        case (.bedroom, .sleeping): return CGPoint(x: 60, y: 104)
+        case (.bedroom, .sleeping): return CGPoint(x: 66, y: 108)
         case (.bedroom, _): return CGPoint(x: 120, y: 160)
         case (.kitchen, .walking): return CGPoint(x: 150, y: 156)
         case (.kitchen, _): return CGPoint(x: 150, y: 152)
         case (.attic, .sleeping): return CGPoint(x: 190, y: 150)
         case (.bathroom, _): return CGPoint(x: 90, y: 156)
         case (.attic, _): return CGPoint(x: 120, y: 156)
-        case (_, .sleeping): return CGPoint(x: 110, y: 182)
+        case (_, .sleeping): return CGPoint(x: 112, y: 176)
         default: return CGPoint(x: 112, y: 152)
         }
     }

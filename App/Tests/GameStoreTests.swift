@@ -65,13 +65,15 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(store.play())
         XCTAssertTrue(store.play())
         XCTAssertFalse(store.play())
-        let before = store.player?.bondPoints ?? 0
-        store.cuddle()
-        XCTAssertEqual(store.player?.bondPoints, before + 1)
+        // Playing earned today's treat-or-play heart; the first cuddle earns the cuddle heart, and more add nothing.
+        let before = store.player?.bondHearts ?? 0
+        XCTAssertTrue(store.cuddle())
+        XCTAssertEqual(store.player?.bondHearts, before + 1)
         XCTAssertEqual(store.reaction?.kind, .purr)
-        // Only the first five pets a day grow the bond; the purr still happens.
-        for _ in 0..<10 { store.cuddle() }
-        XCTAssertEqual(store.player?.bondPoints, before + CuddleDay.petsThatCount)
+        for _ in 0..<10 { XCTAssertFalse(store.cuddle()) }
+        XCTAssertEqual(store.player?.bondHearts, before + 1)
+        XCTAssertTrue(store.hasHeart(.cuddle))
+        XCTAssertTrue(store.hasHeart(.treatOrPlay))
     }
 
     func testDeleteEverything() async throws {

@@ -66,7 +66,7 @@ public enum OutfitPose: Sendable {
         switch self {
         case .sit: return ((0, 0), (0, 0))
         case .walk: return ((4, 0), (4, 0))
-        case .lie: return ((9, 0), (9, 1))
+        case .lie: return ((5, 0), (5, 1))
         }
     }
 }

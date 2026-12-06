@@ -23,7 +23,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi moves between rooms in a gentle daily rhythm (kitchen in the morning, bedroom after lunch, living room in the evening). Home opens on whichever room she is in.
 - Actions when you tap her: Pet (hold for a head rub, stroke to brush), Play (feather wand), Treat, Dress up, Photo.
 - Play energy: up to 3 plays stored; every 1,000 steps refills one (tune).
-- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies). Hold the room and stroke to pet: a hand, a purr, hearts and the bond meter. Only the first 5 pets a day grow the bond. Levels at 100, 300, 600, 1,000, 1,600 and 2,400 points; walking gives 1 point per 500 steps, counted over the day.
+- Bond is simple: up to three hearts a day, one each for reaching your walk goal, a cuddle, and a treat or a play. Hearts never go away. Levels with friendly names at 7, 21, 45, 90, 150 and 240 hearts (level 4, best buddies, after about two weeks of full days; the top level after about three months). Hold the room and stroke to pet: a hand rubs the head, the cat purrs, and the first cuddle of the day says it earned a heart. When the cat is too sleepy to play, the play screen shows them napping instead of a game.
 - Play: one play is a 40-second session with a feather on a stick; the cat runs after it at a cat's pace and pounces when close: one hop, one tap of vibration, then a short rest. It only pounces again once the feather moves.
 - Mochi is always home when you open the app, even if she was visiting a friend.
 

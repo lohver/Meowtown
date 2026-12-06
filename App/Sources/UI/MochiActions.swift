@@ -35,7 +35,7 @@ struct ActionBar: View {
                     guard !busy else { return }
                     busy = true
                     let counted = game.cuddle()
-                    message = counted ? petLine(pets) : String(localized: "Purrrr. \(game.catName) has had lots of cuddles today.")
+                    message = counted ? String(localized: "Purrrr. A heart for today's cuddle.") : petLine(pets)
                     pets += 1
                     if game.player?.purrHaptics ?? true { Haptics.purr(); CatSounds.purr() }
                     Task { try? await Task.sleep(for: .seconds(1.2)); busy = false }
@@ -85,8 +85,7 @@ struct BondCard: View {
 
     var body: some View {
         let bond = game.player?.bond ?? Bond()
-        let today = game.bondToday
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Bond with \(game.catName)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 Spacer()
@@ -94,26 +93,41 @@ struct BondCard: View {
             }
             ProgressView(value: bond.progress).tint(Color(hex: 0xE24B4A))
                 .accessibilityLabel(Text("Bond progress"))
-            if let left = bond.pointsToNextLevel {
-                Text("\(left) more to level \(bond.level + 1).").font(.footnote).foregroundStyle(Theme.ink2)
-            }
-            // Where today's bond came from, so it's clear what helps.
-            Text(todayLine(today)).font(.footnote).foregroundStyle(Theme.ink)
-            Text("Walking brings the most: 1 for every 500 steps. The first 5 cuddles each day add 1 each, a treat 3 to 5 and a play 2. It never goes down.")
-                .font(.footnote).foregroundStyle(Theme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            // Today's three hearts: what each is for, and which you have.
+            TodaysHearts()
+            Text(nextLine(bond)).font(.footnote).foregroundStyle(Theme.ink2)
         }
         .card()
     }
 
-    private func todayLine(_ day: BondDay) -> String {
-        guard day.total > 0 else { return String(localized: "Nothing yet today.") }
-        var parts: [String] = []
-        if day.walks > 0 { parts.append(String(localized: "\(day.walks) from walking")) }
-        if day.cuddles > 0 { parts.append(String(localized: "\(day.cuddles) from cuddles")) }
-        if day.treats > 0 { parts.append(String(localized: "\(day.treats) from treats")) }
-        if day.play > 0 { parts.append(String(localized: "\(day.play) from play")) }
-        return String(localized: "Today: +\(day.total), \(ListFormatter.localizedString(byJoining: parts)).")
+    private func nextLine(_ bond: Bond) -> String {
+        guard let left = bond.pointsToNextLevel else { return String(localized: "The closest a cat and a person can be.") }
+        return String(AttributedString(localized: "^[\(left) more heart](inflect: true) to level \(bond.level + 1). Up to three a day, and they never go away.").characters)
+    }
+}
+
+/// The three hearts a day can bring: a walk to your goal, a cuddle, and a treat or a play.
+struct TodaysHearts: View {
+    @Environment(GameStore.self) private var game
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: compact ? 10 : 14) {
+            heart(.walk, String(localized: "Walk"))
+            heart(.cuddle, String(localized: "Cuddle"))
+            heart(.treatOrPlay, String(localized: "Treat or play"))
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func heart(_ kind: CareDay.Heart, _ title: String) -> some View {
+        let has = game.hasHeart(kind)
+        return HStack(spacing: 4) {
+            Image(systemName: has ? "heart.fill" : "heart")
+                .foregroundStyle(has ? Color(hex: 0xE24B4A) : Theme.ink2)
+            Text(title).font(compact ? .caption : .footnote).foregroundStyle(Theme.ink)
+        }
+        .accessibilityLabel(Text(has ? "\(title), done today" : "\(title), not yet today"))
     }
 }
 
@@ -158,6 +172,17 @@ struct PlayView: View {
             Text("Wave the feather and \(game.catName) will stalk it, wiggle and pounce.")
                 .font(.footnote).foregroundStyle(Theme.ink2)
             Text("Playtime").font(.pixel(26)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            if outOfEnergy {
+                // No play left: the cat naps instead, and nothing counts down (Alvin: it said tired but kept playing).
+                VStack(spacing: 14) {
+                    PixelSprite(grid: SpriteGrids.sleep, coat: game.player?.coat ?? .calico, scale: 7,
+                                outfits: game.player?.outfitsWorn ?? [], outfitPose: .lie)
+                    Text("\(game.catName) is too sleepy to play.").font(.headline).foregroundStyle(Theme.ink)
+                    Text("Every 1,000 steps brings another play.").font(.subheadline).foregroundStyle(Theme.ink2)
+                }
+                .frame(maxWidth: .infinity, minHeight: 320)
+                .background(Theme.peach, in: RoundedRectangle(cornerRadius: 18))
+            } else {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     Theme.peach
@@ -203,6 +228,7 @@ struct PlayView: View {
             }
             Text(afterThisLine)
                 .font(.footnote).foregroundStyle(Theme.ink2)
+            }
             Spacer()
             Button("Done playing") { dismiss() }.buttonStyle(PrimaryButtonStyle())
         }
@@ -212,13 +238,8 @@ struct PlayView: View {
             if !started {
                 started = true
                 outOfEnergy = !game.play()
-                sessionStart = Date()
+                if !outOfEnergy { sessionStart = Date() }
             }
-        }
-        .alert(Text("\(game.catName) is tired"), isPresented: $outOfEnergy) {
-            Button("OK") { dismiss() }
-        } message: {
-            Text("Every 1,000 steps refills one play.")
         }
     }
 
@@ -520,9 +541,8 @@ enum Haptics {
 // MARK: - Petting by hand
 
 /// Hold the room to pet your cat; keep holding and stroke to keep going (Alvin: more interactive, and the same in
-/// Cosy mode and at home). A hand follows your finger, the cat purrs (a buzz and, with the ringer on, a sound),
-/// hearts float up, and a bond meter shows what it's doing. One pet counts every second you keep stroking;
-/// the first five a day grow the bond.
+/// Cosy mode and at home). A hand strokes the cat's head, the cat purrs (a buzz and, with the ringer on, a sound),
+/// hearts float up, and a bond meter shows today's hearts. The first cuddle each day earns the cuddle heart.
 struct Pettable: ViewModifier {
     @Environment(GameStore.self) private var game
     var enabled = true
@@ -534,18 +554,6 @@ struct Pettable: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-            .overlay(alignment: .topLeading) {
-                if active {
-                    Image(systemName: "hand.raised.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(Color.white)
-                        .shadow(color: Theme.ink.opacity(0.45), radius: 0, x: 1.5, y: 1.5)
-                        .rotationEffect(.degrees(-25))
-                        .position(touch ?? CGPoint(x: size.width * 0.45, y: size.height * 0.55))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
             .overlay(alignment: .top) {
                 if active { BondMeter().padding(10).transition(.opacity).allowsHitTesting(false) }
             }
@@ -592,32 +600,21 @@ struct Pettable: ViewModifier {
     }
 }
 
-/// The bond, small enough to sit over the room while you pet: the level, how far to the next, and today's gain.
+/// The bond, small enough to sit over the room while you pet: the level and today's hearts.
 struct BondMeter: View {
     @Environment(GameStore.self) private var game
 
     var body: some View {
         let bond = game.player?.bond ?? Bond()
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Image(systemName: "heart.fill").foregroundStyle(Color(hex: 0xE24B4A))
-                Text("Bond level \(bond.level), \(bond.levelName.lowercased())").font(.footnote.weight(.semibold))
-            }
-            ProgressView(value: bond.progress).tint(Color(hex: 0xE24B4A)).frame(width: 180)
-            Text(todayLine).font(.caption2).foregroundStyle(Theme.ink2)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Bond level \(bond.level), \(bond.levelName.lowercased())").font(.footnote.weight(.semibold))
+            ProgressView(value: bond.progress).tint(Color(hex: 0xE24B4A)).frame(width: 200)
+            TodaysHearts(compact: true)
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
-    }
-
-    private var todayLine: String {
-        let cuddles = game.bondToday.cuddles
-        if cuddles >= CuddleDay.petsThatCount {
-            return String(localized: "Lots of cuddles today. Tomorrow's count again.")
-        }
-        return String(localized: "Cuddles today: +\(cuddles) bond")
     }
 }
 

@@ -58,10 +58,14 @@ enum MeowtownSchemaV1: VersionedSchema {
         var eventProgressData: Data = Data()
         /// Walks that didn't bring each rare cat yet (MeowtownCore EncounterProgress).
         var encounterProgressData: Data = Data()
-        /// Today's pets, so only the first few grow the bond (CuddleDay).
+        /// Today's pets, from an earlier bond design. No longer read.
         var cuddleData: Data = Data()
-        /// Where today's bond came from (BondDay), to show it.
+        /// From an earlier bond design. No longer read.
         var bondDayData: Data = Data()
+        /// Bond hearts earned so far: up to three a day (CareDay). Replaces bondPoints, which counted differently.
+        var bondHearts: Int = 0
+        /// Which of today's three hearts are earned (CareDay).
+        var careDayData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -266,8 +270,8 @@ extension Player {
         set { goalTarget = newValue.target; goalMeasureRaw = newValue.measure.rawValue }
     }
     var bond: Bond {
-        get { Bond(points: bondPoints) }
-        set { bondPoints = newValue.points }
+        get { Bond(points: bondHearts) }
+        set { bondHearts = newValue.points }
     }
     var playEnergy: PlayEnergy {
         get { (try? JSONDecoder().decode(PlayEnergy.self, from: playEnergyData)) ?? PlayEnergy() }
@@ -277,13 +281,9 @@ extension Player {
         get { (try? JSONDecoder().decode(EncounterProgress.self, from: encounterProgressData)) ?? EncounterProgress() }
         set { encounterProgressData = (try? JSONEncoder().encode(newValue)) ?? encounterProgressData }
     }
-    var bondDay: BondDay {
-        get { (try? JSONDecoder().decode(BondDay.self, from: bondDayData)) ?? BondDay() }
-        set { bondDayData = (try? JSONEncoder().encode(newValue)) ?? bondDayData }
-    }
-    var cuddles: CuddleDay {
-        get { (try? JSONDecoder().decode(CuddleDay.self, from: cuddleData)) ?? CuddleDay() }
-        set { cuddleData = (try? JSONEncoder().encode(newValue)) ?? cuddleData }
+    var careDay: CareDay {
+        get { (try? JSONDecoder().decode(CareDay.self, from: careDayData)) ?? CareDay() }
+        set { careDayData = (try? JSONEncoder().encode(newValue)) ?? careDayData }
     }
     var eventProgress: EventProgress {
         get { (try? JSONDecoder().decode(EventProgress.self, from: eventProgressData)) ?? EventProgress() }

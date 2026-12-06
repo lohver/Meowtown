@@ -13,7 +13,10 @@ enum WidgetSync {
                               isEvening: game.isEvening, steps: game.today.total, goal: game.goal.target,
                               nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
                               visitorName: nil, updated: Date(),
-                              outfitsRaw: player.outfitsWorn.map(\.rawValue))
+                              outfitsRaw: player.outfitsWorn.map(\.rawValue),
+                              furnitureRaw: game.mochiRoom == .livingRoom ? game.placedFurniture.map(\.rawValue) : [],
+                              wallRaw: player.wallRaw,
+                              shelfRaw: game.shelfKinds.map(\.rawValue).sorted())
     }
 
     static func activityState(from game: GameStore) -> WalkActivityAttributes.ContentState {
@@ -25,8 +28,14 @@ enum WidgetSync {
 
     static func update(from game: GameStore) {
         guard let player = game.player, let snapshot = snapshot(from: game) else { return }
-        if SnapshotStore.load() != snapshot {
-            SnapshotStore.save(snapshot)
+        // Always keep the time fresh; ask the widgets to redraw when something they show changed,
+        // or the time they show is more than a few minutes old (reloads are rationed by iOS).
+        let old = SnapshotStore.load()
+        var same = old
+        same?.updated = snapshot.updated
+        let stale = old.map { snapshot.updated.timeIntervalSince($0.updated) > 5 * 60 } ?? true
+        SnapshotStore.save(snapshot)
+        if same != snapshot || stale {
             WidgetCenter.shared.reloadAllTimelines()
         }
         updateActivity(game: game, player: player)

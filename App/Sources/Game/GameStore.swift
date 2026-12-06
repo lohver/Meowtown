@@ -32,8 +32,8 @@ final class GameStore {
     var pendingMetCat: CatEntry?
     /// What the cat is doing right now in the room after you pet or treat them: a purr with hearts, or a happy munch.
     var reaction: CatReaction?
-    /// Bond points from the last pet, treat or play, shown floating up for a moment. Zero when it didn't count.
-    var lastBondGain = 0
+    /// Whether the last fish treat earned today's treat-or-play heart.
+    @ObservationIgnored private var lastTreatHeart = false
     /// Set when the bond reaches a new level, for a small celebration.
     var levelledUp: Int?
     /// The chance roll for walk encounters, 0 up to 1. Tests and demos can fix it.
@@ -156,6 +156,7 @@ final class GameStore {
         }
         save()
         furnitureVersion += 1
+        WidgetSync.update(from: self)
     }
 
     /// Rooms that can still be built, in house order.
@@ -183,12 +184,14 @@ final class GameStore {
         }
         player.roomBuilds = builds
         save()
+        WidgetSync.update(from: self)
         return used
     }
 
     func setWall(_ wall: WallStyle) {
         player?.wallRaw = wall.rawValue
         save()
+        WidgetSync.update(from: self)
     }
 
     /// Sets or clears your picture. It stays on this phone; friends see your cat, not your photo.
@@ -571,6 +574,8 @@ final class GameStore {
             let latest = try await steps.steps(on: now())
             loadError = nil
             apply(latest, for: player)
+            // Walking to your goal earns today's walk heart.
+            if goalReached { earn(.walk) }
             recordEventGoalDayIfReached()
             announceEventIfNeeded()
             await tryWalkEncounters()
@@ -602,8 +607,6 @@ final class GameStore {
         var energy = player.playEnergy
         energy.addSteps(newSteps)
         player.playEnergy = energy
-        // One bond point for every 500 steps today, counted over the whole day so small reads still add up.
-        addBond(player.bondDay.walkPointsDue(steps: latest.total, on: DayKey(now(), calendar: calendar)), from: .walk)
 
         // Every step also explores the town. Once there's no new land, they can help a friend explore instead.
         let explored = player.exploreSteps
@@ -777,21 +780,28 @@ final class GameStore {
 
     // MARK: - Mochi
 
-    /// Cuddles grow the bond a little. Returns false if there's no player yet.
+    /// Earns one of today's three hearts (CareDay) if it isn't earned yet. Returns whether it was new.
     @discardableResult
-    /// Adds bond and notes where it came from today. The last gain shows briefly in the room ("+1 bond").
-    private func addBond(_ points: Int, from source: BondDay.Source) {
-        guard let player, points > 0 else { return }
+    private func earn(_ heart: CareDay.Heart) -> Bool {
+        guard let player else { return false }
+        var care = player.careDay
+        guard care.earn(heart, on: DayKey(now(), calendar: calendar)) else { return false }
+        player.careDay = care
         var bond = player.bond
         let before = bond.level
-        bond.add(points)
+        bond.add(1)
         player.bond = bond
-        var day = player.bondDay
-        day.add(points, from: source, on: DayKey(now(), calendar: calendar))
-        player.bondDay = day
-        lastBondGain = points
         if bond.level > before { levelledUp = bond.level }
+        save()
+        return true
     }
+
+    /// Which of today's hearts are earned.
+    func hasHeart(_ heart: CareDay.Heart) -> Bool {
+        player?.careDay.has(heart, on: DayKey(now(), calendar: calendar)) ?? false
+    }
+
+    var heartsToday: Int { player?.careDay.hearts(on: DayKey(now(), calendar: calendar)) ?? 0 }
 
     /// Little thoughts your cat has now and then in the room, drawn from the day so far (Alvin: more to watch).
     /// Short, in the cat's own voice, and never about how much you walked or didn't.
@@ -808,18 +818,11 @@ final class GameStore {
         if shelfKinds.contains(.yarn) { list.append(String(localized: "That yarn is mine.")) }
         if shelfKinds.contains(.fish) { list.append(String(localized: "Is that fish for me?")) }
         if rooms.contains(.kitchen) { list.append(String(localized: "Something smells nice.")) }
-        if bondToday.cuddles == 0 { list.append(String(localized: "Head rub?")) }
+        if !hasHeart(.cuddle) { list.append(String(localized: "Head rub?")) }
         if isRunningNow { list.append(String(localized: "Zoomies!")) }
         list.append(String(localized: "Where shall we walk?"))
         list.append(String(localized: "Is that a bird?"))
         return list
-    }
-
-    /// Today's bond tally, starting fresh each day.
-    var bondToday: BondDay {
-        var day = player?.bondDay ?? BondDay()
-        day.roll(to: DayKey(now(), calendar: calendar))
-        return day
     }
 
     /// Shows a reaction in the room, then clears it so the scene goes back to its slow idle pace.
@@ -832,17 +835,13 @@ final class GameStore {
         }
     }
 
-    /// Always a purr; only the first few pets each day grow the bond (CuddleDay). Returns whether this one counted.
+    /// A pet: always a purr; the first one each day earns today's cuddle heart. Returns whether it did.
     @discardableResult
     func cuddle() -> Bool {
-        guard let player else { return false }
-        var cuddles = player.cuddles
-        let counts = cuddles.pet(on: DayKey(now(), calendar: calendar))
-        player.cuddles = cuddles
-        if counts { addBond(1, from: .cuddle) }
-        react(.purr, gain: counts ? 1 : 0)
-        save()
-        return counts
+        guard player != nil else { return false }
+        let new = earn(.cuddle)
+        react(.purr, gain: new ? 1 : 0)
+        return new
     }
 
     /// Uses one play. Returns false when Mochi is out of play energy.
@@ -851,7 +850,7 @@ final class GameStore {
         var energy = player.playEnergy
         guard energy.play() else { return false }
         player.playEnergy = energy
-        addBond(2, from: .play)
+        earn(.treatOrPlay)
         save()
         return true
     }
@@ -902,13 +901,13 @@ final class GameStore {
         var jar = player.treats
         if let first = jar.first, jar.take(first) {
             player.treats = jar
-            addBond(Treat.bond, from: .treat)
+            let new = earn(.treatOrPlay)
             save()
-            react(.munch, gain: Treat.bond)
+            react(.munch, gain: new ? 1 : 0)
             return .treat(first)
         }
         guard treat() else { return nil }
-        react(.munch, gain: 3)
+        react(.munch, gain: lastTreatHeart ? 1 : 0)
         return .fish
     }
 
@@ -919,7 +918,7 @@ final class GameStore {
         let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
         guard let stock = try? context.fetch(descriptor).first, stock.count > 0 else { return false }
         stock.count -= 1
-        addBond(3, from: .treat)
+        lastTreatHeart = earn(.treatOrPlay)
         save()
         return true
     }

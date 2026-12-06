@@ -50,9 +50,9 @@ public struct Bond: Codable, Equatable, Sendable {
 
     public mutating func add(_ amount: Int) { if amount > 0 { points += amount } }
 
-    /// Steep enough that a level means something: about four days of walking to the first, a month or so to best
-    /// buddies, and many months to forever friends (Alvin: progress shown, but not too easy).
-    public static let levelThresholds = [0, 100, 300, 600, 1_000, 1_600, 2_400]
+    /// Hearts for each level. At most three hearts a day, so: level 2 after a few days, best buddies after about
+    /// three weeks of daily care, forever friends after several months (Alvin: progress shown, but not too easy).
+    public static let levelThresholds = [0, 7, 21, 45, 90, 150, 240]
     /// Points to the next level, or nil at the top.
     public var pointsToNextLevel: Int? {
         guard level < Bond.levelThresholds.count else { return nil }
@@ -121,57 +121,26 @@ public enum Streak {
     }
 }
 
-/// Petting always gets a purr, but only the first few pets each day grow the bond,
-/// so the bond stays about walking and caring every day rather than tapping fast.
-public struct CuddleDay: Codable, Equatable, Sendable {
-    public static let petsThatCount = 5
+/// Bond is built from hearts, and a day has three to earn (Alvin: simpler, and not too easy): one for walking to
+/// your goal, one for a cuddle, and one for a treat or a play. Doing more of something is still fun but adds
+/// nothing, so a day of care is what counts. Hearts never go away.
+public struct CareDay: Codable, Equatable, Sendable {
+    public enum Heart: String, CaseIterable, Sendable { case walk, cuddle, treatOrPlay }
+
     public private(set) var day: String = ""
-    public private(set) var count: Int = 0
+    public private(set) var earned: Set<String> = []
 
     public init() {}
 
-    /// Records a pet. Returns true if this one grows the bond.
-    public mutating func pet(on today: DayKey) -> Bool {
-        if day != today.description { day = today.description; count = 0 }
-        count += 1
-        return count <= CuddleDay.petsThatCount
-    }
-}
-
-/// Where today's bond came from, so the app can show it. Walks bring the most: one point for every 500 steps today.
-public struct BondDay: Codable, Equatable, Sendable {
-    public enum Source: Sendable { case walk, cuddle, treat, play }
-    public static let stepsPerPoint = 500
-
-    public private(set) var day: String = ""
-    public private(set) var walks = 0
-    public private(set) var cuddles = 0
-    public private(set) var treats = 0
-    public private(set) var play = 0
-
-    public init() {}
-
-    public var total: Int { walks + cuddles + treats + play }
-
-    /// Starts a new day's tally when the day changes.
-    public mutating func roll(to today: DayKey) {
-        if day != today.description { self = BondDay(); day = today.description }
+    public func has(_ heart: Heart, on today: DayKey) -> Bool {
+        day == today.description && earned.contains(heart.rawValue)
     }
 
-    public mutating func add(_ points: Int, from source: Source, on today: DayKey) {
-        roll(to: today)
-        guard points > 0 else { return }
-        switch source {
-        case .walk: walks += points
-        case .cuddle: cuddles += points
-        case .treat: treats += points
-        case .play: play += points
-        }
-    }
+    public func hearts(on today: DayKey) -> Int { day == today.description ? earned.count : 0 }
 
-    /// Bond still owed for today's steps: one point per 500 steps, counting what was already given today.
-    public func walkPointsDue(steps: Int, on today: DayKey) -> Int {
-        let given = day == today.description ? walks : 0
-        return max(0, steps / BondDay.stepsPerPoint - given)
+    /// Marks a heart as earned today. Returns true the first time, when it adds to the bond.
+    public mutating func earn(_ heart: Heart, on today: DayKey) -> Bool {
+        if day != today.description { day = today.description; earned = [] }
+        return earned.insert(heart.rawValue).inserted
     }
 }

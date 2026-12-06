@@ -16,6 +16,10 @@ struct PhotoWithMochiView: View {
     @State private var countdown: Int?
     @State private var useTimer = true
     @State private var savedMessage: String?
+    /// After the shutter: the finished picture to look at, keep, share or retake (Alvin: review it straight away).
+    @State private var review: UIImage?
+    @State private var developing = false
+    @State private var flash = false
 
     var body: some View {
         ZStack {
@@ -50,7 +54,14 @@ struct PhotoWithMochiView: View {
             case .starting:
                 ProgressView().tint(.white)
             }
-            controls
+            if review == nil { controls }
+            if flash { Color.white.ignoresSafeArea().allowsHitTesting(false) }
+            if developing {
+                ProgressView().tint(.white).scaleEffect(1.4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.25).ignoresSafeArea())
+            }
+            if let review { reviewScreen(review) }
         }
         .task { await camera.start() }
         .onDisappear { camera.stop() }
@@ -93,7 +104,7 @@ struct PhotoWithMochiView: View {
                             .background(Circle().fill(.white.opacity(0.35)))
                     }
                     .accessibilityLabel(Text("Take photo"))
-                    .disabled(countdown != nil)
+                    .disabled(countdown != nil || developing)
                     Spacer()
                     Button { camera.flip() } label: {
                         Image(systemName: "arrow.triangle.2.circlepath.camera").foregroundStyle(.white)
@@ -126,35 +137,93 @@ struct PhotoWithMochiView: View {
             }
             countdown = nil
         }
+        // A quick flash so you know it's taken, then the picture develops in the background.
+        withAnimation(.easeOut(duration: 0.05)) { flash = true }
+        Haptics.tap()
+        developing = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(.easeOut(duration: 0.25)) { flash = false }
+        }
         guard let photo = await camera.capture() else {
+            developing = false
             savedMessage = String(localized: "The photo didn't work. Please try again.")
             return
         }
-        let composed = compose(photo)
-        savedMessage = await PhotoSaver.save(composed)
+        let screen = UIScreen.main.bounds.size
+        let sprite = spriteImage(scale: 3)
+        let offset = mochiOffset
+        let composed = await Task.detached(priority: .userInitiated) {
+            Self.compose(photo, sprite: sprite, screen: screen, mochiOffset: offset)
+        }.value
+        developing = false
+        withAnimation(.easeOut(duration: 0.2)) { review = composed }
     }
 
-    /// Draws Mochi onto the photo at the same place and size as on screen.
-    private func compose(_ photo: UIImage) -> UIImage {
-        let screen = UIScreen.main.bounds.size
-        let scaleX = photo.size.width / screen.width
-        let scaleY = photo.size.height / screen.height
-        let factor = max(scaleX, scaleY)
+    /// The finished photo, full screen, with Retake, Share and Save.
+    private func reviewScreen(_ image: UIImage) -> some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            Image(uiImage: image).resizable().scaledToFit().ignoresSafeArea()
+            VStack {
+                Spacer()
+                HStack(spacing: 12) {
+                    Button { withAnimation { review = nil } } label: {
+                        Label("Retake", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .foregroundStyle(.white)
+                    .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                    ShareLink(item: Image(uiImage: image), preview: SharePreview(Text("Me and \(game.catName)"), image: Image(uiImage: image))) {
+                        Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .foregroundStyle(.white)
+                    .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                    Button { Task { savedMessage = await PhotoSaver.save(image) } } label: {
+                        Label("Save", systemImage: "square.and.arrow.down").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(16)
+            }
+        }
+        .transition(.opacity)
+    }
+
+    /// Your cat as an image, drawn small; it's scaled up without smoothing when composed.
+    private func spriteImage(scale: CGFloat) -> UIImage? {
         let renderer = ImageRenderer(content: mochi)
-        renderer.scale = factor
-        let sprite = renderer.uiImage
+        renderer.scale = scale
+        return renderer.uiImage
+    }
+
+    /// Crops the photo to what the screen showed (the preview fills the screen), keeps it a sensible size, and draws
+    /// your cat at the same place and size as on screen. Runs off the main thread so the camera stays smooth.
+    nonisolated static func compose(_ photo: UIImage, sprite: UIImage?, screen: CGSize, mochiOffset: CGSize) -> UIImage {
+        let aspect = screen.width / max(1, screen.height)
+        // The photo as it's meant to be seen (UIImage.size already allows for orientation).
+        let full = photo.size
+        var crop = full
+        if full.width / full.height > aspect { crop.width = full.height * aspect } else { crop.height = full.width / aspect }
+        let longest: CGFloat = 2_400
+        let shrink = min(1, longest / max(crop.width, crop.height))
+        let out = CGSize(width: (crop.width * shrink).rounded(), height: (crop.height * shrink).rounded())
+        let factor = out.width / screen.width
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        return UIGraphicsImageRenderer(size: photo.size, format: format).image { context in
-            photo.draw(in: CGRect(origin: .zero, size: photo.size))
+        return UIGraphicsImageRenderer(size: out, format: format).image { context in
+            let drawn = CGSize(width: full.width * shrink, height: full.height * shrink)
+            photo.draw(in: CGRect(x: (out.width - drawn.width) / 2, y: (out.height - drawn.height) / 2,
+                                  width: drawn.width, height: drawn.height))
             context.cgContext.interpolationQuality = .none
             if let sprite {
-                // The sprite was rendered at the photo's pixel density, so its point size times the factor is exact.
+                // The sprite was drawn at 3x its on-screen point size.
                 let w = sprite.size.width * factor
                 let h = sprite.size.height * factor
-                let center = CGPoint(x: (screen.width / 2 + mochiOffset.width) * factor,
+                let centre = CGPoint(x: (screen.width / 2 + mochiOffset.width) * factor,
                                      y: (screen.height / 2 + mochiOffset.height) * factor)
-                sprite.draw(in: CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h))
+                sprite.draw(in: CGRect(x: centre.x - w / 2, y: centre.y - h / 2, width: w, height: h))
             }
         }
     }
@@ -222,7 +291,10 @@ final class CameraController: NSObject {
         session.sessionPreset = .photo
         session.inputs.forEach { session.removeInput($0) }
         if session.canAddInput(input) { session.addInput(input) }
-        if !session.outputs.contains(output), session.canAddOutput(output) { session.addOutput(output) }
+        if !session.outputs.contains(output), session.canAddOutput(output) {
+            session.addOutput(output)
+            output.maxPhotoQualityPrioritization = .speed
+        }
         session.commitConfiguration()
         return true
     }
@@ -230,7 +302,10 @@ final class CameraController: NSObject {
     func capture() async -> UIImage? {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
-            output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+            // Speed over the last bit of quality: no long wait after the shutter.
+            let settings = AVCapturePhotoSettings()
+            settings.photoQualityPrioritization = .speed
+            output.capturePhoto(with: settings, delegate: self)
         }
     }
 }
