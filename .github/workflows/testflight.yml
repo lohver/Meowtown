@@ -34,6 +34,16 @@ jobs:
               print("Apple accepted the key. Apps:", [(a["attributes"]["name"], a["attributes"]["bundleId"]) for a in apps])
           except urllib.error.HTTPError as e:
               print("::error::Apple refused the key:", e.code, e.read().decode()[:400]); raise SystemExit(1)
+          # Each GitHub Mac starts empty, so Xcode makes a new development certificate every run ("Created via API").
+          # Apple allows only a few, so remove the ones earlier runs left behind. Certificates made any other way are kept.
+          def call(method, path):
+              r = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, method=method, headers={"Authorization": "Bearer " + token})
+              return urllib.request.urlopen(r)
+          certs = json.load(call("GET", "/v1/certificates?limit=200&filter[certificateType]=DEVELOPMENT,IOS_DEVELOPMENT"))["data"]
+          for c in certs:
+              if c["attributes"].get("displayName") == "Created via API":
+                  call("DELETE", f"/v1/certificates/{c['id']}")
+                  print("Removed a leftover runner certificate", c["id"])
           PY
   upload:
     needs: key
