@@ -136,16 +136,25 @@ struct FoldColumns<Leading: View, Trailing: View>: View {
     var body: some View {
         if let division = fold.division {
             let widths = Self.widths(frame: frame, division: division)
-            HStack(alignment: alignment, spacing: division.width) {
-                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); leading }
-                    .frame(width: widths?.0, alignment: .topLeading)
-                    .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
-                ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); trailing }
-                    .frame(width: widths?.1, alignment: .topLeading)
-                    .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 0) {
+                // Measures the space the columns may use: a zero-height strip as wide as offered. Measuring the
+                // columns themselves fed their own width back in, so after the Duo turned to portrait and back the
+                // columns kept a stale, too-wide size and the screen slid off to the left (Alvin's screenshot).
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+                HStack(alignment: alignment, spacing: division.width) {
+                    ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); leading }
+                        .frame(width: widths?.0, alignment: .topLeading)
+                        .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
+                    ZStack(alignment: .topLeading) { Color.clear.frame(height: 0); trailing }
+                        .frame(width: widths?.1, alignment: .topLeading)
+                        .frame(maxWidth: widths == nil ? .infinity : nil, alignment: .topLeading)
+                }
+                .frame(width: frame.width > 0 ? frame.width : nil, alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
         } else {
             VStack(alignment: .leading, spacing: stackSpacing) {
                 leading

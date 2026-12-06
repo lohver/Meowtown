@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: Open Duo: after turning to portrait and back, the whole screen slid off to the left. Root cause: the two columns measured their own frame to work out their widths, so a too-wide size from the turn fed itself back and stuck. They now measure a zero-height strip as wide as the space offered, which their own widths can't change. Cosy mode's room is drawn a little wider than the screen, so its slow screen-saving shift no longer uncovers a strip at the edge.
+
 - 2026-12-07: The Add a friend code is a card (Alvin: make it cute): your name and your cat's in the pixel font, the QR code in the app's brown with your cat's face in the middle (high error correction keeps it scannable), and "Scan to be friends in Meowtown". The card can be shared as a picture as well as the link.
 
 - 2026-12-07: Turning the phone on its side opens Cosy mode full screen; turning it upright again closes it, if it opened that way (Alvin). On the Duo this only happens while it's closed. Works from Home; with rotation lock on, nothing happens, as you'd expect.
