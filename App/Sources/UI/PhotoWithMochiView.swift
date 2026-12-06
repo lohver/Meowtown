@@ -120,6 +120,8 @@ struct PhotoWithMochiView: View {
                 .padding(.horizontal, 24)
             }
         }
+        // Clear of the rounded screen corners (Alvin: the close button sat too close to the edge).
+        .padding(.horizontal, 20)
         .padding(.vertical, 16)
     }
 
@@ -152,6 +154,7 @@ struct PhotoWithMochiView: View {
         let sprite = spriteImage(scale: 3)
         let offset = mochiOffset
         let still = camera.currentFrame()
+        let mirrored = camera.isFront
         let full = Task { await camera.capture() }
         Task {
             try? await Task.sleep(for: .milliseconds(120))
@@ -159,7 +162,7 @@ struct PhotoWithMochiView: View {
         }
         if let still {
             let quick = await Task.detached(priority: .userInitiated) {
-                Self.compose(still, sprite: sprite, screen: screen, mochiOffset: offset)
+                Self.compose(still, sprite: sprite, screen: screen, mochiOffset: offset, mirrored: mirrored)
             }.value
             withAnimation(.easeOut(duration: 0.15)) { review = quick }
         } else {
@@ -172,7 +175,7 @@ struct PhotoWithMochiView: View {
             return
         }
         let composed = await Task.detached(priority: .userInitiated) {
-            Self.compose(photo, sprite: sprite, screen: screen, mochiOffset: offset)
+            Self.compose(photo, sprite: sprite, screen: screen, mochiOffset: offset, mirrored: mirrored)
         }.value
         // Only if you're still looking at this shot (not after Retake).
         guard shot == thisShot, review != nil || still == nil else { return }
@@ -219,7 +222,8 @@ struct PhotoWithMochiView: View {
 
     /// Crops the photo to what the screen showed (the preview fills the screen), keeps it a sensible size, and draws
     /// your cat at the same place and size as on screen. Runs off the main thread so the camera stays smooth.
-    nonisolated static func compose(_ photo: UIImage, sprite: UIImage?, screen: CGSize, mochiOffset: CGSize) -> UIImage {
+    nonisolated static func compose(_ photo: UIImage, sprite: UIImage?, screen: CGSize, mochiOffset: CGSize,
+                                    mirrored: Bool = false) -> UIImage {
         let aspect = screen.width / max(1, screen.height)
         // The photo as it's meant to be seen (UIImage.size already allows for orientation).
         let full = photo.size
@@ -233,8 +237,15 @@ struct PhotoWithMochiView: View {
         format.scale = 1
         return UIGraphicsImageRenderer(size: out, format: format).image { context in
             let drawn = CGSize(width: full.width * shrink, height: full.height * shrink)
+            if mirrored {
+                // Flip left to right for the photo only; the cat is drawn the right way round afterwards.
+                context.cgContext.saveGState()
+                context.cgContext.translateBy(x: out.width, y: 0)
+                context.cgContext.scaleBy(x: -1, y: 1)
+            }
             photo.draw(in: CGRect(x: (out.width - drawn.width) / 2, y: (out.height - drawn.height) / 2,
                                   width: drawn.width, height: drawn.height))
+            if mirrored { context.cgContext.restoreGState() }
             context.cgContext.interpolationQuality = .none
             if let sprite {
                 // The sprite was drawn at 3x its on-screen point size.
@@ -324,12 +335,13 @@ final class CameraController: NSObject {
             videoOutput.setSampleBufferDelegate(frames, queue: frameQueue)
             session.addOutput(videoOutput)
         }
-        // Upright, and mirrored for the front camera, the same as the preview shows.
+        // Upright. Mirroring for the front camera is done when the picture is put together, not by the camera,
+        // so the photo always matches the preview (Alvin: selfies came out reversed).
         for connection in [output.connection(with: .video), videoOutput.connection(with: .video)].compactMap({ $0 }) {
             if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
-                connection.isVideoMirrored = position == .front
+                connection.isVideoMirrored = false
             }
         }
         session.commitConfiguration()
@@ -347,6 +359,9 @@ final class CameraController: NSObject {
 
     /// The frame on screen right now, as a picture. Instant, so the review can open the moment you press.
     func currentFrame() -> UIImage? { frames.image() }
+
+    /// The front camera's preview is a mirror, so its photos are mirrored to match.
+    var isFront: Bool { position == .front }
 }
 
 extension CameraController: AVCapturePhotoCaptureDelegate {
