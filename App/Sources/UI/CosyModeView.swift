@@ -92,7 +92,9 @@ struct CosyModeView: View {
     /// on above and the floor on below, so there are never black bars.
     private func room(size: CGSize, night: Bool, resting: Bool = false) -> some View {
         let scene = scene(night: night, resting: resting)
-        let width = size.width
+        // A little wider than the screen, so the slow shift that protects the screen never uncovers an edge
+        // (Alvin: a strip showed down the right side).
+        let width = size.width + 16
         let height = width * 0.75
         let colours = SceneCache.edgeColours(scene.rects)
         return ZStack {
@@ -100,6 +102,8 @@ struct CosyModeView: View {
                 Color(hex: colours.top)
                 Color(hex: colours.bottom)
             }
+            // The wall and floor past the picture get the same bedtime light as the room.
+            .overlay { if game.isNight { Color(hex: 0x23305E).blendMode(.multiply).opacity(0.7) } }
             scene
                 .frame(width: width, height: height)
                 .offset(shift)
