@@ -25,6 +25,9 @@ protocol FriendsService: AnyObject {
     func publish(cat: Friend) async throws
     func inviteLink() async throws -> URL
     func remove(_ friendID: String) async throws
+    /// Deletes everything of yours on the server: your home, your cat's profile, mail and your invite.
+    /// Friends stop seeing you, and you leave their homes.
+    func deleteAll() async throws
 }
 
 /// Pretend friends for the simulator, screenshots and tests.
@@ -65,9 +68,10 @@ final class DemoFriendsService: FriendsService {
     func send(_ mail: Mail, to friendID: String) async throws { sent.append((mail, friendID)) }
     func publish(cat: Friend) async throws {}
     func inviteLink() async throws -> URL {
-        URL(string: "https://www.icloud.com/share/meowtown-demo") ?? URL(fileURLWithPath: "/")
+        URL(string: "https://meowtown.app/join#meowtown-demo") ?? URL(fileURLWithPath: "/")
     }
     func remove(_ friendID: String) async throws { list.removeAll { $0.id == friendID } }
+    func deleteAll() async throws { list = []; pending = [] }
 }
 
 /// Used on a device until iCloud is set up for the app. Every call explains that friends aren't available yet.
@@ -80,6 +84,7 @@ final class UnavailableFriendsService: FriendsService {
     func publish(cat: Friend) async throws {}
     func inviteLink() async throws -> URL { throw FriendsError.unavailable }
     func remove(_ friendID: String) async throws {}
+    func deleteAll() async throws {}
 }
 
 /// No friends yet: a brand-new player on the simulator.
@@ -91,7 +96,8 @@ final class EmptyFriendsService: FriendsService {
     func send(_ mail: Mail, to friendID: String) async throws {}
     func publish(cat: Friend) async throws {}
     func inviteLink() async throws -> URL {
-        URL(string: "https://www.icloud.com/share/meowtown-demo") ?? URL(fileURLWithPath: "/")
+        URL(string: "https://meowtown.app/join#meowtown-demo") ?? URL(fileURLWithPath: "/")
     }
     func remove(_ friendID: String) async throws {}
+    func deleteAll() async throws {}
 }

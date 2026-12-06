@@ -132,5 +132,38 @@ final class FriendsStoreTests: XCTestCase {
         let error = await store.startProject(.hawkerCentre, with: ["jamie", "sam"])
         XCTAssertNotNil(error)
     }
+
+    // MARK: - Delete account
+
+    func testDeleteAccountClearsFriendsWhenICloudIsDone() async throws {
+        let (store, _, _) = try await make()
+        await store.refresh()
+        XCTAssertFalse(store.friends.isEmpty)
+        let message = await store.deleteAccount()
+        XCTAssertNil(message)
+        XCTAssertTrue(store.friends.isEmpty)
+    }
+
+    func testDeleteAccountKeepsEverythingWhenICloudCantBeReached() async throws {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let context = ModelContext(container)
+        let game = GameStore(steps: DemoStepSource(), context: context)
+        let store = FriendsStore(service: OfflineFriendsService(), context: context, game: game)
+        let message = await store.deleteAccount()
+        XCTAssertNotNil(message, "the person is told and can try again")
+    }
 }
 
+
+/// Every call fails as if iCloud can't be reached.
+@MainActor
+private final class OfflineFriendsService: FriendsService {
+    func friends() async throws -> [Friend] { throw FriendsError.offline }
+    func inbox() async throws -> [Mail] { throw FriendsError.offline }
+    func clearInbox(_ ids: [String]) async throws { throw FriendsError.offline }
+    func send(_ mail: Mail, to friendID: String) async throws { throw FriendsError.offline }
+    func publish(cat: Friend) async throws { throw FriendsError.offline }
+    func inviteLink() async throws -> URL { throw FriendsError.offline }
+    func remove(_ friendID: String) async throws { throw FriendsError.offline }
+    func deleteAll() async throws { throw FriendsError.offline }
+}

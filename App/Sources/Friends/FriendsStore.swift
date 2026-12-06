@@ -292,6 +292,19 @@ final class FriendsStore {
     }
 
     /// Blocks quietly: they leave your town, their notes go, and new invites from them are ignored. They aren't told.
+    /// Deletes your data from iCloud, then from this phone. Returns a friendly message if iCloud couldn't be
+    /// reached, so the person can try again; nothing on the phone is deleted until iCloud is done.
+    func deleteAccount() async -> String? {
+        do {
+            try await service.deleteAll()
+        } catch {
+            Log.app.error("Account delete failed: \(error.localizedDescription, privacy: .public)")
+            return String(localized: "We couldn't reach iCloud to delete your data. Check your connection and try again.")
+        }
+        friends = []
+        return nil
+    }
+
     func block(_ friendID: String) async {
         do { try await service.remove(friendID) } catch {
             Log.app.notice("Block will retry: \(error.localizedDescription, privacy: .public)")

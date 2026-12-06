@@ -462,7 +462,10 @@ struct WakeAlarmView: View {
 
 struct DeleteAccountView: View {
     @Environment(GameStore.self) private var game
+    @Environment(FriendsStore.self) private var friends
     @State private var confirmation = ""
+    @State private var isDeleting = false
+    @State private var failure: String?
 
     var body: some View {
         Form {
@@ -477,16 +480,37 @@ struct DeleteAccountView: View {
             }
             Section {
                 Button(role: .destructive) {
-                    game.deleteEverything()
+                    Task { await deleteAccount() }
                 } label: {
-                    Text("Delete my account").frame(maxWidth: .infinity)
+                    HStack(spacing: 8) {
+                        if isDeleting { ProgressView() }
+                        Text(isDeleting ? "Deleting" : "Delete my account")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .disabled(confirmation.lowercased() != String(localized: "delete"))
+                .disabled(confirmation.lowercased() != String(localized: "delete") || isDeleting)
+                if let failure {
+                    Text(failure).font(.footnote).foregroundStyle(Theme.ink)
+                }
             }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
         .boardTitle(Text("Account"))
+    }
+
+    /// iCloud first, then this phone: if iCloud can't be reached, nothing is deleted and the button works again.
+    private func deleteAccount() async {
+        isDeleting = true
+        failure = nil
+        if let message = await friends.deleteAccount() {
+            failure = message
+            isDeleting = false
+            return
+        }
+        game.deleteEverything()
+        UserDefaults.standard.removeObject(forKey: "announcedEvents")
+        isDeleting = false
     }
 }
 

@@ -85,7 +85,7 @@ final class CloudKitFriendsService: FriendsService {
         try await ready()
         let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: myZone)
         if let existing = try? await privateDB.record(for: shareID) as? CKShare, let url = existing.url {
-            return url
+            return InviteLink.branded(from: url) ?? url
         }
         let share = CKShare(recordZoneID: myZone)
         share[CKShare.SystemFieldKey.title] = String(localized: "Visit my cat in Meowtown") as CKRecordValue
@@ -95,7 +95,8 @@ final class CloudKitFriendsService: FriendsService {
         guard case .success(let saved)? = result.saveResults[shareID], let url = (saved as? CKShare)?.url else {
             throw FriendsError.unavailable
         }
-        return url
+        // Players share meowtown.app/join#<code>; the join page forwards to iCloud, which opens Meowtown.
+        return InviteLink.branded(from: url) ?? url
     }
 
     func remove(_ friendID: String) async throws {
@@ -112,6 +113,25 @@ final class CloudKitFriendsService: FriendsService {
             }
             _ = try await privateDB.modifyRecords(saving: [share], deleting: [])
         }
+    }
+
+    func deleteAll() async throws {
+        switch try await container.accountStatus() {
+        case .available: break
+        case .noAccount, .restricted: return   // nothing of ours can be on iCloud without an account
+        default: throw FriendsError.unavailable
+        }
+        // Deleting your home zone deletes everything in it, the invite share included, so friends lose access.
+        do {
+            _ = try await privateDB.modifyRecordZones(saving: [], deleting: [myZone])
+        } catch let error as CKError where error.code == .zoneNotFound {
+            // Never set up: nothing to delete.
+        }
+        // Leave every friend's home.
+        let theirs = try await sharedDB.allRecordZones().map(\.zoneID)
+        if !theirs.isEmpty { _ = try await sharedDB.modifyRecordZones(saving: [], deleting: theirs) }
+        zoneReady = false
+        UserDefaults.standard.removeObject(forKey: "friendSubscriptionsSaved")
     }
 
     // MARK: - Accepting an invite

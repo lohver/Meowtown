@@ -1,0 +1,59 @@
+@font-face { font-family: "Pixelify Sans"; src: url("/fonts/PixelifySans-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("/fonts/PixelifySans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+:root { --cream: #fff6e9; --peach: #fdebd3; --ink: #3b2a2a; --ink2: #6f5449; --accent: #a8501a; --card: #ffffff; --line: #ecdcc8; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 18px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+img { max-width: 100%; height: auto; image-rendering: pixelated; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.narrow { max-width: 720px; }
+header.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); font-family: "Pixelify Sans", ui-monospace, monospace; font-weight: 600; font-size: 26px; }
+.brand img { width: 44px; height: 44px; border-radius: 12px; }
+nav.site { display: flex; gap: 20px; flex-wrap: wrap; }
+nav.site a { color: var(--ink); text-decoration: none; font-weight: 500; padding: 10px 2px; }
+nav.site a:hover { color: var(--accent); }
+h1, h2, h3 { font-family: "Pixelify Sans", ui-monospace, monospace; font-weight: 600; line-height: 1.15; margin: 0 0 12px; }
+h1 { font-size: clamp(38px, 6vw, 60px); }
+h2 { font-size: clamp(28px, 4vw, 38px); margin-top: 8px; }
+h3 { font-size: 24px; }
+.hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding: 40px 0 64px; }
+.hero p.lead { font-size: 21px; color: var(--ink2); margin: 0 0 28px; max-width: 34em; }
+.hero img { width: 100%; max-width: 420px; justify-self: center; border-radius: 28px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border-radius: 16px; background: var(--ink); color: var(--cream); text-decoration: none; font-weight: 600; }
+.button:hover { background: #5a4141; color: var(--cream); }
+.button.secondary { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); }
+.button.secondary:hover { background: var(--peach); color: var(--ink); }
+.soon { color: var(--ink2); font-size: 16px; }
+.features { display: grid; gap: 28px; padding: 16px 0 64px; }
+.feature { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; background: var(--card); border-radius: 28px; padding: 28px; }
+.feature:nth-child(even) .pic { order: 2; }
+.feature img { border-radius: 20px; display: block; width: 100%; }
+.feature p { color: var(--ink2); margin: 0; }
+.kind { background: var(--peach); border-radius: 28px; padding: 36px; margin-bottom: 64px; }
+.kind ul { margin: 16px 0 0; padding-left: 22px; }
+.kind li { margin: 10px 0; }
+.page { padding: 24px 0 72px; }
+.page h2 { font-size: 26px; margin-top: 36px; }
+.page p, .page li { color: var(--ink); }
+.page .updated { color: var(--ink2); }
+.card { background: var(--card); border-radius: 24px; padding: 28px; }
+details { background: var(--card); border-radius: 18px; padding: 18px 22px; margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+details p { margin: 12px 0 0; color: var(--ink); }
+footer.site { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--ink2); font-size: 16px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; }
+footer.site nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.join { text-align: center; padding: 48px 0 80px; }
+.join img { width: 200px; border-radius: 24px; margin-bottom: 16px; }
+.join .actions { justify-content: center; margin-top: 24px; }
+@media (max-width: 760px) {
+  .hero, .feature { grid-template-columns: 1fr; }
+  .hero { padding-top: 16px; gap: 24px; }
+  .hero img { max-width: 280px; order: -1; }
+  .feature:nth-child(even) .pic { order: 0; }
+  .feature { padding: 20px; gap: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
