@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["H543HM5M5K.com.lohver.meowtown"],
+        "components": [
+          { "/": "/join", "comment": "A friend's invite opens Meowtown when it's installed" },
+          { "/": "/join.html" }
+        ]
+      }
+    ]
+  }
+}

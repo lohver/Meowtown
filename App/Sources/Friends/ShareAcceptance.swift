@@ -1,5 +1,6 @@
 import UIKit
 import CloudKit
+import MeowtownCore
 
 /// Accepting a friend's invite link, and silent pushes from CloudKit when friends change.
 /// iOS hands an invite to the scene delegate, at a cold launch too; the friend's home then appears in the
@@ -39,6 +40,27 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     /// An invite tapped while the app wasn't running arrives here instead of the method below.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         if let metadata = connectionOptions.cloudKitShareMetadata { accept(metadata) }
+        for activity in connectionOptions.userActivities { openInvite(from: activity) }
+    }
+
+    /// A meowtown.app/join link tapped with the app installed (a universal link).
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        openInvite(from: userActivity)
+    }
+
+    private func openInvite(from activity: NSUserActivity) {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb, let link = activity.webpageURL,
+              let share = InviteLink.iCloud(from: link) else { return }
+        Task { @MainActor in
+            do {
+                let metadata = try await CKContainer(identifier: CloudKitFriendsService.containerID).shareMetadata(for: share)
+                accept(metadata)
+            } catch {
+                // Let iOS handle the iCloud link the usual way, which also offers to accept it.
+                Log.app.error("Invite link not read: \(error.localizedDescription, privacy: .public)")
+                _ = await UIApplication.shared.open(share)
+            }
+        }
     }
 
     func windowScene(_ windowScene: UIWindowScene, userDidAcceptCloudKitShareWith metadata: CKShare.Metadata) {

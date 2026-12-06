@@ -4,3 +4,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   X-Frame-Options: DENY
+
+# Universal links: iOS reads this to open invite links in the app.
+/.well-known/apple-app-site-association
+  Content-Type: application/json

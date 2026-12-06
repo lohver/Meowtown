@@ -13,6 +13,9 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_EMIT_LOC_STRINGS: YES
+    # Alvin's Apple Developer team. Signing is automatic; CI simulator builds turn signing off.
+    DEVELOPMENT_TEAM: H543HM5M5K
+    CODE_SIGN_STYLE: Automatic
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 targets:
   Meowtown:
