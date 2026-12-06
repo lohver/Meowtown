@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: Open Duo: turning it never opens Cosy mode, in either direction (only a closed Duo or other phone does). A flat open Duo held upright reports its fold running across, which the layouts don't treat as a fold, so it looked like a phone; the app now knows the Duo is open whenever any fold is reported. Also on the open Duo, a tall region near one edge was taken for the fold, squeezing one side and pushing the screen off the other after turning; a fold down the screen now only counts near the middle, and the root's position is read in the same pass as the fold.
+
 - 2026-12-07: On a phone (and a closed Duo) the app stays upright; only Cosy mode turns to landscape (Alvin: the app showed in landscape behind it). Turning the phone is read from the device's own orientation, Cosy mode opens and the screen turns with it; upright again closes it and turns back. An open Duo and an iPad can turn any way as before.
 
 - 2026-12-07: Bonus finds after the goal (Alvin asked whether big goals should bring more). Not in proportion to the goal, which would rush rooms and the town past their habit-forming pace and nudge people towards goals they can't keep. Instead, after reaching your goal, one bonus find for each extra 3,000 steps, two a day at most, and only lighter finds (leaf, flower, twig, shell, turning day to day). The walk bar up to the goal is unchanged; after the goal, the next find line shows the next bonus.

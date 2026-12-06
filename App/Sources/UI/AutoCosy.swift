@@ -27,7 +27,7 @@ private struct RotateToCosy: View {
     @State private var openedByTurning = false
 
     private var phoneLike: Bool {
-        UIDevice.current.userInterfaceIdiom == .phone && fold.division == nil && fold.crease == nil
+        UIDevice.current.userInterfaceIdiom == .phone && !fold.hasFold && fold.division == nil && fold.crease == nil
     }
 
     var body: some View {

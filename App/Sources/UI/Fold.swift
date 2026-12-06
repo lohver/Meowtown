@@ -17,6 +17,9 @@ struct FoldInfo: Equatable {
     /// True while the Duo is partly open (held like a book or seated), not flat.
     var isHalfOpen = false
     var crease: CGRect?
+    /// The phone has a fold at all: an open Duo, whichever way it's held and however far it's open. False on other
+    /// phones and on a closed Duo. Rules meant only for a phone-like screen (turning sideways for Cosy mode) use it.
+    var hasFold = false
 
     static let none = FoldInfo(division: nil)
 
@@ -41,7 +44,16 @@ struct FoldInfo: Equatable {
         let frames = local.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
         let active = localActive.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
         var info = FoldInfo(division: nil, bounds: bounds, origin: origin, isHalfOpen: !active.isEmpty)
-        if let frame = frames.first(where: { $0.height > $0.width }) {
+        info.hasFold = !frames.isEmpty
+        // A fold down the screen only counts when it's near the middle. Held upright, the open Duo can report a
+        // tall region near one edge, and taking that for the fold squeezed one side and pushed the screen off the
+        // other (Alvin: cut off after turning the open Duo to portrait and back).
+        let middle = bounds.width > 0 ? origin.x + bounds.width / 2 : nil
+        let nearMiddle: (CGRect) -> Bool = { frame in
+            guard let middle else { return true }
+            return abs(frame.midX - middle) < bounds.width * 0.15
+        }
+        if let frame = frames.first(where: { $0.height > $0.width && nearMiddle($0) }) {
             // The region can include margins around the hinge; keep the gap the layouts are built for, centred on it.
             let gap = min(max(frame.width, width), width * 1.5)
             info.division = CGRect(x: frame.midX - gap / 2, y: frame.minY, width: gap, height: frame.height)
@@ -55,8 +67,10 @@ struct FoldInfo: Equatable {
     /// A vertical fold down the middle of a wide space whose corner is at `origin` on screen.
     static func simulated(in size: CGSize, origin: CGPoint = .zero) -> FoldInfo {
         guard size.width > size.height else { return FoldInfo(division: nil, bounds: size, origin: origin) }
-        return FoldInfo(division: CGRect(x: origin.x + (size.width - width) / 2, y: origin.y, width: width, height: size.height),
-                        bounds: size, origin: origin)
+        var info = FoldInfo(division: CGRect(x: origin.x + (size.width - width) / 2, y: origin.y, width: width, height: size.height),
+                            bounds: size, origin: origin)
+        info.hasFold = true
+        return info
     }
 }
 
@@ -82,7 +96,6 @@ struct FoldReader<Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var simulatedOrigin: CGPoint = .zero
-    @State private var rootOrigin: CGPoint = .zero
 
     var body: some View {
         if DemoOptions.simulatesDuo {
@@ -101,13 +114,13 @@ struct FoldReader<Content: View>: View {
             }
         } else {
             GeometryReader { proxy in
-                let fold = Self.read(proxy, origin: rootOrigin)
+                // The origin read with the regions, in the same layout pass, so the two always agree.
+                let fold = Self.read(proxy, origin: proxy.frame(in: .global).origin)
                 content
                     .environment(\.fold, fold)
                     // Each half of the open Duo is about phone-width, so the halves use the phone's size class.
                     .environment(\.horizontalSizeClass, fold.isOpen ? UserInterfaceSizeClass.compact : sizeClass)
             }
-            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { rootOrigin = $0 }
         }
     }
 
