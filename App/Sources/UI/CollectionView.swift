@@ -236,7 +236,24 @@ struct CollectionView: View {
                 Text("\(game.catName)'s shelf is empty for now. Every walk brings something back.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
             }
+            keepsakesSection
             festivalFinds
+        }
+    }
+
+    /// Keepsakes the cats you've met left for you, and where to use each one (Alvin: he couldn't find them, and
+    /// didn't know what they were for). Outfits go on in Dress up; the rest go in the living room from Decorate.
+    @ViewBuilder private var keepsakesSection: some View {
+        let mine = CatCatalogue.all.filter { game.keepsakes.contains($0.keepsake?.id ?? "") }
+        if !mine.isEmpty {
+            Text("Keepsakes").font(.headline).foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
+            VStack(spacing: 10) {
+                ForEach(mine) { cat in
+                    if let keepsake = cat.keepsake { KeepsakeRow(keepsake: keepsake, from: cat.name) }
+                }
+            }
         }
     }
 
@@ -419,6 +436,11 @@ struct CatDetailView: View {
                     if let place = entry.localizedPlace { row(String(localized: "Lives in"), place) }
                     if met, let keepsake = entry.localizedKeepsake {
                         row(String(localized: "Keepsake left for you"), keepsake)
+                        if let id = entry.keepsake?.id {
+                            row(String(localized: "Use it"), Outfit(rawValue: id) != nil
+                                ? String(localized: "Wear it from Dress up")
+                                : String(localized: "Place it from Decorate"))
+                        }
                     } else if !met, entry.keepsake != nil {
                         row(String(localized: "Leaves you"), String(localized: "A surprise keepsake"))
                     }
@@ -513,6 +535,48 @@ extension FindKind {
         case .twig: return String(localized: "Perfect for chewing, from the park")
         case .lantern: return String(localized: "Left over from the lantern festival")
         case .goldenBell: return String(localized: "Nobody knows. It just appeared")
+        }
+    }
+}
+
+/// One keepsake: what it is, who left it, and where it's used.
+struct KeepsakeRow: View {
+    @Environment(GameStore.self) private var game
+    let keepsake: Keepsake
+    let from: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            icon.frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(use).font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var name: String {
+        if let outfit = Outfit(rawValue: keepsake.id) { return outfit.displayName }
+        if let item = Furniture(rawValue: keepsake.id) { return item.localizedName }
+        return keepsake.name
+    }
+
+    private var use: String {
+        if Outfit(rawValue: keepsake.id) != nil {
+            return String(localized: "From \(from). Wear it from Dress up.")
+        }
+        return String(localized: "From \(from). Place it in the living room from Decorate.")
+    }
+
+    @ViewBuilder private var icon: some View {
+        if let outfit = Outfit(rawValue: keepsake.id) {
+            PixelSprite(grid: SpriteGrids.sit, coat: game.player?.coat ?? .calico, scale: 2.4, outfits: [outfit])
+        } else if let item = Furniture(rawValue: keepsake.id) {
+            FurnitureIcon(item: item)
         }
     }
 }

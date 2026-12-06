@@ -493,7 +493,7 @@ struct DressUpView: View {
             .pickerStyle(.segmented)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(Outfit.allCases.filter { $0.slot == slot }) { outfit in
+                ForEach(Outfit.allCases.filter { $0.slot == slot && (!$0.isKeepsake || game.earnedOutfits.contains($0)) }) { outfit in
                     OutfitTile(outfit: outfit,
                                earned: game.earnedOutfits.contains(outfit),
                                worn: game.player?.outfitsWorn.contains(outfit) == true,
@@ -550,6 +550,10 @@ extension Outfit {
         case .beanie: return String(localized: "Beanie")
         case .scarf: return String(localized: "Scarf")
         case .rainHat: return String(localized: "Rain hat")
+        case .bandana: return String(localized: "Biscuit's bandana")
+        case .sunHat: return String(localized: "Sun hat")
+        case .flowerCrown: return String(localized: "Flower crown")
+        case .tiara: return String(localized: "Tiara")
         }
     }
 
@@ -561,10 +565,16 @@ extension Outfit {
         case .beanie: return String(localized: "Walk in December")
         case .scarf: return String(localized: "50,000 steps in total")
         case .rainHat: return String(localized: "100,000 steps in all")
+        case .bandana, .sunHat, .flowerCrown, .tiara: return String(localized: "A keepsake from a cat you meet")
         }
     }
 
-    var earnedLine: String { String(localized: "Earned") }
+    var earnedLine: String {
+        if isKeepsake, let cat = CatCatalogue.all.first(where: { $0.keepsake?.id == rawValue }) {
+            return String(localized: "From \(cat.name)")
+        }
+        return String(localized: "Earned")
+    }
 }
 
 enum Haptics {

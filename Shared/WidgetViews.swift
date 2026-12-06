@@ -51,7 +51,7 @@ struct MochiWidgetView: View {
     private var medium: some View {
         HStack(spacing: 12) {
             RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: evening, shelf: s.shelf,
-                      coat: coat, pose: night ? .sleeping : .sitting, outfits: s.outfits,
+                      coat: coat, pose: .sitting, outfits: s.outfits,
                       furniture: s.furniture, wall: s.wall,
                       accessibilityText: Text("\(s.catName)'s room"), frozenAt: date.timeIntervalSinceReferenceDate)
             VStack(alignment: .leading, spacing: 4) {
@@ -69,13 +69,12 @@ struct MochiWidgetView: View {
 
     /// The small widget's cat: asleep at night, otherwise whatever the room shows at this moment.
     private var sprite: (grid: [String], pose: OutfitPose, flipped: Bool) {
-        if night { return (SpriteGrids.sleep, .lie, false) }
         let state = IdleBehaviour.state(at: date.timeIntervalSinceReferenceDate)
         switch state.kind {
-        case .walk, .stretch: return (SpriteGrids.walk, .walk, state.facingLeft)
+        case .walk, .stretch, .zoomies, .play: return (SpriteGrids.walk, .walk, state.facingLeft)
         case .loaf: return (SpriteGrids.loaf, .lie, state.facingLeft)
         case .nap: return (SpriteGrids.sleep, .lie, state.facingLeft)
-        case .sit, .lookAround: return (SpriteGrids.sit, .sit, state.facingLeft)
+        case .sit, .lookAround, .eat, .drink: return (SpriteGrids.sit, .sit, state.facingLeft)
         }
     }
 

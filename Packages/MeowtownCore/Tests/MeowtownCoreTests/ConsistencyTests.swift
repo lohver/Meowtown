@@ -179,7 +179,9 @@ final class ConsistencyTests: XCTestCase {
         let keepsakes = CatCatalogue.all.compactMap(\.keepsake)
         XCTAssertEqual(Set(keepsakes.map(\.id)).count, keepsakes.count, "Each keepsake belongs to one cat")
         XCTAssertEqual(Set(keepsakes.map(\.name)).count, keepsakes.count)
-        let otherRewards = Set(Outfit.allCases.map(\.rawValue) + Furniture.allCases.map(\.rawValue) + FindKind.allCases.map(\.rawValue))
+        // Keepsake outfits and furniture share their keepsake's id; everything else is earned another way.
+        let otherRewards = Set(Outfit.allCases.filter { !$0.isKeepsake }.map(\.rawValue)
+                               + Furniture.allCases.filter { !$0.isKeepsake }.map(\.rawValue) + FindKind.allCases.map(\.rawValue))
         for k in keepsakes {
             XCTAssertFalse(otherRewards.contains(k.id), "\(k.name) is already earned another way")
         }
@@ -188,7 +190,19 @@ final class ConsistencyTests: XCTestCase {
 
     func testEveryOutfitCanBeEarnedByWalking() {
         let walker = WalkingRecord(dailySteps: Array(repeating: 12_000, count: 30), bestStreak: 30, walkedInDecember: true)
-        XCTAssertEqual(OutfitRules.earned(by: walker), Set(Outfit.allCases))
+        XCTAssertEqual(OutfitRules.earned(by: walker), Set(Outfit.allCases.filter { !$0.isKeepsake }))
+    }
+
+    func testEveryKeepsakeCanBeWornOrPlaced() {
+        // Alvin: keepsakes from Sunday and Biscuit couldn't be found or used. Each is now an outfit or furniture.
+        for entry in CatCatalogue.all {
+            guard let k = entry.keepsake else { continue }
+            let usable = Outfit(rawValue: k.id) != nil || Furniture(rawValue: k.id) != nil
+            XCTAssertTrue(usable, "\(k.name) can be worn or placed")
+        }
+        let met = CatCatalogue.keepsakes(fromMet: ["biscuit", "sunday"])
+        XCTAssertTrue(OutfitRules.earned(by: WalkingRecord(dailySteps: [], bestStreak: 0, walkedInDecember: false), keepsakes: met).contains(.bandana))
+        XCTAssertTrue(FurnitureRules.earned(by: WalkingRecord(dailySteps: [], bestStreak: 0, walkedInDecember: false), keepsakes: met).contains(.picnicBlanket))
     }
 
     func testEveryFindCanBeFound() {

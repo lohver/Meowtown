@@ -6,11 +6,7 @@ struct TownView: View {
     @Environment(GameStore.self) private var game
     @Environment(FriendsStore.self) private var friends
     @State private var zoom: CGFloat = 1
-    /// While pinching, the map is only scaled on screen (cheap and smooth) around the point between your fingers;
-    /// when you let go it's redrawn at the new size and scrolled so that point stays put (Alvin: pinching was buggy,
-    /// because redrawing the whole map on every finger movement jumped and stuttered).
-    @State private var liveScale: CGFloat = 1
-    @State private var pinchFocus: CGPoint?
+    // Zoom is by the + and - buttons only (Alvin: take pinch out; it never felt right). The map keeps its centre.
     /// Where the zoom's focus lands in the redrawn map; the map scrolls to put it back under your fingers.
     @State private var focusMark: CGPoint = .zero
     @State private var mapOffset: CGPoint = .zero
@@ -247,13 +243,6 @@ struct TownView: View {
     private var baseTile: CGFloat { fold.isOpen ? 40 : 16 }
     private var viewportCentre: CGPoint { CGPoint(x: mapViewport.width / 2, y: mapViewport.height / 2) }
 
-    /// The content point under a point of the visible map, and the unit point it is in the scrolled content.
-    private func pinchAnchor(_ focus: CGPoint, side: CGFloat) -> UnitPoint {
-        let width = max(mapViewport.width, side), height = max(mapViewport.height, side)
-        guard width > 0, height > 0 else { return .center }
-        return UnitPoint(x: (mapOffset.x + focus.x) / width, y: (mapOffset.y + focus.y) / height)
-    }
-
     /// Zooms to a new level keeping the map point under `focus` (a point in the visible map) where it is.
     private func setZoom(_ target: CGFloat, focus: CGPoint, proxy: ScrollViewProxy? = nil) {
         let new = min(Self.zoomRange.upperBound, max(Self.zoomRange.lowerBound, target))
@@ -270,8 +259,6 @@ struct TownView: View {
             focusMark = CGPoint(x: moved(mapOffset.x, focus.x, mapViewport.width),
                                 y: moved(mapOffset.y, focus.y, mapViewport.height))
             zoom = new
-            liveScale = 1
-            pinchFocus = nil
         }
         guard let proxy = proxy ?? mapProxy, mapViewport.width > 0, mapViewport.height > 0 else { return }
         let anchor = UnitPoint(x: focus.x / mapViewport.width, y: focus.y / mapViewport.height)
@@ -328,22 +315,11 @@ struct TownView: View {
                 .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named("townMap")).origin } action: { origin in
                     mapOffset = CGPoint(x: -origin.x, y: -origin.y)
                 }
-                .scaleEffect(liveScale, anchor: pinchFocus.map { pinchAnchor($0, side: side) } ?? .center)
             }
             .coordinateSpace(.named("townMap"))
             .defaultScrollAnchor(.center)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { mapViewport = $0 }
             .onAppear { mapProxy = proxy }
-            // Pinch to zoom, as well as the + and - buttons (Alvin).
-            .simultaneousGesture(MagnifyGesture()
-                .onChanged { value in
-                    if pinchFocus == nil { pinchFocus = value.startLocation }
-                    let target = min(Self.zoomRange.upperBound, max(Self.zoomRange.lowerBound, zoom * value.magnification))
-                    liveScale = target / zoom
-                }
-                .onEnded { value in
-                    setZoom(zoom * value.magnification, focus: pinchFocus ?? value.startLocation, proxy: proxy)
-                })
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
         }

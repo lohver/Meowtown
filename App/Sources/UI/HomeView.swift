@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var showingHouse = DemoOptions.screen == "house" || DemoOptions.screen == "buildRoom"
     @State private var actionsOpen = DemoOptions.screen == "tapMochi"
     @State private var showingPlay = false
+    @State private var lastGreeting = -1
     @State private var showingDressUp = DemoOptions.screen == "dressUp"
     @State private var showingPhoto = false
     @State private var showingMe = DemoOptions.screen == "me"
@@ -70,26 +71,26 @@ struct HomeView: View {
         }
         .animation(.spring(duration: 0.4), value: game.levelledUp)
         .refreshable { await game.refresh() }
-        .sheet(isPresented: Binding(get: { !game.pendingFinds.isEmpty }, set: { if !$0 { game.pendingFinds = [] } })) {
-            FindCelebration(finds: game.pendingFinds, catName: game.catName, coat: game.player?.coat ?? .calico) {
-                game.pendingFinds = []
-            }
-            .presentationDetents([.medium])
-                    .presentationBackground(Theme.cream)
-        }
-        // A cat met on today's walk, after finds and any keepsake.
-        .sheet(item: Binding(get: { game.pendingFinds.isEmpty && game.pendingKeepsake == nil ? game.pendingMetCat : nil },
-                             set: { if $0 == nil { game.pendingMetCat = nil } })) { entry in
-            MetCatCelebration(entry: entry) { game.pendingMetCat = nil }
+        // One sheet for every celebration, shown one after another: finds, then a festival keepsake, then a cat met
+        // on the walk. Three separate sheets on one screen fought each other when one closed and the next opened,
+        // so "Put it on the shelf" could do nothing (Alvin).
+        .sheet(item: Binding(get: { nextCelebration }, set: { if $0 == nil { finishCelebration() } })) { celebration in
+            switch celebration {
+            case .finds(let finds):
+                FindCelebration(finds: finds, catName: game.catName, coat: game.player?.coat ?? .calico) {
+                    finishCelebration()
+                }
+                .presentationDetents([.medium])
                 .presentationBackground(Theme.cream)
-        }
-        // An event keepsake gets its own moment, after any finds have been celebrated.
-        .sheet(item: Binding(get: { game.pendingFinds.isEmpty ? game.pendingKeepsake : nil },
-                             set: { if $0 == nil { game.pendingKeepsake = nil } })) { keepsake in
-            KeepsakeCelebration(keepsake: keepsake, catName: game.catName, progress: game.eventProgress, today: game.eventDay) {
-                game.pendingKeepsake = nil
+            case .keepsake(let keepsake):
+                KeepsakeCelebration(keepsake: keepsake, catName: game.catName, progress: game.eventProgress, today: game.eventDay) {
+                    finishCelebration()
+                }
+                .presentationBackground(Theme.cream)
+            case .met(let entry):
+                MetCatCelebration(entry: entry) { finishCelebration() }
+                    .presentationBackground(Theme.cream)
             }
-            .presentationBackground(Theme.cream)
         }
         .panelSheet(isPresented: $showingPostcard) { PostcardView() }
         .panelSheet(isPresented: $showingDecorate) {
@@ -130,7 +131,8 @@ struct HomeView: View {
                       reaction: room == mochiRoom ? game.reaction : nil,
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
                       cornerRadius: joined ? 0 : 18,
-                      thoughts: room == mochiRoom ? game.thoughts : [])
+                      thoughts: room == mochiRoom ? game.thoughts : [],
+                      roomChangeHours: game.roomChangeHours)
                 .accessibilityIdentifier("roomScene")
                 .onTapGesture { if room == mochiRoom { openActions() } }
                 // Hold to pet, and keep stroking: the same as in Cosy mode.
@@ -290,8 +292,45 @@ struct HomeView: View {
         withAnimation(.spring(duration: 0.3)) { actionsOpen = true }
     }
 
+    /// What to celebrate next, if anything.
+    private var nextCelebration: Celebration? {
+        if !game.pendingFinds.isEmpty { return .finds(game.pendingFinds) }
+        if let keepsake = game.pendingKeepsake { return .keepsake(keepsake) }
+        if let met = game.pendingMetCat { return .met(met) }
+        return nil
+    }
+
+    private func finishCelebration() {
+        switch nextCelebration {
+        case .finds: game.pendingFinds = []
+        case .keepsake: game.pendingKeepsake = nil
+        case .met: game.pendingMetCat = nil
+        case nil: break
+        }
+    }
+
+    /// A different hello each time you tap your cat (Alvin: the same line every time felt flat).
     private var greeting: String {
-        String(localized: "\(game.catName) looks up at you and blinks slowly.")
+        let name = game.catName
+        var lines = [
+            String(localized: "\(name) looks up at you and blinks slowly."),
+            String(localized: "\(name) gives a little chirp."),
+            String(localized: "\(name) bumps a head against your hand."),
+            String(localized: "A soft mew from \(name)."),
+            String(localized: "\(name) rolls over, hoping for a belly rub."),
+            String(localized: "\(name) stretches and trots over."),
+            String(localized: "\(name)'s tail curls up like a question mark."),
+            String(localized: "\(name) kneads the floor, very pleased to see you."),
+        ]
+        if game.isEvening {
+            lines.append(String(localized: "\(name) yawns, then perks up for you."))
+        } else {
+            lines.append(String(localized: "\(name) wanders over, all bright eyes."))
+        }
+        if game.isRunningNow { lines = [String(localized: "\(name) is out on the zoomies with you!")] }
+        let pick = lines.indices.filter { $0 != lastGreeting }.randomElement() ?? 0
+        lastGreeting = pick
+        return lines[pick]
     }
 
     private var stepsLine: String {
@@ -581,5 +620,20 @@ struct NextRoomCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
+    }
+}
+
+/// Something to celebrate in a sheet over Home.
+enum Celebration: Identifiable {
+    case finds([NewFind])
+    case keepsake(EventKeepsake)
+    case met(CatEntry)
+
+    var id: String {
+        switch self {
+        case .finds(let finds): return "finds-" + finds.map { "\($0.atSteps)" }.joined(separator: ",")
+        case .keepsake(let k): return "keepsake-\(k.id)"
+        case .met(let entry): return "met-\(entry.id)"
+        }
     }
 }

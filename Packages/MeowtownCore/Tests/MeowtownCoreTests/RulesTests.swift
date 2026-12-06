@@ -150,7 +150,7 @@ final class OutfitTests: XCTestCase {
         let none = OutfitRules.earned(by: WalkingRecord(dailySteps: [3_000], bestStreak: 1, walkedInDecember: false))
         XCTAssertEqual(none, [.bellCollar])
         let lots = OutfitRules.earned(by: WalkingRecord(dailySteps: Array(repeating: 10_500, count: 10), bestStreak: 7, walkedInDecember: true))
-        XCTAssertEqual(lots, Set(Outfit.allCases))
+        XCTAssertEqual(lots, Set(Outfit.allCases.filter { !$0.isKeepsake }))
     }
 
     func testOutfitPixelsSitOnTheGrid() {
@@ -290,7 +290,7 @@ final class FurnitureTests: XCTestCase {
         let new = WalkingRecord(dailySteps: [1_200], bestStreak: 0, walkedInDecember: false)
         XCTAssertTrue(FurnitureRules.earned(by: new).isEmpty)
         let busy = WalkingRecord(dailySteps: Array(repeating: 10_000, count: 6), bestStreak: 6, walkedInDecember: false)
-        XCTAssertEqual(FurnitureRules.earned(by: busy), Set(Furniture.allCases))
+        XCTAssertEqual(FurnitureRules.earned(by: busy), Set(Furniture.allCases.filter { !$0.isKeepsake }))
     }
 
     func testSeats() {

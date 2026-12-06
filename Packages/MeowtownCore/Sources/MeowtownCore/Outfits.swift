@@ -2,15 +2,20 @@ import Foundation
 
 public enum OutfitSlot: String, Codable, Sendable { case head, neck }
 
-/// Outfits earned by walking. Looks only: they never change steps, finds or seats.
+/// Outfits earned by walking, and keepsakes left by rare cats you meet. Looks only: they never change steps, finds
+/// or seats. A keepsake outfit's raw value is its keepsake id (CatCatalogue).
 public enum Outfit: String, Codable, CaseIterable, Identifiable, Sendable {
     case bellCollar, partyHat, crown, beanie, scarf, rainHat
+    case bandana, sunHat, flowerCrown, tiara
+
+    /// Left by a cat you met, rather than earned by walking.
+    public var isKeepsake: Bool { CatCatalogue.keepsakeIDs.contains(rawValue) }
 
     public var id: String { rawValue }
 
     public var slot: OutfitSlot {
         switch self {
-        case .bellCollar, .scarf: return .neck
+        case .bellCollar, .scarf, .bandana: return .neck
         default: return .head
         }
     }
@@ -23,6 +28,10 @@ public enum Outfit: String, Codable, CaseIterable, Identifiable, Sendable {
         case .scarf: return OutfitArt.scarf
         case .crown: return OutfitArt.crown
         case .rainHat: return OutfitArt.rainHat
+        case .bandana: return OutfitArt.bandana
+        case .sunHat: return OutfitArt.sunHat
+        case .flowerCrown: return OutfitArt.flowerCrown
+        case .tiara: return OutfitArt.tiara
         }
     }
 }
@@ -43,9 +52,11 @@ public struct WalkingRecord: Sendable {
 }
 
 public enum OutfitRules {
-    /// Every outfit is earned by walking. The bell collar comes with your kitten.
-    public static func earned(by record: WalkingRecord) -> Set<Outfit> {
+    /// Outfits are earned by walking, and keepsake outfits come from the cats you've met (their keepsake ids).
+    /// The bell collar comes with your kitten.
+    public static func earned(by record: WalkingRecord, keepsakes: Set<String> = []) -> Set<Outfit> {
         var set: Set<Outfit> = [.bellCollar]
+        for id in keepsakes { if let outfit = Outfit(rawValue: id), outfit.isKeepsake { set.insert(outfit) } }
         if record.dailySteps.contains(where: { $0 >= 10_000 }) { set.insert(.partyHat) }
         if record.bestStreak >= 7 { set.insert(.crown) }
         if record.walkedInDecember { set.insert(.beanie) }

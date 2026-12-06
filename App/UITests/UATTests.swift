@@ -158,6 +158,25 @@ final class UATTests: XCTestCase {
         XCTAssertNotEqual(hat.value as? String, "Worn")
     }
 
+    func testUAT70_keepsakesCanBeUsed() {
+        // Keepsakes from cats you've met are in Collection > Finds, and outfits can be worn (Alvin couldn't find them).
+        launch("-demoPlayer")
+        app.tabBars.buttons["Collection"].tap()
+        let tab = button("Finds")
+        wait(tab)
+        tab.tap()
+        let row = text("Biscuit's bandana")
+        for _ in 0..<4 where !row.exists { app.swipeUp() }
+        wait(row)
+        wait(text("Wear it from Dress up"))
+        app.terminate()
+        launch("-demoPlayer", "-screen", "dressUp")
+        let bandana = app.buttons["Biscuit's bandana"]
+        wait(bandana)
+        bandana.tap()
+        XCTAssertEqual(bandana.value as? String, "Worn")
+    }
+
     func testUAT10_houseToKitchen() {
         launch("-demoPlayer", "-demoHour", "20")
         wait(app.buttons["House"])

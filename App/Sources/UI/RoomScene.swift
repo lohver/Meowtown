@@ -58,17 +58,20 @@ struct CatReaction: Equatable {
 struct IdleSchedule: TimelineSchedule {
     var fast: Bool
     var wanders: Bool
+    var changes: [Int] = []
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
         var next = startDate
-        let fast = fast, wanders = wanders
+        let fast = fast, wanders = wanders, changes = changes
         return AnyIterator {
             let current = next
             let step: TimeInterval
             if fast {
                 step = 1.0 / 15
-            } else if wanders, IdleBehaviour.state(at: current.timeIntervalSinceReferenceDate).kind == .walk {
-                step = 1.0 / 8
+            } else if wanders, let kind = Optional(IdleBehaviour.state(at: current.timeIntervalSinceReferenceDate,
+                                                                          roomChangeHours: changes).kind),
+                      [.walk, .zoomies, .play].contains(kind) {
+                step = kind == .zoomies ? 1.0 / 12 : 1.0 / 8
             } else {
                 step = 0.25
             }
@@ -107,6 +110,8 @@ struct RoomScene: View {
     var frozenAt: TimeInterval? = nil
     /// Things the cat thinks now and then, shown in a little bubble above them.
     var thoughts: [String] = []
+    /// The hours the cat moves to another room, so it walks out and in at the door instead of jumping.
+    var roomChangeHours: [Int] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -119,6 +124,7 @@ struct RoomScene: View {
                         .resizable()
                         .frame(width: geo.size.width, height: geo.size.width * 0.75)
                 }
+                if room != .bedroom { bowls(at: s) }
                 if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
                     Button(action: onCorkboard) {
                         Rectangle().fill(Color.clear).contentShape(Rectangle())
@@ -141,7 +147,7 @@ struct RoomScene: View {
                 } else {
                     // A few small idle moments at four frames a second: blinking, visitors blinking in their own
                     // time, and sleepy z's. A pet or a treat runs smoother while the hearts float up.
-                    TimelineView(IdleSchedule(fast: reaction != nil, wanders: pose == .sitting)) { context in
+                    TimelineView(IdleSchedule(fast: reaction != nil, wanders: pose == .sitting, changes: roomChangeHours)) { context in
                         let t = context.date.timeIntervalSinceReferenceDate
                         guestCats(at: s, t: t)
                         if showsCat {
@@ -224,13 +230,20 @@ struct RoomScene: View {
             return Look(grid: sprite, at: base, sleeping: pose == .sleeping,
                         outfitPose: pose == .sleeping ? .lie : (pose == .walking ? .walk : .sit))
         }
-        let state = IdleBehaviour.state(at: time)
+        let state = IdleBehaviour.state(at: time, roomChangeHours: roomChangeHours)
         let range = floorRange
         let x = range.lowerBound + (range.upperBound - range.lowerBound) * state.x
         switch state.kind {
-        case .walk:
+        case .walk, .zoomies:
             return Look(grid: state.frame == 0 ? SpriteGrids.walk : IdleAnimation.walkB,
                         at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft, outfitPose: .walk)
+        case .play:
+            // Batting the yarn: up on all fours, then crouched low.
+            if state.frame == 0 {
+                return Look(grid: SpriteGrids.walk, at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft, outfitPose: .walk)
+            }
+            return Look(grid: SpriteGrids.loaf, at: CGPoint(x: x, y: base.y + Self.lieDrop), flipped: state.facingLeft,
+                        outfitPose: .lie)
         case .stretch:
             return Look(grid: SpriteGrids.walk, at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft, outfitPose: .walk)
         case .loaf:
@@ -239,10 +252,48 @@ struct RoomScene: View {
         case .nap:
             return Look(grid: SpriteGrids.sleep, at: CGPoint(x: x, y: base.y + Self.lieDrop), flipped: state.facingLeft,
                         sleeping: true, outfitPose: .lie)
+        case .eat, .drink:
+            // Head down at the bowl, bobbing as they eat or lap.
+            return Look(grid: IdleAnimation.blinking(SpriteGrids.sit),
+                        at: CGPoint(x: x, y: base.y + (state.frame == 0 ? 2 : 4)), flipped: state.facingLeft)
         case .sit, .lookAround:
             return Look(grid: blink ? IdleAnimation.blinking(SpriteGrids.sit) : SpriteGrids.sit,
                         at: CGPoint(x: x, y: base.y), flipped: state.facingLeft)
         }
+    }
+
+    /// The food bowl at the left of the floor and the water bowl at the right, where the cat eats and drinks.
+    @ViewBuilder
+    private func bowls(at s: CGFloat) -> some View {
+        let range = floorRange
+        let floor = catPosition.y + 64
+        bowl(food: true).frame(width: 16 * s, height: 7 * s)
+            .offset(x: (range.lowerBound - 18) * s, y: (floor - 7) * s)
+        bowl(food: false).frame(width: 16 * s, height: 7 * s)
+            .offset(x: (range.upperBound + 70) * s, y: (floor - 7) * s)
+        // While playing, the ball of yarn.
+        if pose == .sitting, showsCat, frozenAt == nil, !reduceMotion, !Self.stillForTests {
+            TimelineView(.periodic(from: .now, by: 1.0 / 8)) { context in
+                let state = IdleBehaviour.state(at: context.date.timeIntervalSinceReferenceDate, roomChangeHours: roomChangeHours)
+                if state.kind == .play, let toy = state.toyX {
+                    let x = range.lowerBound + (range.upperBound - range.lowerBound) * toy + 30
+                    Circle().fill(Color(hex: 0xE87AA0))
+                        .overlay(Circle().strokeBorder(Color(hex: 0xB8487A), lineWidth: 1 * s))
+                        .frame(width: 9 * s, height: 9 * s)
+                        .offset(x: x * s, y: (floor - 9) * s)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func bowl(food: Bool) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(food ? Color(hex: 0x8A5A3B) : Color(hex: 0x9FD3EA)).frame(height: 2)
+            Rectangle().fill(food ? Color(hex: 0xD85A30) : Color(hex: 0x4A86C8))
+        }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 3, bottomTrailingRadius: 3))
+        .accessibilityHidden(true)
     }
 
     /// Where on the floor the cat wanders, as the left edge of the sprite.
@@ -278,7 +329,7 @@ struct RoomScene: View {
     private func thought(at s: CGFloat, time: TimeInterval) -> some View {
         let n = Int(time / IdleBehaviour.moment)
         let into = time - Double(n) * IdleBehaviour.moment
-        let state = IdleBehaviour.state(at: time)
+        let state = IdleBehaviour.state(at: time, roomChangeHours: roomChangeHours)
         if !thoughts.isEmpty, pose == .sitting, n % 3 == 1, into > 1, into < 6,
            [.sit, .lookAround, .loaf].contains(state.kind) {
             let look = appearance(at: time, blink: false)
@@ -337,19 +388,6 @@ struct RoomScene: View {
                 .offset(x: (at.x + 66) * s, y: (y + 2 - CGFloat((elapsed - 0.6) * 10)) * s)
                 .accessibilityHidden(true)
         }
-        // A hand stroking the head while the cat purrs, so a pet always shows who's doing it.
-        if purr, let elapsed, elapsed < 1.8 {
-            // On the crown of the head, stroking from ear to ear. The cat sits up for a pet, so it's the sitting head.
-            let headCentre = at.x + (flipped ? 4.5 : 12) * 4
-            Image(systemName: "hand.raised.fill")
-                .font(.system(size: 10 * s * 2))
-                .foregroundStyle(Color.white)
-                .shadow(color: Theme.ink.opacity(0.55), radius: 0, x: 1, y: 1)
-                .rotationEffect(.degrees(flipped ? 160 : -160))
-                .frame(width: 22 * s, height: 22 * s)
-                .offset(x: (headCentre - 11 + CGFloat(sin(elapsed * 8)) * 6) * s, y: (catPosition.y - 14) * s)
-                .accessibilityHidden(true)
-        }
         // The bond it added, floating up.
         if let gain = reaction?.bondGain, gain > 0, let elapsed, elapsed > 0.2, elapsed < 2.0 {
             Text("+\(gain) heart")
@@ -378,18 +416,6 @@ struct RoomScene: View {
                             y: (catPosition.y - 16 - CGFloat(local) * 48) * s)
                     .accessibilityHidden(true)
             }
-        }
-        // A purr you can see, beside the head.
-        if purr, let elapsed, elapsed < 2.2 {
-            Text("prrr")
-                .font(.pixel(9 * s * 2, relativeTo: .caption))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 3 * s)
-                .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 3 * s))
-                .offset(x: (flipped ? at.x - 34 : at.x + 72) * s + CGFloat(sin(elapsed * 20)) * s,
-                        y: (catPosition.y + 6) * s)
-                .opacity(elapsed > 1.8 ? (2.2 - elapsed) / 0.4 : 1)
-                .accessibilityHidden(true)
         }
     }
 

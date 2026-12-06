@@ -162,6 +162,12 @@ public enum CatCatalogue {
 
     public static func entry(_ id: String) -> CatEntry? { all.first { $0.id == id } }
 
+    /// Every keepsake id, and the keepsakes left by the cats you've met.
+    public static let keepsakeIDs: Set<String> = Set(all.compactMap { $0.keepsake?.id })
+    public static func keepsakes(fromMet met: Set<String>) -> Set<String> {
+        Set(all.filter { met.contains($0.id) }.compactMap { $0.keepsake?.id })
+    }
+
     /// How many of the collectible cats you've met. Your own cat and friends' cats don't count.
     public static func metCount(_ met: Set<String>, region: String?) -> Int {
         collectible(region: region).filter { met.contains($0.id) }.count

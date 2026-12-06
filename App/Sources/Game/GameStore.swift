@@ -132,7 +132,10 @@ final class GameStore {
 
     // MARK: - Furniture
 
-    var earnedFurniture: Set<Furniture> { FurnitureRules.earned(by: walkingRecord) }
+    var earnedFurniture: Set<Furniture> { FurnitureRules.earned(by: walkingRecord, keepsakes: keepsakes) }
+
+    /// Keepsakes left by the cats you've met: outfits to wear and things to place in the room.
+    var keepsakes: Set<String> { CatCatalogue.keepsakes(fromMet: catsMet) }
 
     /// Furniture in the living room, in a fixed drawing order.
     var placedFurniture: [Furniture] {
@@ -208,7 +211,7 @@ final class GameStore {
     /// What friends see of you: your cat and what it's doing. Steps only if you turned that on, rounded.
     func profileForFriends() -> Friend? {
         guard let player else { return nil }
-        let activity: CatStatus.Activity = mochiPose == .sleeping ? .asleep : .atHome
+        let activity: CatStatus.Activity = mochiPose == .sleeping || hour >= 23 || hour < 6 ? .asleep : .atHome
         var me = Friend(id: "me", name: player.ownerName.isEmpty ? String(localized: "A friend") : player.ownerName,
                         catName: player.catName, coat: player.coat, personality: .curious,
                         status: CatStatus(activity: activity, room: mochiRoom, guests: 0, seats: totalGuestSeats,
@@ -269,10 +272,15 @@ final class GameStore {
     /// Where Mochi is right now, following her daily rhythm.
     var mochiRoom: RoomKind { DailyRhythm.room(atHour: hour, available: rooms) }
 
-    /// Napping after lunch and at night, otherwise sitting.
+    /// Curled up on the bed in the bedroom; everywhere else the cat lives its day (IdleBehaviour), which includes
+    /// walking back to its spot and sleeping there at night.
     var mochiPose: CatPose {
-        if mochiRoom == .bedroom || hour >= 23 || hour < 6 { return .sleeping }
-        return .sitting
+        mochiRoom == .bedroom ? .sleeping : .sitting
+    }
+
+    /// The hours your cat moves to another room, so it walks out and in at the door.
+    var roomChangeHours: [Int] {
+        (1..<24).filter { DailyRhythm.room(atHour: $0, available: rooms) != DailyRhythm.room(atHour: $0 - 1, available: rooms) }
     }
 
     /// The phone's region, for the regional cat. No location is used. `-region XX` overrides it in debug builds.
@@ -955,7 +963,7 @@ final class GameStore {
                              walkedInDecember: days.contains { month($0.day) == 12 && $0.steps > 0 })
     }
 
-    var earnedOutfits: Set<Outfit> { OutfitRules.earned(by: walkingRecord) }
+    var earnedOutfits: Set<Outfit> { OutfitRules.earned(by: walkingRecord, keepsakes: keepsakes) }
 
     /// Puts an outfit on, or takes it off if it's already worn. Only earned outfits can be worn.
     func toggle(_ outfit: Outfit) {

@@ -18,7 +18,8 @@ struct DecorateView: View {
                               accessibilityText: Text(sceneText(placed)))
                     Text(seatLine).font(.subheadline).foregroundStyle(Theme.ink2)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
-                        ForEach(Furniture.allCases, id: \.self) { item in
+                        // Keepsakes only show once a cat has left them, so nothing gives away who you'll meet.
+                        ForEach(Furniture.allCases.filter { !$0.isKeepsake || earned.contains($0) }, id: \.self) { item in
                             tile(item, isEarned: earned.contains(item), isPlaced: placed.contains(item))
                         }
                     }
@@ -115,10 +116,20 @@ extension Furniture {
         case .lantern: return String(localized: "Lantern")
         case .fishTank: return String(localized: "Fish tank")
         case .catTree: return String(localized: "Cat tree")
+        case .picnicBlanket: return String(localized: "Picnic blanket")
+        case .noodleBowl: return String(localized: "Noodle bowl")
+        case .fishCushion: return String(localized: "Fish cushion")
+        case .bambooPlant: return String(localized: "Bamboo plant")
+        case .kopiCup: return String(localized: "Kopi cup")
+        case .travelBag: return String(localized: "Travel bag")
+        case .smoothStone: return String(localized: "Smooth stone")
         }
     }
 
     var detail: String {
+        if isKeepsake, let cat = CatCatalogue.all.first(where: { $0.keepsake?.id == rawValue }) {
+            return String(localized: "From \(cat.name)")
+        }
         switch seats {
         case 0: return String(localized: "Decoration")
         case 1: return String(localized: "+1 seat")
