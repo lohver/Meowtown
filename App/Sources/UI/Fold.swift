@@ -81,44 +81,45 @@ extension EnvironmentValues {
 struct FoldReader<Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var simulatedOrigin: CGPoint = .zero
+    @State private var rootOrigin: CGPoint = .zero
 
     var body: some View {
         if DemoOptions.simulatesDuo {
             GeometryReader { proxy in
                 let size = CGSize(width: min(proxy.size.width, FoldInfo.duoOpenSize.width),
                                   height: min(proxy.size.height, FoldInfo.duoOpenSize.height))
-                // The Duo-sized frame is centred in the window.
-                let global = proxy.frame(in: .global)
-                let origin = CGPoint(x: global.minX + (proxy.size.width - size.width) / 2,
-                                     y: global.minY + (proxy.size.height - size.height) / 2)
                 content
-                    .environment(\.fold, .simulated(in: size, origin: origin))
+                    .environment(\.fold, .simulated(in: size, origin: simulatedOrigin))
                     .environment(\.horizontalSizeClass, .compact)
                     .frame(width: size.width, height: size.height)
                     .overlay { DuoOutline(fold: .simulated(in: size)) }
+                    // Where the Duo-sized frame actually landed on screen, measured after layout.
+                    .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { simulatedOrigin = $0 }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.black)
             }
         } else {
             GeometryReader { proxy in
-                let fold = Self.read(proxy)
+                let fold = Self.read(proxy, origin: rootOrigin)
                 content
                     .environment(\.fold, fold)
                     // Each half of the open Duo is about phone-width, so the halves use the phone's size class.
                     .environment(\.horizontalSizeClass, fold.isOpen ? UserInterfaceSizeClass.compact : sizeClass)
             }
+            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { rootOrigin = $0 }
         }
     }
 
-    private static func read(_ proxy: GeometryProxy) -> FoldInfo {
+    private static func read(_ proxy: GeometryProxy, origin: CGPoint) -> FoldInfo {
         #if DUO_SDK
         if #available(iOS 27.1, *) {
             let all = proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)
             let active = proxy.reservedRegions(kind: .division).map(\.frame)
-            return FoldInfo.fold(from: all, active: active, bounds: proxy.size, origin: proxy.frame(in: .global).origin)
+            return FoldInfo.fold(from: all, active: active, bounds: proxy.size, origin: origin)
         }
         #endif
-        return FoldInfo(division: nil, bounds: proxy.size, origin: proxy.frame(in: .global).origin)
+        return FoldInfo(division: nil, bounds: proxy.size, origin: origin)
     }
 }
 
