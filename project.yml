@@ -42,6 +42,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSHealthShareUsageDescription: Meowtown reads your steps, wheelchair pushes and distance so your cat can explore when you move. They stay on your phone.
+        # Apple asks for this whenever HealthKit is used, even read only. Meowtown never writes to Health.
+        NSHealthUpdateUsageDescription: Meowtown never writes to Health. It only reads your steps, wheelchair pushes and distance so your cat can explore.
         NSCameraUsageDescription: Meowtown uses your camera so you can take photos with your cat in them.
         NSPhotoLibraryAddUsageDescription: Meowtown saves your photos with your cat to your photo library.
         ITSAppUsesNonExemptEncryption: false
