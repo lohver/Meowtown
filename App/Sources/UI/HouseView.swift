@@ -312,13 +312,6 @@ struct CountButtons: View {
     }
 }
 
-/// Lets two button styles share one conditional.
-struct AnyButtonStyle: ButtonStyle {
-    private let make: (Configuration) -> AnyView
-    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
-}
-
 extension RoomKind {
     var localizedName: String {
         switch self {

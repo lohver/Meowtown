@@ -11,8 +11,10 @@ struct TownView: View {
     /// because redrawing the whole map on every finger movement jumped and stuttered).
     @State private var liveScale: CGFloat = 1
     @State private var pinchFocus: CGPoint?
-    @State private var mapPosition = ScrollPosition()
+    /// Where the zoom's focus lands in the redrawn map; the map scrolls to put it back under your fingers.
+    @State private var focusMark: CGPoint = .zero
     @State private var mapOffset: CGPoint = .zero
+    @State private var mapProxy: ScrollViewProxy?
     @State private var mapViewport: CGSize = .zero
     static let zoomRange: ClosedRange<CGFloat> = 0.6...2.5
     @State private var showingFriends = ["friends", "visit", "friendTown"].contains(DemoOptions.screen ?? "")
@@ -253,34 +255,35 @@ struct TownView: View {
     }
 
     /// Zooms to a new level keeping the map point under `focus` (a point in the visible map) where it is.
-    private func setZoom(_ target: CGFloat, focus: CGPoint) {
+    private func setZoom(_ target: CGFloat, focus: CGPoint, proxy: ScrollViewProxy? = nil) {
         let new = min(Self.zoomRange.upperBound, max(Self.zoomRange.lowerBound, target))
         let ratio = new / zoom
         let oldSide = baseTile * zoom * CGFloat(TownMap.size)
         let newSide = oldSide * ratio
         func margin(_ side: CGFloat, _ length: CGFloat) -> CGFloat { max(0, (length - side) / 2) }
-        func newOffset(_ offset: CGFloat, _ f: CGFloat, _ length: CGFloat) -> CGFloat {
-            let onMap = offset + f - margin(oldSide, length)
-            let scrolled = onMap * ratio + margin(newSide, length) - f
-            return min(max(0, scrolled), max(0, newSide - length))
+        func moved(_ offset: CGFloat, _ f: CGFloat, _ length: CGFloat) -> CGFloat {
+            (offset + f - margin(oldSide, length)) * ratio + margin(newSide, length)
         }
-        let point = CGPoint(x: newOffset(mapOffset.x, focus.x, mapViewport.width),
-                            y: newOffset(mapOffset.y, focus.y, mapViewport.height))
         var change = Transaction()
         change.disablesAnimations = true
         withTransaction(change) {
+            focusMark = CGPoint(x: moved(mapOffset.x, focus.x, mapViewport.width),
+                                y: moved(mapOffset.y, focus.y, mapViewport.height))
             zoom = new
             liveScale = 1
             pinchFocus = nil
         }
-        // Scroll once the map has its new size.
-        Task { @MainActor in withTransaction(change) { mapPosition.scrollTo(point: point) } }
+        guard let proxy = proxy ?? mapProxy, mapViewport.width > 0, mapViewport.height > 0 else { return }
+        let anchor = UnitPoint(x: focus.x / mapViewport.width, y: focus.y / mapViewport.height)
+        // Scroll once the map has its new size: the focus mark goes back under the same point of the screen.
+        Task { @MainActor in withTransaction(change) { proxy.scrollTo("zoomFocus", anchor: anchor) } }
     }
 
     private func mapScroll(_ town: TownMap) -> some View {
         let tile: CGFloat = baseTile * zoom
         let side = tile * CGFloat(TownMap.size)
-        return ScrollView([.horizontal, .vertical], showsIndicators: false) {
+        return ScrollViewReader { proxy in
+        ScrollView([.horizontal, .vertical], showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     TownCanvas(town: town, tile: tile)
                         .frame(width: side, height: side)
@@ -315,12 +318,22 @@ struct TownView: View {
                 // On a wide screen the map is smaller than the view; keep it centred and fill around it with clouds.
                 .containerRelativeFrame([.horizontal, .vertical]) { length, _ in max(length, side) }
                 .background(Color(hex: 0xE9EEF6))
+                .overlay(alignment: .topLeading) {
+                    Color.clear.frame(width: 1, height: 1)
+                        .offset(x: focusMark.x, y: focusMark.y)
+                        .id("zoomFocus")
+                        .accessibilityHidden(true)
+                }
+                // How far the map is scrolled, read from where its top-left corner sits in the scroll view.
+                .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named("townMap")).origin } action: { origin in
+                    mapOffset = CGPoint(x: -origin.x, y: -origin.y)
+                }
                 .scaleEffect(liveScale, anchor: pinchFocus.map { pinchAnchor($0, side: side) } ?? .center)
             }
-            .scrollPosition($mapPosition)
+            .coordinateSpace(.named("townMap"))
             .defaultScrollAnchor(.center)
-            .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { _, offset in mapOffset = offset }
-            .onScrollGeometryChange(for: CGSize.self) { $0.containerSize } action: { _, size in mapViewport = size }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { mapViewport = $0 }
+            .onAppear { mapProxy = proxy }
             // Pinch to zoom, as well as the + and - buttons (Alvin).
             .simultaneousGesture(MagnifyGesture()
                 .onChanged { value in
@@ -329,10 +342,11 @@ struct TownView: View {
                     liveScale = target / zoom
                 }
                 .onEnded { value in
-                    setZoom(zoom * value.magnification, focus: pinchFocus ?? value.startLocation)
+                    setZoom(zoom * value.magnification, focus: pinchFocus ?? value.startLocation, proxy: proxy)
                 })
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
+        }
     }
 
     /// A house on the map, drawn as on the board. Windows are lit when that cat is home, with her face in one.

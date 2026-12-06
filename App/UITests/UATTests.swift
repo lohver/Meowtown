@@ -475,7 +475,9 @@ final class UATTests: XCTestCase {
         XCTAssertFalse(text("You have").exists)
         XCTAssertFalse(text("Put in").exists)
         button("Add to the bathroom").tap()
-        XCTAssertFalse(button("Add to the bathroom").waitForExistence(timeout: 2) && button("Add to the bathroom").isHittable && false)
+        // Added: nothing chosen any more, so the button goes.
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: button("Add to the bathroom"))
+        waitForExpectations(timeout: 5)
     }
 
     func testUAT53_friendPage() {
