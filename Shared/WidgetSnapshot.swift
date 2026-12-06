@@ -1,4 +1,5 @@
 import Foundation
+import MeowtownCore
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -16,6 +17,10 @@ struct WidgetSnapshot: Codable, Equatable {
     var nextFindName: String?
     var visitorName: String?
     var updated: Date
+    /// What your cat is wearing, so the widget matches the room. Optional so older saved snapshots still load.
+    var outfitsRaw: [String]? = nil
+
+    var outfits: [Outfit] { (outfitsRaw ?? []).compactMap(Outfit.init(rawValue:)) }
 
     static let placeholder = WidgetSnapshot(catName: "Mochi", coatRaw: "calico", roomRaw: "livingRoom", isEvening: false,
                                             steps: 5_180, goal: 7_000, nextFindSteps: 7_000, nextFindName: nil,

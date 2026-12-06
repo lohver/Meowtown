@@ -30,10 +30,13 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        // The app reloads timelines whenever steps change; this is a gentle fallback.
-        let entry = SnapshotEntry(date: Date(), snapshot: SnapshotStore.load() ?? .placeholder)
-        let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1_800)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        // The cat keeps living between app opens: a moment every 15 minutes for the next three hours, each showing
+        // what the cat is doing then (the same IdleBehaviour as the room) and evening or night as the clock turns.
+        // The app still reloads the timeline whenever steps or outfits change.
+        let snapshot = SnapshotStore.load() ?? .placeholder
+        let now = Date()
+        let entries = (0..<12).map { SnapshotEntry(date: now.addingTimeInterval(Double($0) * 900), snapshot: snapshot) }
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 
@@ -53,7 +56,7 @@ struct MochiWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: SnapshotEntry
 
-    var body: some View { MochiWidgetView(snapshot: entry.snapshot, family: family) }
+    var body: some View { MochiWidgetView(snapshot: entry.snapshot, family: family, date: entry.date) }
 }
 
 // MARK: - Live Activity

@@ -15,7 +15,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi heads out exploring at the first threshold and brings back finds at thresholds across the goal: by default 2,000 (fish), 5,000 (yarn) and the goal (a surprise). With "Spread finds across my goal" on, thresholds sit at 30%, 70% and 100% of the goal.
 - Running steps (cadence above a running threshold, from HealthKit) count double towards finds, shown as "Zoomies". Not double for the goal.
 - Find kinds: fish, yarn, leaf, flower, wood, stone, shell, twig, paper lantern, plus rare ones (golden bell). The surprise at the goal can be a rare find, an outfit, or a stray cat who follows Mochi home.
-- Every find can be used: to build rooms, chip in to projects, cook treats or give to friends. The room shelf shows every kind your cat has ever found, even after they're used (Alvin, 2026-12-06: spares were unclear).
+- Every find can be used: to build rooms, chip in to projects, cook treats or give to friends. The room shelf shows what you have now; when the last of a kind is used, it leaves the shelf (Alvin, 2026-12-06).
 
 ## Mochi
 
@@ -23,8 +23,8 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi moves between rooms in a gentle daily rhythm (kitchen in the morning, bedroom after lunch, living room in the evening). Home opens on whichever room she is in.
 - Actions when you tap her: Pet (hold for a head rub, stroke to brush), Play (feather wand), Treat, Dress up, Photo.
 - Play energy: up to 3 plays stored; every 1,000 steps refills one (tune).
-- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies). Every pet gets a purr, hearts and closed happy eyes, but only the first 5 pets a day grow the bond.
-- Play: the cat runs after the feather at a cat's pace and pounces when close: one hop, one tap of vibration, then a short rest. It only pounces again once the feather moves.
+- Bond grows with walks and cuddles and never goes down. Levels with friendly names (level 4: best buddies). Hold the room and stroke to pet: a hand, a purr, hearts and the bond meter. Only the first 5 pets a day grow the bond. Levels at 100, 300, 600, 1,000, 1,600 and 2,400 points; walking gives 1 point per 500 steps, counted over the day.
+- Play: one play is a 40-second session with a feather on a stick; the cat runs after it at a cat's pace and pounces when close: one hop, one tap of vibration, then a short rest. It only pounces again once the feather moves.
 - Mochi is always home when you open the app, even if she was visiting a friend.
 
 ## Home
@@ -52,7 +52,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Collection
 
-- Cats you've met and souvenirs. The total comes from the catalogue (docs/CATS.md): 25 at launch, the same in every region. Your own cat and friends' cats are shown but not counted. Undiscovered entries show a hint of how to find them. Rare cats have conditions, all from safe, everyday walking. The full list, how to meet each cat and her keepsake are in docs/CATS.md.
+- Cats you've met and your finds. The total comes from the catalogue (docs/CATS.md): 25 at launch, the same in every region. Your own cat and friends' cats are shown but not counted. Undiscovered entries show a hint of how to find them. Rare cats have conditions, all from safe, everyday walking. The full list, how to meet each cat and her keepsake are in docs/CATS.md.
 - A rare cat from a walk is a chance on each walk that meets her condition, and certain by the third. Landmark cats come when you uncover the place. Hints say what to do ("Likes early mornings"), never weather or time of night.
 - Never reward walking in the rain, in bad weather or late at night. The rain hat is earned at 100,000 steps in all.
 - Neighbourhood cats are met now and then on ordinary walks. Keepsakes are earned by meeting the cat only, never sold.

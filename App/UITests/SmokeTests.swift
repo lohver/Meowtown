@@ -37,7 +37,7 @@ final class SmokeTests: XCTestCase {
 
     func testBuildingARoom() {
         let app = launch(["-demoPlayer", "-demoHour", "9", "-screen", "buildRoom"])
-        let chipIn = app.buttons["Chip in some finds"]
+        let chipIn = app.buttons["Put in everything it still needs"]
         XCTAssertTrue(chipIn.waitForExistence(timeout: 10))
         chipIn.tap()
         let done = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Done!'")).firstMatch

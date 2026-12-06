@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import MeowtownCore
 
 /// Me: your picture opens this. History, daily goal, privacy, settings and help.
@@ -7,6 +8,7 @@ struct MeView: View {
     @Environment(FriendsStore.self) private var friends
 
     @Environment(\.fold) private var fold
+    @State private var photoItem: PhotosPickerItem?
 
     var body: some View {
         Group {
@@ -29,25 +31,44 @@ struct MeView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.cream)
-        .boardTitle(Text("Me"), kicker: Text("From your picture"))
+        .boardTitle(Text("Me"))
+    }
+
+    /// Shrinks the chosen photo to a small square so it stays light. It never leaves the phone.
+    private func loadPhoto(_ item: PhotosPickerItem?) async {
+        guard let item, let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
+        let side: CGFloat = 240
+        let scale = max(side / image.size.width, side / image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
+        game.setOwnerPhoto(small.jpegData(compressionQuality: 0.8))
     }
 
     @ViewBuilder private var profileSection: some View {
             Section {
                 HStack(spacing: 14) {
-                    ZStack(alignment: .bottomTrailing) {
-                        if let initial = game.player?.ownerName.first {
-                            Text(String(initial).uppercased()).font(.title2.weight(.semibold)).foregroundStyle(Theme.cream)
-                                .frame(width: 60, height: 60).background(Theme.ink, in: Circle())
-                            PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
-                                .padding(3).background(Theme.peach, in: RoundedRectangle(cornerRadius: 6))
-                                .offset(x: 6, y: 6)
-                        } else {
-                            PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 6)
-                                .frame(width: 60, height: 60).background(Theme.peach, in: Circle())
+                    // Tap your picture to choose a photo of your own (Alvin).
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        ZStack(alignment: .bottomTrailing) {
+                            ProfilePicture(size: 60)
+                            Image(systemName: "pencil")
+                                .font(.caption.weight(.bold)).foregroundStyle(Theme.ink)
+                                .frame(width: 22, height: 22)
+                                .background(Theme.card, in: Circle())
+                                .overlay(Circle().strokeBorder(Theme.cardBorder, lineWidth: 1))
+                                .offset(x: 4, y: 4)
                         }
                     }
-                    .accessibilityHidden(true)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Change your picture"))
+                    .onChange(of: photoItem) { _, item in
+                        Task { await loadPhoto(item) }
+                    }
+
                     // As on the board (N2, DuoG): your name, and how long you've had your cat.
                     VStack(alignment: .leading, spacing: 2) {
                         let name = game.player?.ownerName ?? ""
@@ -56,9 +77,14 @@ struct MeView: View {
                             Text("With \(game.catName) since \(since.formatted(.dateTime.day().month(.wide)))")
                                 .font(.subheadline).foregroundStyle(Theme.ink2)
                         }
+                        if game.player?.ownerPhoto != nil {
+                            Button("Remove picture") { game.setOwnerPhoto(nil); photoItem = nil }
+                                .font(.footnote).foregroundStyle(Theme.ink2)
+                                .buttonStyle(.borderless)
+                        }
                     }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
                 .padding(.vertical, 6)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
@@ -321,8 +347,8 @@ struct NotificationSettingsView: View {
             Section {
                 Toggle(isOn: Binding(get: { game.player?.purrHaptics ?? true }, set: { game.setPurrHaptics($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Purring")
-                        Text("A soft buzz when you pet \(game.catName).").font(.footnote).foregroundStyle(Theme.ink2)
+                        Text("Purring and sounds")
+                        Text("A soft buzz and a purr when you pet \(game.catName), and a munch for treats. Sounds play when the ringer is on.").font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 }
             }

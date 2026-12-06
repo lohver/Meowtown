@@ -6,6 +6,8 @@ struct TownView: View {
     @Environment(GameStore.self) private var game
     @Environment(FriendsStore.self) private var friends
     @State private var zoom: CGFloat = 1
+    /// The zoom when a pinch began, so pinching scales from where you were.
+    @State private var pinchStart: CGFloat?
     @State private var showingFriends = ["friends", "visit", "friendTown"].contains(DemoOptions.screen ?? "")
     @State private var addingFriend = false
     @State private var showingProjects = DemoOptions.screen == "projects"
@@ -227,8 +229,8 @@ struct TownView: View {
 
     private var zoomButtons: some View {
         VStack(spacing: 8) {
-            zoomButton("plus", String(localized: "Zoom in")) { zoom = min(2, zoom + 0.25) }
-            zoomButton("minus", String(localized: "Zoom out")) { zoom = max(0.75, zoom - 0.25) }
+            zoomButton("plus", String(localized: "Zoom in")) { zoom = min(2.5, zoom + 0.25) }
+            zoomButton("minus", String(localized: "Zoom out")) { zoom = max(0.6, zoom - 0.25) }
         }
     }
 
@@ -272,6 +274,14 @@ struct TownView: View {
                 .background(Color(hex: 0xE9EEF6))
             }
             .defaultScrollAnchor(.center)
+            // Pinch to zoom, as well as the + and - buttons (Alvin).
+            .simultaneousGesture(MagnifyGesture()
+                .onChanged { value in
+                    let start = pinchStart ?? zoom
+                    if pinchStart == nil { pinchStart = zoom }
+                    zoom = min(2.5, max(0.6, start * value.magnification))
+                }
+                .onEnded { _ in pinchStart = nil })
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Town map. \(town.neighbourhood.percent)% of \(town.neighbourhood.name) explored."))
     }

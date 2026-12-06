@@ -65,15 +65,15 @@ final class ShelfAndProjectTests: XCTestCase {
 final class MochiTests: XCTestCase {
     func testBondNeverDrops() {
         var bond = Bond()
-        bond.add(60)
+        bond.add(160)
         bond.add(-100)
-        XCTAssertEqual(bond.points, 60)
+        XCTAssertEqual(bond.points, 160)
         XCTAssertEqual(bond.level, 2)
     }
 
     func testBondLevelFour() {
-        XCTAssertEqual(Bond(points: 320).levelName, "Best buddies")
-        XCTAssertEqual(Bond(points: 500).level, 5)
+        XCTAssertEqual(Bond(points: 620).levelName, "Best buddies")
+        XCTAssertEqual(Bond(points: 1_000).level, 5)
     }
 
     func testPlayEnergyRefills() {
@@ -253,6 +253,18 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(shelf.count(of: .fish), 0)
         XCTAssertFalse(build.isComplete)
         XCTAssertEqual(build.stillNeeded(.fish), 1)
+    }
+
+    func testChipInTheAmountsYouChoose() {
+        var shelf = Shelf()
+        shelf.add(.fish, count: 3)
+        shelf.add(.yarn, count: 5)
+        var build = RoomBuild(kind: .kitchen)
+        let used = build.chipIn([.fish: 1, .yarn: 9], from: &shelf)
+        XCTAssertEqual(used[.fish], 1)
+        XCTAssertEqual(used[.yarn], 2, "Never more than the room still needs")
+        XCTAssertEqual(shelf.count(of: .fish), 2)
+        XCTAssertEqual(build.stillNeeded(.fish), 3)
     }
 
     func testChipInNeverOverfills() {

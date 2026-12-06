@@ -42,6 +42,7 @@ struct PhotoWithMochiView: View {
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
                 }
+                .ignoresSafeArea()
             case .denied:
                 message(String(localized: "Meowtown needs your camera for photos with \(game.catName). You can allow it in Settings."), showSettings: true)
             case .unavailable:

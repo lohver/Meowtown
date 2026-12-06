@@ -6,7 +6,12 @@ import MeowtownCore
 struct MochiWidgetView: View {
     let snapshot: WidgetSnapshot
     let family: WidgetFamily
+    /// The moment this widget shows, so the cat's pose and the light follow the clock between app opens.
+    var date: Date = Date()
     private var s: WidgetSnapshot { snapshot }
+    private var hour: Int { Calendar.current.component(.hour, from: date) }
+    private var night: Bool { hour >= 23 || hour < 6 }
+    private var evening: Bool { hour >= 19 || hour < 6 }
     private var coat: Coat { Coat(rawValue: s.coatRaw) ?? .calico }
 
     var body: some View {
@@ -32,7 +37,8 @@ struct MochiWidgetView: View {
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 6) {
-            PixelSprite(grid: SpriteGrids.sit, coat: coat, scale: 3)
+            PixelSprite(grid: sprite.grid, coat: coat, scale: 3, flipped: sprite.flipped,
+                        outfits: s.outfits, outfitPose: sprite.pose)
             Spacer(minLength: 0)
             Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
             Text(nextLine).font(.caption2).foregroundStyle(Theme.ink2).lineLimit(2)
@@ -42,8 +48,9 @@ struct MochiWidgetView: View {
 
     private var medium: some View {
         HStack(spacing: 12) {
-            RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: s.isEvening, shelf: [],
-                      coat: coat, pose: .sitting, accessibilityText: Text("\(s.catName)'s room"))
+            RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: evening, shelf: [],
+                      coat: coat, pose: night ? .sleeping : .sitting, outfits: s.outfits,
+                      accessibilityText: Text("\(s.catName)'s room"), frozenAt: date.timeIntervalSinceReferenceDate)
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
                 Text("of \(s.goal.formatted()) steps").font(.caption).foregroundStyle(Theme.ink2)
@@ -53,6 +60,18 @@ struct MochiWidgetView: View {
                     Text("\(visitor) is visiting").font(.caption2).foregroundStyle(Theme.ink2)
                 }
             }
+        }
+    }
+
+    /// The small widget's cat: asleep at night, otherwise whatever the room shows at this moment.
+    private var sprite: (grid: [String], pose: OutfitPose, flipped: Bool) {
+        if night { return (SpriteGrids.sleep, .lie, false) }
+        let state = IdleBehaviour.state(at: date.timeIntervalSinceReferenceDate)
+        switch state.kind {
+        case .walk, .stretch: return (SpriteGrids.walk, .walk, state.facingLeft)
+        case .loaf: return (SpriteGrids.loaf, .lie, state.facingLeft)
+        case .nap: return (SpriteGrids.sleep, .lie, state.facingLeft)
+        case .sit, .lookAround: return (SpriteGrids.sit, .sit, state.facingLeft)
         }
     }
 

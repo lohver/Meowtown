@@ -157,14 +157,14 @@ final class DuoTests: XCTestCase {
         let biscuit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Biscuit'")).firstMatch
         XCTAssertLessThan(biscuit.frame.width, (foldStrip().minX) / 5, "Six tiles to a row")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'First met'")).firstMatch.exists, "First met on her page")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'A gift for you'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Keepsake left for you'")).firstMatch.exists)
     }
 
     // DUO-08
     func testDuo08_activityListAndDetail() {
         launch("-demoPlayer", "-screen", "activity")
         XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["From the bell"].exists, "The board's header: a small line above the pixel title")
+        XCTAssertTrue(app.staticTexts["Activity"].exists, "The pixel title")
         check("activity")
     }
 

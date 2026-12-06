@@ -175,8 +175,8 @@ final class UATTests: XCTestCase {
         let plot = button("Empty plot. Build a bathroom")
         wait(plot)
         plot.tap()
-        wait(app.buttons["Chip in some finds"])
-        app.buttons["Chip in some finds"].tap()
+        wait(app.buttons["Put in everything it still needs"])
+        app.buttons["Put in everything it still needs"].tap()
         wait(text("Done!"))
         back()
         wait(button("Bathroom"))
@@ -353,7 +353,7 @@ final class UATTests: XCTestCase {
     func testUAT60_festivalFinds() {
         launch("-demoPlayer", "-goalReached", "-eventDay", "2027-02-06")
         app.tabBars.buttons["Collection"].tap()
-        let tab = button("Souvenirs")
+        let tab = button("Finds")
         wait(tab)
         tab.tap()
         // Festival finds sit under the souvenirs: today's find by name, the rest as "Not found yet".
@@ -412,8 +412,10 @@ final class UATTests: XCTestCase {
         launch("-demoPlayer", "-demoHour", "21")
         wait(app.buttons["Cosy mode, full screen"])
         app.buttons["Cosy mode, full screen"].tap()
+        // Dimming follows the clock by itself: there's no switch for it.
         app.windows.firstMatch.tap()
-        wait(text("Dims from 7pm to 6am."))
+        wait(app.buttons["Done"])
+        XCTAssertFalse(app.buttons["Night dimming"].exists)
         app.buttons["Done"].tap()
     }
 
@@ -421,7 +423,7 @@ final class UATTests: XCTestCase {
         // No spares: a find's page shows how many you have, with nothing kept back.
         launch("-demoPlayer")
         app.tabBars.buttons["Collection"].tap()
-        let tab = button("Souvenirs")
+        let tab = button("Finds")
         wait(tab)
         tab.tap()
         let fish = button("Fish")
@@ -544,7 +546,7 @@ final class UATTests: XCTestCase {
     func testUAT17_souvenirDetail() {
         launch("-demoPlayer")
         app.tabBars.buttons["Collection"].tap()
-        let tab = button("Souvenirs")
+        let tab = button("Finds")
         wait(tab)
         tab.tap()
         let fish = button("Fish")

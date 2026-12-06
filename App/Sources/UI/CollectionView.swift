@@ -37,7 +37,7 @@ struct CollectionView: View {
                          showsButtons: !fold.isOpen) { EmptyView() }
             Picker(String(localized: "Show"), selection: $tab) {
                 Text("Cats").tag(0)
-                Text("Souvenirs").tag(1)
+                Text("Finds").tag(1)
             }
             .pickerStyle(.segmented)
             if tab == 0 { Text(metLine).font(.subheadline).foregroundStyle(Theme.ink2) }
@@ -418,7 +418,7 @@ struct CatDetailView: View {
                     if met { row(String(localized: "How you met"), entry.localizedHint) }
                     if let place = entry.localizedPlace { row(String(localized: "Lives in"), place) }
                     if met, let keepsake = entry.localizedKeepsake {
-                        row(String(localized: "A gift for you"), keepsake)
+                        row(String(localized: "Keepsake left for you"), keepsake)
                     } else if !met, entry.keepsake != nil {
                         row(String(localized: "Leaves you"), String(localized: "A surprise keepsake"))
                     }

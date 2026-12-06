@@ -12,7 +12,8 @@ enum WidgetSync {
         return WidgetSnapshot(catName: player.catName, coatRaw: player.coatRaw, roomRaw: game.mochiRoom.rawValue,
                               isEvening: game.isEvening, steps: game.today.total, goal: game.goal.target,
                               nextFindSteps: next?.steps, nextFindName: next?.reward?.displayName,
-                              visitorName: nil, updated: Date())
+                              visitorName: nil, updated: Date(),
+                              outfitsRaw: player.outfitsWorn.map(\.rawValue))
     }
 
     static func activityState(from game: GameStore) -> WalkActivityAttributes.ContentState {

@@ -49,7 +49,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-61 Event keepsake: on the 7th goal day of Lunar New Year (pretend date 7 Feb 2027 with six goal days before it), the keepsake moment opens: the golden goat bobbing with twinkles, "The golden goat is yours", how many goal days it took, and what's left to find. After Done, the event card says the goat is yours to keep. [testUAT61_eventKeepsake]
 - UAT-63 Hold the room to pet: your cat purrs ("prrr") with hearts, without opening the actions. [testUAT63_holdToPet]
 - UAT-64 Play: a feather on a stick; drag it and the cat stalks, wiggles and pounces. [testUAT64_playWithAFeatherOnAStick]
-- UAT-65 Cosy mode at night: the controls say it dims from 7pm to 6am. [testUAT65_cosyModeDimsAtNight]
+- UAT-65 Cosy mode at night: it dims by itself from 7pm to 6am; there's no dimming switch. [testUAT65_cosyModeDimsAtNight]
 - UAT-66 No spares: a souvenir's page shows how many you have and never mentions spares. [testUAT66_everyFindCanBeUsed]
 - UAT-67 Add a friend sits under the friends list, its outline whole. [testUAT67_addAFriendBelowTheList]
 - UAT-62 Meet a cat on a walk: with 1,500 steps before 9am, Toast joins the walk. The moment shows the cat with a little hop, "Your morning walk", "Toast joined your walk", why ("Only comes out for early walkers") and the keepsake left (Sun hat). After Done, Toast is in the Collection. [testUAT62_meetToastOnAMorningWalk]

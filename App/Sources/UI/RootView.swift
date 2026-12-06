@@ -149,15 +149,7 @@ struct HeaderButtons: View {
             }
             .accessibilityLabel(Text("Activity"))
             Button { if let onMe { onMe() } else { showingMe = true } } label: {
-                Group {
-                    if let initial = game.player?.ownerName.first {
-                        Text(String(initial).uppercased()).font(.headline).foregroundStyle(Theme.cream)
-                    } else {
-                        PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: 3)
-                    }
-                }
-                .frame(width: Theme.touch, height: Theme.touch)
-                .background(game.player?.ownerName.isEmpty == false ? Theme.ink : Theme.card, in: Circle())
+                ProfilePicture(size: Theme.touch)
             }
             .accessibilityLabel(Text("Me"))
         }
@@ -178,5 +170,30 @@ struct PlaceholderScreen: View {
         }
         .padding(16)
         .background(Theme.cream)
+    }
+}
+
+/// Your picture: the photo you chose, otherwise your initial, otherwise your cat.
+struct ProfilePicture: View {
+    @Environment(GameStore.self) private var game
+    var size: CGFloat
+
+    var body: some View {
+        Group {
+            if let data = game.player?.ownerPhoto, let image = UIImage(data: data) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else if let initial = game.player?.ownerName.first {
+                Text(String(initial).uppercased()).font(size > 50 ? .title2.weight(.semibold) : .headline)
+                    .foregroundStyle(Theme.cream)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.ink)
+            } else {
+                PixelSprite(grid: SpriteGrids.head, coat: game.player?.coat ?? .calico, scale: size > 50 ? 6 : 3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.card)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
     }
 }

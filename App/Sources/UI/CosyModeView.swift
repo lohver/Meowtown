@@ -13,7 +13,6 @@ struct CosyModeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingControls = false
     @State private var shift = CGSize.zero
-    @AppStorage("cosyNightDimming") private var nightDimming = true
 
     private let shiftTimer = Timer.publish(every: 180, on: .main, in: .common).autoconnect()
 
@@ -35,7 +34,8 @@ struct CosyModeView: View {
                             .frame(width: size.width, height: size.height, alignment: .bottomTrailing)
                             .offset(shift)
                     }
-                    if nightDimming && night {
+                    // Dims by itself from 7pm to 6am. No switch: it just follows the clock (Alvin).
+                    if night {
                         Color(hex: 0x0A0F28).opacity(0.5).allowsHitTesting(false)
                             .frame(width: size.width, height: size.height)
                     }
@@ -50,10 +50,7 @@ struct CosyModeView: View {
                 .offset(x: -geo.safeAreaInsets.leading, y: -geo.safeAreaInsets.top)
                 .contentShape(Rectangle())
                 .onTapGesture { withAnimation { showingControls.toggle() } }
-                .onLongPressGesture(minimumDuration: 0.35) {
-                    game.cuddle()
-                    if game.player?.purrHaptics ?? true { Haptics.purr() }
-                }
+                .pettable()
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -101,7 +98,8 @@ struct CosyModeView: View {
                   wall: game.player?.wall ?? .cream,
                   reaction: game.reaction,
                   accessibilityText: Text("\(game.catName) in the \(game.mochiRoom.displayName.lowercased())"),
-                  cornerRadius: 0)
+                  cornerRadius: 0,
+                  thoughts: game.thoughts)
     }
 
     /// Seated on a desk: the room on the top half, the time, steps and a pet button on the bottom half.
@@ -114,7 +112,7 @@ struct CosyModeView: View {
                 Spacer()
                 Button {
                     game.cuddle()
-                    if game.player?.purrHaptics ?? true { Haptics.purr() }
+                    if game.player?.purrHaptics ?? true { Haptics.purr(); CatSounds.purr() }
                 } label: {
                     Label("Pet \(game.catName)", systemImage: "hand.raised")
                         .padding(.horizontal, 18).frame(minHeight: Theme.touch)
@@ -145,13 +143,7 @@ struct CosyModeView: View {
                 Button("Done") { dismiss() }
                     .buttonStyle(.borderedProminent).tint(Theme.ink)
                 Spacer()
-                Toggle(isOn: $nightDimming) { Label("Night dimming", systemImage: "moon") }
-                    .toggleStyle(.button).buttonStyle(.bordered).tint(.white)
             }
-            Text(nightDimming ? "Dims from 7pm to 6am." : "Night dimming is off.")
-                .font(.footnote).foregroundStyle(.white)
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
             Text("Tap to hide these. Hold to give \(game.catName) a head rub.")
                 .font(.footnote).foregroundStyle(.white)
                 .padding(.horizontal, 10).padding(.vertical, 6)

@@ -48,6 +48,27 @@ struct HomeView: View {
             }
         }
         .background(Theme.cream)
+        // A new bond level gets a moment of its own.
+        .overlay(alignment: .top) {
+            if let level = game.levelledUp {
+                HStack(spacing: 8) {
+                    Image(systemName: "heart.fill").foregroundStyle(Color(hex: 0xE24B4A))
+                    Text("Bond level \(level): \(Bond.levelNames[min(level, Bond.levelNames.count) - 1].lowercased())")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                .shadow(color: Theme.ink.opacity(0.15), radius: 10, y: 4)
+                .padding(.top, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task {
+                    try? await Task.sleep(for: .seconds(3))
+                    withAnimation { game.levelledUp = nil }
+                }
+                .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .animation(.spring(duration: 0.4), value: game.levelledUp)
         .refreshable { await game.refresh() }
         .sheet(isPresented: Binding(get: { !game.pendingFinds.isEmpty }, set: { if !$0 { game.pendingFinds = [] } })) {
             FindCelebration(finds: game.pendingFinds, catName: game.catName, coat: game.player?.coat ?? .calico) {
@@ -80,8 +101,10 @@ struct HomeView: View {
         }
         .panelSheet(isPresented: $showingPlay) { PlayView() }
         .wholeScreenOnDuo(isPresented: $showingDressUp) { DressUpView() }
-        .panelSheet(isPresented: $showingPhoto) { PhotoWithMochiView() }
+        // The camera always takes the whole screen (Alvin), on the phone and the Duo alike.
+        .fullScreenCover(isPresented: $showingPhoto) { PhotoWithMochiView().environment(\.panelClose, nil) }
         .fullScreenCover(isPresented: $showingCosy) { CosyModeView() }
+        .background(AutoCosy(showingCosy: $showingCosy))
         .navigationDestination(isPresented: $showingMe) { MeView() }
         .navigationDestination(isPresented: $showingDiary) { DiaryView() }
         .navigationDestination(isPresented: $showingGuestBook) { GuestBookView() }
@@ -106,15 +129,12 @@ struct HomeView: View {
                       showsCat: room == mochiRoom,
                       reaction: room == mochiRoom ? game.reaction : nil,
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
-                      cornerRadius: joined ? 0 : 18)
+                      cornerRadius: joined ? 0 : 18,
+                      thoughts: room == mochiRoom ? game.thoughts : [])
                 .accessibilityIdentifier("roomScene")
                 .onTapGesture { if room == mochiRoom { openActions() } }
-                // Press and hold on the room to give a head rub, as the product rules describe.
-                .onLongPressGesture(minimumDuration: 0.35) {
-                    guard room == mochiRoom else { return }
-                    game.cuddle()
-                    if game.player?.purrHaptics ?? true { Haptics.purr() }
-                }
+                // Hold to pet, and keep stroking: the same as in Cosy mode.
+                .pettable(room == mochiRoom)
                 .gesture(DragGesture(minimumDistance: 30).onEnded { value in
                     if !actionsOpen { swipe(value.translation.width, from: room) }
                 })

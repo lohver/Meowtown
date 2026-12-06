@@ -59,6 +59,19 @@ public struct RoomBuild: Codable, Equatable, Sendable {
 
     /// Chips in every find that is still needed. Returns what was used.
     @discardableResult
+    /// Chips in the amounts you chose, each capped at what's still needed and what you have. Returns what was used.
+    @discardableResult
+    public mutating func chipIn(_ amounts: [FindKind: Int], from shelf: inout Shelf) -> [FindKind: Int] {
+        var used: [FindKind: Int] = [:]
+        for (find, asked) in amounts.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            let amount = min(asked, stillNeeded(find), shelf.available(of: find))
+            guard amount > 0, shelf.use(find, count: amount) else { continue }
+            given[find, default: 0] += amount
+            used[find] = amount
+        }
+        return used
+    }
+
     public mutating func chipIn(from shelf: inout Shelf) -> [FindKind: Int] {
         guard let recipe else { return [:] }
         var used: [FindKind: Int] = [:]

@@ -108,7 +108,7 @@ struct ActivityView: View {
             }
         }
         .background(Theme.cream)
-        .boardTitle(Text("Activity"), kicker: Text("From the bell"))
+        .boardTitle(Text("Activity"))
         .navigationDestination(item: $visiting) { VisitView(friendID: $0) }
         .onAppear { friends.markAllRead() }
     }

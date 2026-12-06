@@ -46,6 +46,8 @@ struct CatReaction: Equatable {
     enum Kind { case purr, munch }
     var kind: Kind
     var at: Date
+    /// Bond this one added, floated up as "+1 bond". Zero once today's cuddles stop counting.
+    var bondGain = 0
     /// How long the reaction shows in the room.
     static let duration: TimeInterval = 2.4
     func isShowing(at date: Date) -> Bool { date.timeIntervalSince(at) < Self.duration }
@@ -101,6 +103,10 @@ struct RoomScene: View {
     var accessibilityText: Text
     /// Rounded on the phone; square when two rooms join edge to edge on the open Duo.
     var cornerRadius: CGFloat = 18
+    /// Widgets don't animate: they show the room at one moment, the cat where it is at that time.
+    var frozenAt: TimeInterval? = nil
+    /// Things the cat thinks now and then, shown in a little bubble above them.
+    var thoughts: [String] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -120,7 +126,10 @@ struct RoomScene: View {
                     .frame(width: 92 * s, height: 48 * s)
                     .offset(x: 204 * s, y: 84 * s)
                 }
-                if reduceMotion || Self.stillForTests {
+                if let frozenAt {
+                    guestCats(at: s, t: nil)
+                    if showsCat { cat(at: s, blink: false, tick: 0, time: frozenAt) }
+                } else if reduceMotion || Self.stillForTests {
                     guestCats(at: s, t: nil)
                     if showsCat {
                         cat(at: s, blink: false, tick: 0)
@@ -143,6 +152,7 @@ struct RoomScene: View {
                                 hearts(at: s, elapsed: elapsed, spot: spot.at)
                             } else {
                                 cat(at: s, blink: t.truncatingRemainder(dividingBy: 4.5) < 0.25, tick: Int(t / 0.75), time: t)
+                                thought(at: s, time: t)
                             }
                         }
                     }
@@ -180,14 +190,17 @@ struct RoomScene: View {
     private func cat(at s: CGFloat, blink: Bool, tick: Int, time: TimeInterval? = nil) -> some View {
         let look = appearance(at: time, blink: blink)
         PixelSprite(grid: look.grid, coat: coat, scale: 4 * s, flipped: look.flipped,
-                    outfits: look.grid == SpriteGrids.sit || look.grid == IdleAnimation.blinking(SpriteGrids.sit) ? outfits : [])
+                    outfits: outfits, outfitPose: look.outfitPose)
             .offset(x: look.at.x * s, y: look.at.y * s)
         if look.sleeping {
+            // The z's rise from just above the head.
             let rise = CGFloat(tick % 4) * 3
+            let width = CGFloat(look.grid.first?.count ?? 0)
+            let headX = look.flipped ? 3.0 : width - 9
             Text("z")
                 .font(.pixel(14 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
-                .offset(x: (look.at.x + 76) * s, y: (look.at.y - 14 - rise) * s)
+                .offset(x: (look.at.x + headX * 4) * s, y: (look.at.y - 16 - rise) * s)
                 .accessibilityHidden(true)
         }
     }
@@ -197,14 +210,19 @@ struct RoomScene: View {
         var at: CGPoint
         var flipped = false
         var sleeping = false
+        var outfitPose: OutfitPose = .sit
     }
+
+    /// How much lower a lying cat sits than a sitting one, so both rest on the same floor (16 rows against 11).
+    private static let lieDrop: CGFloat = 20
 
     /// Which sprite, where and which way, on the 320 x 240 grid.
     private func appearance(at time: TimeInterval?, blink: Bool) -> Look {
         let base = catPosition
         guard pose == .sitting, let time else {
             let sprite = blink && pose == .sitting ? IdleAnimation.blinking(grid) : grid
-            return Look(grid: sprite, at: base, sleeping: pose == .sleeping)
+            return Look(grid: sprite, at: base, sleeping: pose == .sleeping,
+                        outfitPose: pose == .sleeping ? .lie : (pose == .walking ? .walk : .sit))
         }
         let state = IdleBehaviour.state(at: time)
         let range = floorRange
@@ -212,14 +230,15 @@ struct RoomScene: View {
         switch state.kind {
         case .walk:
             return Look(grid: state.frame == 0 ? SpriteGrids.walk : IdleAnimation.walkB,
-                        at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft)
+                        at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft, outfitPose: .walk)
         case .stretch:
-            return Look(grid: SpriteGrids.walk, at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft)
+            return Look(grid: SpriteGrids.walk, at: CGPoint(x: x, y: base.y + 12), flipped: state.facingLeft, outfitPose: .walk)
         case .loaf:
-            return Look(grid: blink ? SpriteGrids.sleep : IdleAnimation.loaf, at: CGPoint(x: x, y: base.y + 28),
-                        flipped: state.facingLeft)
+            return Look(grid: blink ? SpriteGrids.sleep : SpriteGrids.loaf, at: CGPoint(x: x, y: base.y + Self.lieDrop),
+                        flipped: state.facingLeft, outfitPose: .lie)
         case .nap:
-            return Look(grid: SpriteGrids.sleep, at: CGPoint(x: x, y: base.y + 28), flipped: state.facingLeft, sleeping: true)
+            return Look(grid: SpriteGrids.sleep, at: CGPoint(x: x, y: base.y + Self.lieDrop), flipped: state.facingLeft,
+                        sleeping: true, outfitPose: .lie)
         case .sit, .lookAround:
             return Look(grid: blink ? IdleAnimation.blinking(SpriteGrids.sit) : SpriteGrids.sit,
                         at: CGPoint(x: x, y: base.y), flipped: state.facingLeft)
@@ -242,7 +261,8 @@ struct RoomScene: View {
         let sitting = pose == .sitting
         let sprite = sitting ? IdleAnimation.happy(SpriteGrids.sit) : grid
         let y = sitting ? catPosition.y : spot.at.y
-        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, flipped: spot.flipped, outfits: sitting ? outfits : [])
+        PixelSprite(grid: sprite, coat: coat, scale: 4 * s, flipped: spot.flipped, outfits: outfits,
+                    outfitPose: sitting ? .sit : spot.outfitPose)
             .offset(x: spot.at.x * s, y: (y - (bob ? 1.5 : 0)) * s)
         if reaction?.kind == .purr {
             Text("prrr")
@@ -250,6 +270,37 @@ struct RoomScene: View {
                 .foregroundStyle(Theme.ink2.opacity(bob ? 0.9 : 0.6))
                 .offset(x: (spot.at.x - 30) * s, y: (y + 8) * s)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// Every third moment, while the cat is sitting or lying awake, a thought for five seconds.
+    @ViewBuilder
+    private func thought(at s: CGFloat, time: TimeInterval) -> some View {
+        let n = Int(time / IdleBehaviour.moment)
+        let into = time - Double(n) * IdleBehaviour.moment
+        let state = IdleBehaviour.state(at: time)
+        if !thoughts.isEmpty, pose == .sitting, n % 3 == 1, into > 1, into < 6,
+           [.sit, .lookAround, .loaf].contains(state.kind) {
+            let look = appearance(at: time, blink: false)
+            let text = thoughts[abs(n / 3) % thoughts.count]
+            let width = CGFloat(look.grid.first?.count ?? 17)
+            let headX = look.flipped ? 4 : width - 6
+            VStack(alignment: .leading, spacing: 1 * s) {
+                Text(text)
+                    .font(.pixel(8 * s * 2, relativeTo: .caption))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize()
+                    .padding(.horizontal, 5 * s).padding(.vertical, 3 * s)
+                    .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 6 * s))
+                HStack(spacing: 2 * s) {
+                    Circle().fill(Color.white.opacity(0.95)).frame(width: 4 * s, height: 4 * s)
+                    Circle().fill(Color.white.opacity(0.95)).frame(width: 2.5 * s, height: 2.5 * s)
+                }
+                .padding(.leading, 8 * s)
+            }
+            .offset(x: (look.at.x + headX * 4 - 10) * s, y: (look.at.y - 30) * s)
+            .opacity(into < 1.4 ? (into - 1) / 0.4 : (into > 5.6 ? (6 - into) / 0.4 : 1))
+            .accessibilityHidden(true)
         }
     }
 
@@ -275,6 +326,27 @@ struct RoomScene: View {
                 .font(.pixel(10 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Theme.ink2)
                 .offset(x: (at.x + 66) * s, y: (y + 2 - CGFloat((elapsed - 0.6) * 10)) * s)
+                .accessibilityHidden(true)
+        }
+        // A hand stroking the head while the cat purrs, so a pet always shows who's doing it.
+        if purr, let elapsed, elapsed < 1.8 {
+            Image(systemName: "hand.raised.fill")
+                .font(.system(size: 11 * s * 2))
+                .foregroundStyle(Color.white)
+                .shadow(color: Theme.ink.opacity(0.5), radius: 0, x: 1, y: 1)
+                .rotationEffect(.degrees(-30))
+                .offset(x: (at.x + 36 + CGFloat(sin(elapsed * 9)) * 7) * s, y: (y - 18) * s)
+                .accessibilityHidden(true)
+        }
+        // The bond it added, floating up.
+        if let gain = reaction?.bondGain, gain > 0, let elapsed, elapsed > 0.2, elapsed < 2.0 {
+            Text("+\(gain) bond")
+                .font(.pixel(9 * s * 2, relativeTo: .caption))
+                .foregroundStyle(Color(hex: 0xC2334D))
+                .padding(.horizontal, 3 * s)
+                .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 3 * s))
+                .offset(x: (at.x - 34) * s, y: (y - 4 - CGFloat(elapsed) * 12) * s)
+                .opacity(elapsed > 1.6 ? (2.0 - elapsed) / 0.4 : 1)
                 .accessibilityHidden(true)
         }
         let count = purr ? 5 : 2
@@ -321,14 +393,14 @@ struct RoomScene: View {
     /// Where Mochi stands in each room, on the 320 x 240 grid.
     private var catPosition: CGPoint {
         switch (room, pose) {
-        case (.bedroom, .sleeping): return CGPoint(x: 70, y: 112)
+        case (.bedroom, .sleeping): return CGPoint(x: 60, y: 104)
         case (.bedroom, _): return CGPoint(x: 120, y: 160)
         case (.kitchen, .walking): return CGPoint(x: 150, y: 156)
         case (.kitchen, _): return CGPoint(x: 150, y: 152)
-        case (.attic, .sleeping): return CGPoint(x: 210, y: 158)
+        case (.attic, .sleeping): return CGPoint(x: 190, y: 150)
         case (.bathroom, _): return CGPoint(x: 90, y: 156)
         case (.attic, _): return CGPoint(x: 120, y: 156)
-        case (_, .sleeping): return CGPoint(x: 120, y: 190)
+        case (_, .sleeping): return CGPoint(x: 110, y: 182)
         default: return CGPoint(x: 112, y: 152)
         }
     }
@@ -442,11 +514,4 @@ enum IdleAnimation {
         "...c...c..c...c.....",
     ]
 
-    /// Lying down awake: the curled-up shape with eyes open.
-    static let loaf: [String] = SpriteGrids.sleep.enumerated().map { i, row in
-        guard i == 4 else { return row }
-        var chars = Array(row)
-        if chars.count > 18 { chars[15] = "e"; chars[18] = "e" }
-        return String(chars)
-    }
 }

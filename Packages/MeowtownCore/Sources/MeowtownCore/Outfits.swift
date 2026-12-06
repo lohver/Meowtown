@@ -55,3 +55,25 @@ public enum OutfitRules {
         return set
     }
 }
+
+/// Which body shape an outfit is drawn on. Outfits are drawn for the sitting cat; the other shapes move them to
+/// where the head and neck are, so a hat or collar stays on while the cat walks or lies down (Alvin).
+public enum OutfitPose: Sendable {
+    case sit, walk, lie
+
+    /// How far the head and the neck sit from where they are on the sitting cat, in sprite pixels.
+    var offsets: (head: (Int, Int), neck: (Int, Int)) {
+        switch self {
+        case .sit: return ((0, 0), (0, 0))
+        case .walk: return ((4, 0), (4, 0))
+        case .lie: return ((9, 0), (9, 1))
+        }
+    }
+}
+
+extension Outfit {
+    public func pixels(on pose: OutfitPose) -> [OutfitPixel] {
+        let (dx, dy) = slot == .head ? pose.offsets.head : pose.offsets.neck
+        return pixels.map { OutfitPixel($0.x + dx, $0.y + dy, $0.rgb) }
+    }
+}

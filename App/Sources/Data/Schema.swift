@@ -38,6 +38,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var wakeAlarmData: Data = Data()
         var wakeAlarmID: String?
         var ownerName: String = ""
+        /// Your own picture, chosen from Photos, small and kept on this phone only. Nil shows your initial.
+        @Attribute(.externalStorage) var ownerPhoto: Data? = nil
         var lastOpenedAt: Date?
         var wallRaw: String = "cream"
         var exploreSteps: Int = 0
@@ -58,6 +60,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var encounterProgressData: Data = Data()
         /// Today's pets, so only the first few grow the bond (CuddleDay).
         var cuddleData: Data = Data()
+        /// Where today's bond came from (BondDay), to show it.
+        var bondDayData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -272,6 +276,10 @@ extension Player {
     var encounterProgress: EncounterProgress {
         get { (try? JSONDecoder().decode(EncounterProgress.self, from: encounterProgressData)) ?? EncounterProgress() }
         set { encounterProgressData = (try? JSONEncoder().encode(newValue)) ?? encounterProgressData }
+    }
+    var bondDay: BondDay {
+        get { (try? JSONDecoder().decode(BondDay.self, from: bondDayData)) ?? BondDay() }
+        set { bondDayData = (try? JSONEncoder().encode(newValue)) ?? bondDayData }
     }
     var cuddles: CuddleDay {
         get { (try? JSONDecoder().decode(CuddleDay.self, from: cuddleData)) ?? CuddleDay() }

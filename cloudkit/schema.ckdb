@@ -1,5 +1,22 @@
 DEFINE SCHEMA
 
+    // Made by CloudKit the first time a share is saved in development. TestFlight and the App Store use
+    // production, which can't create types, so it has to be imported here and deployed (iCloud code 12 otherwise).
+    RECORD TYPE cloudkit.share (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        "cloudkit.thumbnailImageData" BYTES,
+        "cloudkit.title" STRING,
+        "cloudkit.type" STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
     RECORD TYPE GameEvent (
         "___createTime" TIMESTAMP,
         "___createdBy"  REFERENCE,

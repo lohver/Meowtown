@@ -1,5 +1,5 @@
 // Generated from the design board. One character per pixel.
-// o outline, b body, s stripe, c chest, p pink (nose), e eye, . transparent
+// o outline, b body, s stripe, c chest, p pink (nose), k blush, e eye, . transparent
 
 public enum SpriteGrids {
     public static let head: [String] = [
@@ -73,15 +73,33 @@ public enum SpriteGrids {
         "...o...o.....oo.....",
         "..c.....c....cc.....",
     ]
+    /// Curled up asleep, the same cat as on meowtown.app (Alvin: one look everywhere). Eyes shut, blush ("k"),
+    /// paws tucked under the chin, tail round the front.
     public static let sleep: [String] = [
-        "....oooooooo........",
-        "..oobbsbbsbboo.o..o.",
-        ".obbsbbsbbsbbooboobo",
-        "obbsbbsbbsbbboobbbbo",
-        "obsbbsbbsbbbbbosbbso",
-        "obbsbbsbbsbbboobbbpo",
-        "ooccccccccccooocccco",
-        "obsbbsbbsbbsbbbbbbo.",
-        ".oooooooooooooooooo.",
+        "................o.......o.",
+        ".....ooooooooo.obo.....obo",
+        "...oobsbbsbbsbbobpooooopbo",
+        "..obbsbbsbbsbbbobbbsbsbbbo",
+        ".obbbsbbsbbsbbbobbbbbbbbbo",
+        ".obbbbbbbbbbbbboboobbboobo",
+        "obbbbbbbbbbbbbbokbbbpbbbko",
+        "obbbbbbbbbbbbbbobccococcbo",
+        "obooooooooooobbbobcccccbo.",
+        "oobsbbsbbsbccooocccooccco.",
+        ".oooooooooooooooooooooooo.",
+    ]
+    /// Lying down awake: the same shape with eyes open.
+    public static let loaf: [String] = [
+        "................o.......o.",
+        ".....ooooooooo.obo.....obo",
+        "...oobsbbsbbsbbobpooooopbo",
+        "..obbsbbsbbsbbbobbbsbsbbbo",
+        ".obbbsbbsbbsbbbobbbbbbbbbo",
+        ".obbbbbbbbbbbbbobbebbbebbo",
+        "obbbbbbbbbbbbbbokbbbpbbbko",
+        "obbbbbbbbbbbbbbobccococcbo",
+        "obooooooooooobbbobcccccbo.",
+        "oobsbbsbbsbccooocccooccco.",
+        ".oooooooooooooooooooooooo.",
     ]
 }

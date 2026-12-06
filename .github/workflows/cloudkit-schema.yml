@@ -1,0 +1,33 @@
+name: CloudKit schema
+# Imports cloudkit/schema.ckdb into the development environment of iCloud.com.lohver.meowtown.
+# Then deploy it to production once in the CloudKit Console (Deploy Schema Changes).
+# Needs the repository secret CK_MANAGEMENT_TOKEN (CloudKit Console, Settings, Tokens, CloudKit management token).
+# Push to the cloudkit-schema branch to run it.
+on:
+  push:
+    branches: [cloudkit-schema]
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import the schema into development
+        env:
+          CK_MANAGEMENT_TOKEN: ${{ secrets.CK_MANAGEMENT_TOKEN }}
+        run: |
+          if [ -z "$CK_MANAGEMENT_TOKEN" ]; then echo "::error::Missing the CK_MANAGEMENT_TOKEN secret"; exit 1; fi
+          xcrun cktool save-token "$CK_MANAGEMENT_TOKEN" --type management --method file --force
+          xcrun cktool validate-schema --team-id H543HM5M5K --container-id iCloud.com.lohver.meowtown \
+            --environment development --file cloudkit/schema.ckdb || true
+          xcrun cktool import-schema --team-id H543HM5M5K --container-id iCloud.com.lohver.meowtown \
+            --environment development --file cloudkit/schema.ckdb
+          echo "Imported. What development has now:"
+          xcrun cktool export-schema --team-id H543HM5M5K --container-id iCloud.com.lohver.meowtown \
+            --environment development
+          echo "And production:"
+          xcrun cktool export-schema --team-id H543HM5M5K --container-id iCloud.com.lohver.meowtown \
+            --environment production || true
+      - name: Remove the token
+        if: always()
+        run: xcrun cktool remove-token --type management --method file --force || true

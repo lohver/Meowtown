@@ -40,8 +40,6 @@ struct DecorateView: View {
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
-                    Text("Tap an item to put it out or away.")
-                        .font(.footnote).foregroundStyle(Theme.ink2)
                 }
                 .padding(16)
             }

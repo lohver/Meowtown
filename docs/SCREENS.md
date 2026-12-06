@@ -48,7 +48,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 7. Each cat has a little story, how to meet them and the keepsake they left. Pebble lives on the hills and turns up when you first uncover them.
 - Rare cats at launch (notes beside the collection row): Biscuit, Toast, Noodle, Sunday, Koi, Bamboo, Pebble, Jasmine, Duchess and a regional cat. All from safe, everyday walks.
 - A cat you haven't met: tap her in the Collection to see her outline, her hint and exactly how to meet her. Her name and keepsake stay a surprise.
-- 8. Souvenirs. Everything Mochi has found, with how many you have. Every find can be used to build, cook or give.
+- 8. Finds. Everything Mochi has found, with how many you have. Every find can be used to build, cook or give.
 - 9. Each find has a little story: when, where and how rare.
 
 ## 5. Your house
@@ -75,7 +75,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 5. Jamie's view. Next time she opens the app, the gift and note are waiting, with a nudge to visit back. The note is pinned to the corkboard on her wall.
 - 6. A friend's cat wanders in on her own.
 - 7. What Sam sees when Mochi is out. Alvin never sees an empty room.
-- 8. Mochi wandered to Sam's while you were away. She's always home when you open the app, with a souvenir.
+- 8. Mochi wandered to Sam's while you were away. She's always home when you open the app, with a find.
 - 9. Guest book. Friends' notes pin to a corkboard on the living room wall, which appears once the first note arrives. Tap it, or open Guest book from Me, to see every note with the friend's cat, the date and any gift. Swipe to delete. Blocking a friend removes their notes.
 
 ## 8. Cat parties
@@ -94,7 +94,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 6. Tapping a finished building: who built it and when, what's happening there now, and a photo moment.
 - 7. When every cloud in a neighbourhood is gone: a celebration, Colin, and a new road at the edge. Each neighbourhood takes a typical walker a few months. Nothing resets. Help a friend explore is offered here too.
 - 8. The next neighbourhood, Riverside market, with its own finds, cats and buildings. Progress counts per neighbourhood, and you can switch back to Home meadow any time.
-- 9. With no new land left for you, Mochi can explore a friend's town. Your steps clear their clouds and they keep what she finds. She's home every evening with a souvenir. Offered when a neighbourhood is complete and the next isn't open yet.
+- 9. With no new land left for you, Mochi can explore a friend's town. Your steps clear their clouds and they keep what she finds. She's home every evening with a find. Offered when a neighbourhood is complete and the next isn't open yet.
 
 ## 10. Projects
 
@@ -218,4 +218,4 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 
 - 1. During an event, Home shows its card under the walk (shown scrolled down a little). The room is decorated for the event, and the visiting cat drops in on goal days, blinking in its own time. The card shows days left, finds in colour once found and as silhouettes until then, the keepsake on a peach square, and today's find, which gives a little hop. One find per goal day; nothing can be bought.
 - 2. On the keepsake goal day (the 7th for Lunar New Year), the keepsake gets its own moment: it bobs gently with twinkles around it, says how many goal days it took and what's left to find. It's kept forever in Festival finds. Still with Reduce Motion on.
-- 3. Festival finds live in the Collection under Souvenirs, grouped by event and kept forever. Ones not found yet show as silhouettes, like cats you haven't met. Souvenir tiles show just how many you have.
+- 3. Festival finds live in the Collection under Finds, grouped by event and kept forever. Ones not found yet show as silhouettes, like cats you haven't met. Find tiles show just how many you have.

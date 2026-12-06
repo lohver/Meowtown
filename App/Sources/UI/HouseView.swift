@@ -114,7 +114,8 @@ struct HouseView: View {
                 if let box = Self.boxes[game.mochiRoom] {
                     PixelSprite(grid: game.mochiPose == .sleeping ? SpriteGrids.sleep : SpriteGrids.sit,
                                 coat: game.player?.coat ?? .calico, scale: max(1, (1.6 * s).rounded(.down)),
-                                outfits: game.mochiPose == .sleeping ? [] : (game.player?.outfitsWorn ?? []))
+                                outfits: game.player?.outfitsWorn ?? [],
+                                outfitPose: game.mochiPose == .sleeping ? .lie : .sit)
                         .offset(x: (box.minX + (game.mochiRoom == .attic ? 34 : 56)) * s,
                                 y: (box.maxY - (game.mochiRoom == .attic ? 24 : 40)) * s)
                         .allowsHitTesting(false)
@@ -172,6 +173,8 @@ struct BuildRoomView: View {
     @Environment(GameStore.self) private var game
     let kind: RoomKind
     @State private var message: String?
+    /// How many of each find you want to put in, chosen with the steppers (Alvin).
+    @State private var amounts: [FindKind: Int] = [:]
 
     var body: some View {
         let build = game.roomBuild(for: kind)
@@ -188,19 +191,30 @@ struct BuildRoomView: View {
                 VStack(spacing: 12) {
                     ForEach(needs, id: \.key) { find, total in
                         let given = total - build.stillNeeded(find)
-                        HStack(spacing: 12) {
-                            FindIcon(kind: find).frame(width: 32, height: 32).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(find.localizedName).font(.subheadline.weight(.semibold))
-                                    Spacer()
-                                    Text("\(given) of \(total)").font(.subheadline).foregroundStyle(Theme.ink2)
+                        let limit = min(build.stillNeeded(find), shelf.available(of: find))
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 12) {
+                                FindIcon(kind: find).frame(width: 32, height: 32).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(find.localizedName).font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Text("\(given) of \(total)").font(.subheadline).foregroundStyle(Theme.ink2)
+                                    }
+                                    ProgressView(value: Double(given), total: Double(total)).tint(Theme.walk)
                                 }
-                                ProgressView(value: Double(given), total: Double(total)).tint(Theme.walk)
+                                .foregroundStyle(Theme.ink)
                             }
-                            .foregroundStyle(Theme.ink)
+                            .accessibilityElement(children: .combine)
+                            if !built && build.stillNeeded(find) > 0 {
+                                Stepper(value: Binding(get: { min(amounts[find] ?? 0, limit) }, set: { amounts[find] = $0 }),
+                                        in: 0...max(0, limit)) {
+                                    Text("Put in \(min(amounts[find] ?? 0, limit)). You have \(shelf.available(of: find)).")
+                                        .font(.footnote).foregroundStyle(Theme.ink2)
+                                }
+                                .disabled(limit == 0)
+                            }
                         }
-                        .accessibilityElement(children: .combine)
                     }
                 }
                 .card()
@@ -220,8 +234,15 @@ struct BuildRoomView: View {
                 if !built {
                     Text("Your own project. No rush, it waits for you.")
                         .font(.footnote).foregroundStyle(Theme.ink2)
-                    Button("Chip in some finds") { chipIn() }
-                        .buttonStyle(PrimaryButtonStyle())
+                    let chosen = needs.reduce(0) { $0 + min(amounts[$1.key] ?? 0, build.stillNeeded($1.key), shelf.available(of: $1.key)) }
+                    Button(chosen == 1 ? String(localized: "Put in 1 find") : String(localized: "Put in \(chosen) finds")) {
+                        chipIn(amounts)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(chosen == 0)
+                    .opacity(chosen == 0 ? 0.5 : 1)
+                    Button("Put in everything it still needs") { chipIn(nil) }
+                        .buttonStyle(SecondaryButtonStyle())
                         .disabled(!canGive)
                         .opacity(canGive ? 1 : 0.5)
                     if !canGive {
@@ -237,8 +258,9 @@ struct BuildRoomView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func chipIn() {
-        let used = game.chipIn(to: kind)
+    private func chipIn(_ chosen: [FindKind: Int]?) {
+        let used = game.chipIn(to: kind, amounts: chosen)
+        amounts = [:]
         if game.rooms.contains(kind) {
             message = String(localized: "Done! The \(kind.localizedName.lowercased()) is ready for visitors.")
             Haptics.tap()

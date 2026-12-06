@@ -14,6 +14,11 @@ struct CoatPalette: Hashable {
                            patchA: k.patchA, patchB: k.patchB)
     }
 
+    static func blend(_ a: UInt32, _ b: UInt32) -> UInt32 {
+        func mix(_ shift: UInt32) -> UInt32 { (((a >> shift) & 0xFF) + ((b >> shift) & 0xFF)) / 2 }
+        return (mix(16) << 16) | (mix(8) << 8) | mix(0)
+    }
+
     func color(for ch: Character, x: Int, y: Int) -> UInt32? {
         switch ch {
         case "o": return outline
@@ -26,6 +31,7 @@ struct CoatPalette: Hashable {
             return ch == "b" ? body : stripe
         case "c": return chest
         case "p": return pink
+        case "k": return Self.blend(pink, body)   // blush: the nose pink softened into the fur
         case "e": return eye
         default: return nil
         }
@@ -107,11 +113,13 @@ struct PixelSprite: View {
     var flipped = false
     /// Outfits only fit the sitting pose. Hats add a little room above the head; the body stays in place.
     var outfits: [Outfit] = []
+    /// The shape the outfits are drawn on, so they stay on as the cat walks or lies down.
+    var outfitPose: OutfitPose = .sit
     /// Overrides the coat's eye colour, for a cat with eyes of her own (Colin's are orange).
     var eyes: UInt32? = nil
 
     var body: some View {
-        let overlays = outfits.flatMap(\.pixels)
+        let overlays = outfits.flatMap { $0.pixels(on: outfitPose) }
         let palette = resolvedPalette
         let top = overlays.isEmpty ? 0 : SpriteCache.hatRoom
         let width = CGFloat(grid.first?.count ?? 0) * scale

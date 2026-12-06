@@ -32,6 +32,10 @@ final class GameStore {
     var pendingMetCat: CatEntry?
     /// What the cat is doing right now in the room after you pet or treat them: a purr with hearts, or a happy munch.
     var reaction: CatReaction?
+    /// Bond points from the last pet, treat or play, shown floating up for a moment. Zero when it didn't count.
+    var lastBondGain = 0
+    /// Set when the bond reaches a new level, for a small celebration.
+    var levelledUp: Int?
     /// The chance roll for walk encounters, 0 up to 1. Tests and demos can fix it.
     @ObservationIgnored var encounterRoll: () -> Double = { Double.random(in: 0..<1) }
     /// Bumped when event progress changes, so the event card redraws.
@@ -164,11 +168,11 @@ final class GameStore {
     /// Chips in every find the room still needs. Builds the room when it's complete.
     /// Returns what was used, so the screen can say so.
     @discardableResult
-    func chipIn(to kind: RoomKind) -> [FindKind: Int] {
+    func chipIn(to kind: RoomKind, amounts: [FindKind: Int]? = nil) -> [FindKind: Int] {
         guard let player, !rooms.contains(kind) else { return [:] }
         var shelf = self.shelf
         var build = roomBuild(for: kind)
-        let used = build.chipIn(from: &shelf)
+        let used = amounts.map { build.chipIn($0, from: &shelf) } ?? build.chipIn(from: &shelf)
         for (find, amount) in used { removeFinds(find, amount) }
         var builds = player.roomBuilds.filter { $0.kind != kind }
         if build.isComplete {
@@ -184,6 +188,12 @@ final class GameStore {
 
     func setWall(_ wall: WallStyle) {
         player?.wallRaw = wall.rawValue
+        save()
+    }
+
+    /// Sets or clears your picture. It stays on this phone; friends see your cat, not your photo.
+    func setOwnerPhoto(_ data: Data?) {
+        player?.ownerPhoto = data
         save()
     }
 
@@ -287,10 +297,11 @@ final class GameStore {
     /// The day you first met a cat, when it was recorded.
     func firstMet(_ id: String) -> Date? { player?.catMeetings[id] }
 
-    /// What sits on the room shelf: every kind your cat has ever found, even once it's all been used to build or give.
+    /// What sits on the room shelf: what you have now. Once the last one goes into a room, a project or a gift,
+    /// it leaves the shelf too (Alvin).
     var shelfKinds: Set<FindKind> {
-        let found = ((try? context.fetch(FetchDescriptor<FindStock>())) ?? []).compactMap { FindKind(rawValue: $0.kindRaw) }
-        return Set(found)
+        let s = shelf
+        return Set(FindKind.allCases.filter { s.count(of: $0) > 0 })
     }
 
     var shelf: Shelf {
@@ -591,9 +602,8 @@ final class GameStore {
         var energy = player.playEnergy
         energy.addSteps(newSteps)
         player.playEnergy = energy
-        var bond = player.bond
-        bond.add(newSteps / 500)
-        player.bond = bond
+        // One bond point for every 500 steps today, counted over the whole day so small reads still add up.
+        addBond(player.bondDay.walkPointsDue(steps: latest.total, on: DayKey(now(), calendar: calendar)), from: .walk)
 
         // Every step also explores the town. Once there's no new land, they can help a friend explore instead.
         let explored = player.exploreSteps
@@ -769,9 +779,52 @@ final class GameStore {
 
     /// Cuddles grow the bond a little. Returns false if there's no player yet.
     @discardableResult
+    /// Adds bond and notes where it came from today. The last gain shows briefly in the room ("+1 bond").
+    private func addBond(_ points: Int, from source: BondDay.Source) {
+        guard let player, points > 0 else { return }
+        var bond = player.bond
+        let before = bond.level
+        bond.add(points)
+        player.bond = bond
+        var day = player.bondDay
+        day.add(points, from: source, on: DayKey(now(), calendar: calendar))
+        player.bondDay = day
+        lastBondGain = points
+        if bond.level > before { levelledUp = bond.level }
+    }
+
+    /// Little thoughts your cat has now and then in the room, drawn from the day so far (Alvin: more to watch).
+    /// Short, in the cat's own voice, and never about how much you walked or didn't.
+    var thoughts: [String] {
+        var list: [String] = []
+        if let next = nextFind {
+            let left = max(0, next.steps - stepsForFinds)
+            let what = next.reward?.localizedName.lowercased() ?? String(localized: "a surprise")
+            if left <= 1_500 { list.append(String(localized: "\(what.capitalized) soon?")) }
+        } else {
+            list.append(String(localized: "What a walk!"))
+        }
+        if isEvening { list.append(String(localized: "Sleepy...")) } else { list.append(String(localized: "Sunny spot...")) }
+        if shelfKinds.contains(.yarn) { list.append(String(localized: "That yarn is mine.")) }
+        if shelfKinds.contains(.fish) { list.append(String(localized: "Is that fish for me?")) }
+        if rooms.contains(.kitchen) { list.append(String(localized: "Something smells nice.")) }
+        if bondToday.cuddles == 0 { list.append(String(localized: "Head rub?")) }
+        if isRunningNow { list.append(String(localized: "Zoomies!")) }
+        list.append(String(localized: "Where shall we walk?"))
+        list.append(String(localized: "Is that a bird?"))
+        return list
+    }
+
+    /// Today's bond tally, starting fresh each day.
+    var bondToday: BondDay {
+        var day = player?.bondDay ?? BondDay()
+        day.roll(to: DayKey(now(), calendar: calendar))
+        return day
+    }
+
     /// Shows a reaction in the room, then clears it so the scene goes back to its slow idle pace.
-    private func react(_ kind: CatReaction.Kind) {
-        let shown = CatReaction(kind: kind, at: now())
+    private func react(_ kind: CatReaction.Kind, gain: Int = 0) {
+        let shown = CatReaction(kind: kind, at: now(), bondGain: gain)
         reaction = shown
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(CatReaction.duration))
@@ -783,15 +836,11 @@ final class GameStore {
     @discardableResult
     func cuddle() -> Bool {
         guard let player else { return false }
-        react(.purr)
         var cuddles = player.cuddles
         let counts = cuddles.pet(on: DayKey(now(), calendar: calendar))
         player.cuddles = cuddles
-        if counts {
-            var bond = player.bond
-            bond.add(1)
-            player.bond = bond
-        }
+        if counts { addBond(1, from: .cuddle) }
+        react(.purr, gain: counts ? 1 : 0)
         save()
         return counts
     }
@@ -802,9 +851,7 @@ final class GameStore {
         var energy = player.playEnergy
         guard energy.play() else { return false }
         player.playEnergy = energy
-        var bond = player.bond
-        bond.add(2)
-        player.bond = bond
+        addBond(2, from: .play)
         save()
         return true
     }
@@ -855,15 +902,13 @@ final class GameStore {
         var jar = player.treats
         if let first = jar.first, jar.take(first) {
             player.treats = jar
-            var bond = player.bond
-            bond.add(Treat.bond)
-            player.bond = bond
+            addBond(Treat.bond, from: .treat)
             save()
-            react(.munch)
+            react(.munch, gain: Treat.bond)
             return .treat(first)
         }
         guard treat() else { return nil }
-        react(.munch)
+        react(.munch, gain: 3)
         return .fish
     }
 
@@ -874,9 +919,7 @@ final class GameStore {
         let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
         guard let stock = try? context.fetch(descriptor).first, stock.count > 0 else { return false }
         stock.count -= 1
-        var bond = player.bond
-        bond.add(3)
-        player.bond = bond
+        addBond(3, from: .treat)
         save()
         return true
     }
@@ -909,6 +952,7 @@ final class GameStore {
         case .neck: player.wornNeckRaw = player.wornNeckRaw == outfit.rawValue ? nil : outfit.rawValue
         }
         save()
+        WidgetSync.update(from: self)
     }
 
     // MARK: - Settings and deletion

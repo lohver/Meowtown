@@ -197,7 +197,7 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(game.cook(.fishBiscuit))
         XCTAssertEqual(game.treats.count(of: .fishBiscuit), 1)
         XCTAssertEqual(game.shelf.count(of: .fish), fish - 2)
-        XCTAssertTrue(game.shelfKinds.contains(.fish), "The shelf still shows fish once they're used")
+        XCTAssertEqual(game.shelfKinds.contains(.fish), game.shelf.count(of: .fish) > 0, "The shelf shows only what you have")
     }
 
     func testTreatButtonUsesTheJarFirst() async throws {

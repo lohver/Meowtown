@@ -37,7 +37,7 @@ struct ActionBar: View {
                     let counted = game.cuddle()
                     message = counted ? petLine(pets) : String(localized: "Purrrr. \(game.catName) has had lots of cuddles today.")
                     pets += 1
-                    if game.player?.purrHaptics ?? true { Haptics.purr() }
+                    if game.player?.purrHaptics ?? true { Haptics.purr(); CatSounds.purr() }
                     Task { try? await Task.sleep(for: .seconds(1.2)); busy = false }
                 }
                 action(String(localized: "Play"), "wand.and.stars") { onPlay() }
@@ -45,10 +45,10 @@ struct ActionBar: View {
                     switch game.giveTreat() {
                     case .treat(let treat):
                         message = String(localized: "Crunch crunch. \(game.catName) loved the \(treat.localizedName.lowercased()).")
-                        Haptics.tap()
+                        Haptics.tap(); if game.player?.purrHaptics ?? true { CatSounds.crunch() }
                     case .fish:
                         message = String(localized: "Crunch crunch. \(game.catName) loved that fish.")
-                        Haptics.tap()
+                        Haptics.tap(); if game.player?.purrHaptics ?? true { CatSounds.crunch() }
                     case nil:
                         message = String(localized: "No fish yet. Walk a little and \(game.catName) will find one.")
                     }
@@ -85,6 +85,7 @@ struct BondCard: View {
 
     var body: some View {
         let bond = game.player?.bond ?? Bond()
+        let today = game.bondToday
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Bond with \(game.catName)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
@@ -93,9 +94,26 @@ struct BondCard: View {
             }
             ProgressView(value: bond.progress).tint(Color(hex: 0xE24B4A))
                 .accessibilityLabel(Text("Bond progress"))
-            Text("Grows with walks and cuddles. It never goes down.").font(.footnote).foregroundStyle(Theme.ink2)
+            if let left = bond.pointsToNextLevel {
+                Text("\(left) more to level \(bond.level + 1).").font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            // Where today's bond came from, so it's clear what helps.
+            Text(todayLine(today)).font(.footnote).foregroundStyle(Theme.ink)
+            Text("Walking brings the most: 1 for every 500 steps. The first 5 cuddles each day add 1 each, a treat 3 to 5 and a play 2. It never goes down.")
+                .font(.footnote).foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .card()
+    }
+
+    private func todayLine(_ day: BondDay) -> String {
+        guard day.total > 0 else { return String(localized: "Nothing yet today.") }
+        var parts: [String] = []
+        if day.walks > 0 { parts.append(String(localized: "\(day.walks) from walking")) }
+        if day.cuddles > 0 { parts.append(String(localized: "\(day.cuddles) from cuddles")) }
+        if day.treats > 0 { parts.append(String(localized: "\(day.treats) from treats")) }
+        if day.play > 0 { parts.append(String(localized: "\(day.play) from play")) }
+        return String(localized: "Today: +\(day.total), \(ListFormatter.localizedString(byJoining: parts)).")
     }
 }
 
@@ -120,6 +138,11 @@ struct PlayView: View {
     @State private var teased = true
     @State private var cheer: String?
     @State private var area = CGSize(width: 340, height: 300)
+    /// One play is a short session. When it's over the cat is happily tired and stops pouncing (Alvin: playing went
+    /// on after "0 plays left").
+    @State private var sessionStart: Date?
+    @State private var tired = false
+    static let session: TimeInterval = 40
 
     enum Phase { case stalk, crouch, pounce, rest }
 
@@ -174,9 +197,11 @@ struct PlayView: View {
             .frame(height: 320)
             HStack(spacing: 12) {
                 stat(String(localized: "Pounces"), "\(pounces)")
-                stat(String(localized: "Play energy"), String(AttributedString(localized: "^[\(game.player?.playEnergy.plays ?? 0) play](inflect: true) left").characters))
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    stat(String(localized: "This play"), tired ? String(localized: "All done") : timeLeft(at: context.date))
+                }
             }
-            Text("Every 1,000 steps refills one play. \(game.catName) plays best after a walk.")
+            Text(afterThisLine)
                 .font(.footnote).foregroundStyle(Theme.ink2)
             Spacer()
             Button("Done playing") { dismiss() }.buttonStyle(PrimaryButtonStyle())
@@ -187,6 +212,7 @@ struct PlayView: View {
             if !started {
                 started = true
                 outOfEnergy = !game.play()
+                sessionStart = Date()
             }
         }
         .alert(Text("\(game.catName) is tired"), isPresented: $outOfEnergy) {
@@ -246,6 +272,20 @@ struct PlayView: View {
             .accessibilityHidden(true)
     }
 
+    private func timeLeft(at date: Date) -> String {
+        let left = max(0, Int((Self.session - date.timeIntervalSince(sessionStart ?? date)).rounded(.up)))
+        return String(localized: "\(left) seconds")
+    }
+
+    /// What's left after this play: plays come back with steps.
+    private var afterThisLine: String {
+        let plays = game.player?.playEnergy.plays ?? 0
+        if plays == 0 {
+            return String(localized: "After this one, the next play comes with your next 1,000 steps.")
+        }
+        return String(AttributedString(localized: "After this one, ^[\(plays) more play](inflect: true) today. Every 1,000 steps brings another.").characters)
+    }
+
     private func setPhase(_ next: Phase, _ now: Date) {
         phase = next
         phaseStart = now
@@ -254,6 +294,13 @@ struct PlayView: View {
     private func step(_ now: Date) {
         defer { lastStep = now }
         guard let last = lastStep else { return }
+        if !tired, let start = sessionStart, now.timeIntervalSince(start) >= Self.session {
+            tired = true
+            setPhase(.rest, now)
+            withAnimation { cheer = String(localized: "\(game.catName) is happily tired.") }
+            return
+        }
+        if tired { return }
         let dt = min(now.timeIntervalSince(last), 0.1)
         let since = now.timeIntervalSince(phaseStart)
         let dx = feather.x - cat.x, dy = (feather.y + 20) - cat.y
@@ -302,7 +349,7 @@ struct PlayView: View {
 
     /// With Reduce Motion, the cat appears beside the feather and pounces, without running across.
     private func jumpToFeather() {
-        guard teased, phase != .rest else { return }
+        guard teased, !tired, phase != .rest else { return }
         cat = CGPoint(x: feather.x - 30, y: min(feather.y + 24, area.height - 30))
         landed(Date())
     }
@@ -468,4 +515,113 @@ enum Haptics {
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(i * 120)) { generator.impactOccurred(intensity: 0.5) }
         }
     }
+}
+
+// MARK: - Petting by hand
+
+/// Hold the room to pet your cat; keep holding and stroke to keep going (Alvin: more interactive, and the same in
+/// Cosy mode and at home). A hand follows your finger, the cat purrs (a buzz and, with the ringer on, a sound),
+/// hearts float up, and a bond meter shows what it's doing. One pet counts every second you keep stroking;
+/// the first five a day grow the bond.
+struct Pettable: ViewModifier {
+    @Environment(GameStore.self) private var game
+    var enabled = true
+    @State private var active = false
+    @State private var touch: CGPoint?
+    @State private var size: CGSize = .zero
+    @State private var loop: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .overlay(alignment: .topLeading) {
+                if active {
+                    Image(systemName: "hand.raised.fill")
+                        .font(.system(size: 34))
+                        .foregroundStyle(Color.white)
+                        .shadow(color: Theme.ink.opacity(0.45), radius: 0, x: 1.5, y: 1.5)
+                        .rotationEffect(.degrees(-25))
+                        .position(touch ?? CGPoint(x: size.width * 0.45, y: size.height * 0.55))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .top) {
+                if active { BondMeter().padding(10).transition(.opacity).allowsHitTesting(false) }
+            }
+            .gesture(
+                LongPressGesture(minimumDuration: 0.3, maximumDistance: 12)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .onChanged { value in
+                        guard enabled else { return }
+                        if case .second(true, let drag) = value {
+                            if !active { begin() }
+                            if let drag { touch = drag.location }
+                        }
+                    }
+                    .onEnded { _ in end() },
+                including: enabled ? .all : .subviews
+            )
+            .accessibilityAction(named: Text("Pet \(game.catName)")) { petOnce() }
+    }
+
+    private func begin() {
+        withAnimation(.easeOut(duration: 0.15)) { active = true }
+        let sound = game.player?.purrHaptics ?? true
+        if sound { CatSounds.purr(loop: true) }
+        loop = Task { @MainActor in
+            while !Task.isCancelled {
+                petOnce(sound: false)
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func end() {
+        loop?.cancel()
+        loop = nil
+        CatSounds.stopPurr()
+        withAnimation(.easeOut(duration: 0.3)) { active = false; touch = nil }
+    }
+
+    private func petOnce(sound: Bool = true) {
+        game.cuddle()
+        guard game.player?.purrHaptics ?? true else { return }
+        Haptics.purr()
+        if sound { CatSounds.purr() }
+    }
+}
+
+/// The bond, small enough to sit over the room while you pet: the level, how far to the next, and today's gain.
+struct BondMeter: View {
+    @Environment(GameStore.self) private var game
+
+    var body: some View {
+        let bond = game.player?.bond ?? Bond()
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "heart.fill").foregroundStyle(Color(hex: 0xE24B4A))
+                Text("Bond level \(bond.level), \(bond.levelName.lowercased())").font(.footnote.weight(.semibold))
+            }
+            ProgressView(value: bond.progress).tint(Color(hex: 0xE24B4A)).frame(width: 180)
+            Text(todayLine).font(.caption2).foregroundStyle(Theme.ink2)
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var todayLine: String {
+        let cuddles = game.bondToday.cuddles
+        if cuddles >= CuddleDay.petsThatCount {
+            return String(localized: "Lots of cuddles today. Tomorrow's count again.")
+        }
+        return String(localized: "Cuddles today: +\(cuddles) bond")
+    }
+}
+
+extension View {
+    /// Hold to pet, with a hand, a purr and the bond meter.
+    func pettable(_ enabled: Bool = true) -> some View { modifier(Pettable(enabled: enabled)) }
 }
