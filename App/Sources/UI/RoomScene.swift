@@ -212,23 +212,34 @@ struct RoomScene: View {
         let look = appearance(at: time, blink: blink)
         PixelSprite(grid: look.grid, coat: coat, scale: 4 * s, flipped: look.flipped,
                     outfits: outfits, outfitPose: look.outfitPose)
+            // The z's hang off the sprite itself, measured up from its bottom edge, so they always start at the top of
+            // the head whatever the sprite's frame (an outfit adds room above it) or where the room is drawn
+            // (Alvin, twice: they weren't above the head).
+            .overlay(alignment: .bottomLeading) {
+                if look.sleeping { sleepyZs(look: look, s: s, clock: time ?? Double(tick) * 0.75) }
+            }
             .offset(x: look.at.x * s, y: look.at.y * s)
-        if look.sleeping {
-            // Three z's float up one after another from the top of the head, growing and fading as they rise
-            // (Alvin: from the head). The lying cat's head is its last 8 columns, or its first 8 facing left.
-            let width = CGFloat(look.grid.first?.count ?? 0)
-            let headX = look.at.x + (look.flipped ? 4.0 : width - 4) * 4
-            let clock = time ?? Double(tick) * 0.75
+    }
+
+    /// Three z's floating up one after another from the top of the head, growing and fading as they rise.
+    /// The lying cat's head is its last 8 columns (its first 8 facing left), and its top is 10 rows up.
+    private func sleepyZs(look: Look, s: CGFloat, clock: TimeInterval) -> some View {
+        let width = CGFloat(look.grid.first?.count ?? 0)
+        let rows = CGFloat(look.grid.count)
+        let headX = (look.flipped ? 4.0 : width - 4) * 4
+        return ZStack(alignment: .bottomLeading) {
             ForEach(0..<3, id: \.self) { i in
                 let phase = (clock / 3 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
                 let size = 1.6 + CGFloat(phase) * 1.4
                 PixelZ(size: size * s, colour: night ? Color.white : Theme.ink2)
                     .opacity(phase < 0.15 ? phase / 0.15 : (1 - phase) / 0.85)
-                    .offset(x: (headX - size * 2.5 + CGFloat(phase) * (look.flipped ? -14 : 14)) * s,
-                            y: (look.at.y - 2 - size * 5 - CGFloat(phase) * 30) * s)
-                    .accessibilityHidden(true)
+                    .offset(x: (headX - size * 2.5 + CGFloat(phase) * (look.flipped ? -10 : 10)) * s,
+                            y: -(rows * 4 + 3 + CGFloat(phase) * 26) * s)
             }
         }
+        .frame(width: 0, height: 0, alignment: .bottomLeading)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private struct Look {
