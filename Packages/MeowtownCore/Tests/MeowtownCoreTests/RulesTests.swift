@@ -17,6 +17,17 @@ final class StepsTests: XCTestCase {
         XCTAssertNil(s.next(after: 7_000))
     }
 
+    func testBonusFindsAfterTheGoal() {
+        let s = FindSchedule.make(goal: 7_000, spreadAcrossGoal: false).withBonus(goal: 7_000, day: 2)
+        XCTAssertEqual(s.thresholds.map(\.steps), [2_000, 5_000, 7_000], "The bar up to the goal is unchanged")
+        XCTAssertEqual(s.bonus.map(\.steps), [10_000, 13_000])
+        XCTAssertEqual(s.next(after: 7_000)?.steps, 10_000)
+        XCTAssertNil(s.next(after: 13_000), "Two bonus finds a day at most")
+        XCTAssertEqual(s.crossed(from: 6_000, to: 20_000).count, 3)
+        for find in s.bonus { XCTAssertTrue(FindSchedule.bonusKinds.contains(find.reward ?? .wood), "Only light finds") }
+        XCTAssertNotEqual(s.bonus.map(\.reward), FindSchedule.make(goal: 7_000, spreadAcrossGoal: false).withBonus(goal: 7_000, day: 3).bonus.map(\.reward))
+    }
+
     func testSmallGoalSkipsLaterThresholds() {
         let s = FindSchedule.make(goal: 4_000, spreadAcrossGoal: false)
         XCTAssertEqual(s.thresholds.map(\.steps), [2_000, 4_000])

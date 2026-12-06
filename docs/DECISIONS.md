@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: Bonus finds after the goal (Alvin asked whether big goals should bring more). Not in proportion to the goal, which would rush rooms and the town past their habit-forming pace and nudge people towards goals they can't keep. Instead, after reaching your goal, one bonus find for each extra 3,000 steps, two a day at most, and only lighter finds (leaf, flower, twig, shell, turning day to day). The walk bar up to the goal is unchanged; after the goal, the next find line shows the next bonus.
+
 - 2026-12-07: While you hold to pet, the room shows a small note at its foot about the head rub ("Mochi loves this", and whether it brought today's pet heart) instead of the full bond meter, which was cramped among the room's buttons and not about the head rub (Alvin). The bond meter stays on the bond card.
 
 - 2026-12-07: Open Duo: after turning to portrait and back, the whole screen slid off to the left. Root cause: the two columns measured their own frame to work out their widths, so a too-wide size from the turn fed itself back and stuck. They now measure a zero-height strip as wide as the space offered, which their own widths can't change. Cosy mode's room is drawn a little wider than the screen, so its slow screen-saving shift no longer uncovers a strip at the edge.

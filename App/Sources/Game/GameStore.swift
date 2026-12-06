@@ -66,7 +66,11 @@ final class GameStore {
     // MARK: - Derived values for the UI
 
     var goal: DailyGoal { player?.goal ?? DailyGoal(target: 5_000) }
-    var findSchedule: FindSchedule { FindSchedule.make(goal: goal.target, spreadAcrossGoal: player?.spreadFinds ?? false) }
+    var findSchedule: FindSchedule {
+        let day = calendar.ordinality(of: .day, in: .era, for: now()) ?? 0
+        return FindSchedule.make(goal: goal.target, spreadAcrossGoal: player?.spreadFinds ?? false)
+            .withBonus(goal: goal.target, day: day)
+    }
     var stepsForFinds: Int { findSteps(walking: today.walking, running: today.running) }
     var nextFind: FindThreshold? { findSchedule.next(after: stepsForFinds) }
     var goalProgress: Double { goal.progress(steps: today.total, metres: today.metres) }

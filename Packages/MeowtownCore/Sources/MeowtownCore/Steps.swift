@@ -53,7 +53,26 @@ public struct FindThreshold: Equatable, Sendable {
 }
 
 public struct FindSchedule: Equatable, Sendable {
+    /// Finds up to and including the goal. The last one is the goal surprise.
     public var thresholds: [FindThreshold]
+    /// Bonus finds after the goal: one for each extra 3,000 steps, two a day at most, and only the lighter finds
+    /// (leaf, flower, twig, shell), so walking further is noticed without rushing rooms and buildings, which are
+    /// paced to habit forming (Alvin agreed, 2026-12-07).
+    public var bonus: [FindThreshold] = []
+
+    public static let bonusEvery = 3_000
+    public static let bonusKinds: [FindKind] = [.leaf, .flower, .twig, .shell]
+
+    /// Adds the bonus finds after the goal. `day` turns which light finds they are from day to day.
+    public func withBonus(goal: Int, day: Int) -> FindSchedule {
+        var copy = self
+        let kinds = FindSchedule.bonusKinds
+        let start = ((day % kinds.count) + kinds.count) % kinds.count
+        copy.bonus = (1...2).map { i in
+            FindThreshold(steps: goal + i * FindSchedule.bonusEvery, reward: kinds[(start + i - 1) % kinds.count])
+        }
+        return copy
+    }
 
     /// Default: fish at 2,000, yarn at 5,000, the surprise at the goal.
     /// With `spreadAcrossGoal`, thresholds sit at 30%, 70% and 100% of the goal.
@@ -74,12 +93,12 @@ public struct FindSchedule: Equatable, Sendable {
 
     /// Thresholds crossed when steps for finds go from `old` to `new`.
     public func crossed(from old: Int, to new: Int) -> [FindThreshold] {
-        thresholds.filter { $0.steps > old && $0.steps <= new }
+        (thresholds + bonus).filter { $0.steps > old && $0.steps <= new }
     }
 
     /// The next threshold not yet reached, if any.
     public func next(after steps: Int) -> FindThreshold? {
-        thresholds.first { $0.steps > steps }
+        (thresholds + bonus).first { $0.steps > steps }
     }
 }
 
