@@ -112,6 +112,8 @@ struct RoomScene: View {
     var thoughts: [String] = []
     /// The hours the cat moves to another room, so it walks out and in at the door instead of jumping.
     var roomChangeHours: [Int] = []
+    /// Bedtime light (11pm to 6am): lamps off, the room in moonlight blue, as opposed to the warm evening light.
+    var night = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -165,6 +167,19 @@ struct RoomScene: View {
                 }
             }
         }
+        .overlay {
+            if night {
+                // Moonlight: everything goes a deep blue, with a little pale light falling from the window side.
+                ZStack {
+                    Color(hex: 0x23305E).blendMode(.multiply).opacity(0.7)
+                    RadialGradient(colors: [Color(hex: 0xBFD3FF).opacity(0.22), .clear], center: .topLeading,
+                                   startRadius: 0, endRadius: 260)
+                        .blendMode(.screen)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .aspectRatio(4 / 3, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .accessibilityElement()
@@ -199,19 +214,20 @@ struct RoomScene: View {
                     outfits: outfits, outfitPose: look.outfitPose)
             .offset(x: look.at.x * s, y: look.at.y * s)
         if look.sleeping {
-            // The z's rise from above the middle of the head (Alvin: above the head, not beside it).
-            // The lying cat's head is its last 8 columns, or its first 8 when it faces left.
-            let rise = CGFloat(tick % 4) * 3
+            // Three z's float up one after another from the top of the head, growing and fading as they rise
+            // (Alvin: from the head). The lying cat's head is its last 8 columns, or its first 8 facing left.
             let width = CGFloat(look.grid.first?.count ?? 0)
-            let headCentre = (look.flipped ? 4.0 : width - 4) * 4
-            Text("z")
-                .font(.pixel(14 * s * 2, relativeTo: .caption))
-                .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
-                .fixedSize()
-                .frame(width: 20 * s, alignment: .center)
-                .offset(x: (look.at.x + headCentre - 10 + (look.flipped ? -1 : 1) * rise * 0.5) * s,
-                        y: (look.at.y - 22 - rise) * s)
-                .accessibilityHidden(true)
+            let headX = look.at.x + (look.flipped ? 4.0 : width - 4) * 4
+            let clock = time ?? Double(tick) * 0.75
+            ForEach(0..<3, id: \.self) { i in
+                let phase = (clock / 3 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+                let size = 1.6 + CGFloat(phase) * 1.4
+                PixelZ(size: size * s, colour: night ? Color.white : Theme.ink2)
+                    .opacity(phase < 0.15 ? phase / 0.15 : (1 - phase) / 0.85)
+                    .offset(x: (headX - size * 2.5 + CGFloat(phase) * (look.flipped ? -14 : 14)) * s,
+                            y: (look.at.y - 2 - size * 5 - CGFloat(phase) * 30) * s)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
@@ -548,7 +564,7 @@ enum IdleAnimation {
     @MainActor
     static func blinking(_ grid: [String]) -> [String] {
         if let cached = blinkCache[grid] { return cached }
-        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "b") }
+        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "z") }
         blinkCache[grid] = closed
         return closed
     }
@@ -559,7 +575,7 @@ enum IdleAnimation {
     @MainActor
     static func happy(_ grid: [String]) -> [String] {
         if let cached = happyCache[grid] { return cached }
-        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "o") }
+        let closed = grid.map { $0.replacingOccurrences(of: "e", with: "z") }
         happyCache[grid] = closed
         return closed
     }
@@ -574,4 +590,23 @@ enum IdleAnimation {
         "...c...c..c...c.....",
     ]
 
+}
+
+/// A "z" drawn in pixels: a top bar, a staircase down to the left, and a bottom bar, on a 5 by 5 grid.
+struct PixelZ: View {
+    let size: CGFloat
+    let colour: Color
+
+    var body: some View {
+        let cell = size
+        let cells: [(Int, Int)] = (0..<5).map { ($0, 0) } + [(3, 1), (2, 2), (1, 3)] + (0..<5).map { ($0, 4) }
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, c in
+                Rectangle().fill(colour)
+                    .frame(width: cell, height: cell)
+                    .offset(x: CGFloat(c.0) * cell, y: CGFloat(c.1) * cell)
+            }
+        }
+        .frame(width: cell * 5, height: cell * 5, alignment: .topLeading)
+    }
 }

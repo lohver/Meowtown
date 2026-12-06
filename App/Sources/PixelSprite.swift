@@ -22,13 +22,13 @@ struct CoatPalette: Hashable {
     func color(for ch: Character, x: Int, y: Int) -> UInt32? {
         switch ch {
         case "o": return outline
-        case "b", "s":
+        case "b", "s", "z":
             if let a = patchA, let b = patchB {
                 // Calico patches in 3 x 3 blocks, matching the design board.
                 let v = ((x / 3) * 7 + (y / 3) * 5) % 5
                 return v < 2 ? body : (v < 4 ? a : b)
             }
-            return ch == "b" ? body : stripe
+            return ch == "s" ? stripe : body
         case "c": return chest
         case "p": return pink
         case "k": return Self.blend(pink, body)   // blush: the nose pink softened into the fur
@@ -84,6 +84,12 @@ enum SpriteCache {
             for (x, ch) in row.enumerated() {
                 guard let rgb = palette.color(for: ch, x: x, y: y) else { continue }
                 put(x, y + top, rgb)
+                if ch == "z" {
+                    // A closed eye: a little downward curve on the fur, like a sleeping or contented cat.
+                    put(x, y + top, pupil, cols: 0..<1, rows: 1..<2)
+                    put(x, y + top, pupil, cols: (k - 1)..<k, rows: 1..<2)
+                    put(x, y + top, pupil, cols: 1..<(k - 1), rows: 2..<3)
+                }
                 if ch == "e" {
                     // As on the website: the iris, a dark pupil on its right half and a tiny highlight top left.
                     put(x, y + top, pupil, cols: (k / 2)..<k)

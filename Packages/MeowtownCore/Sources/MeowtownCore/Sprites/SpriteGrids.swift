@@ -80,7 +80,7 @@ public enum SpriteGrids {
         ".............obo..obo.",
         ".............obboobbo.",
         "....oooooooooobbbbbbo.",
-        "..oobbsbbsbbsobobbobo.",
+        "..oobbsbbsbbsobzbbzbo.",
         ".obbbsbbsbbsbokbcpcko.",
         "obbbbbbbbbbbbbobbccbbo",
         "obbbbbbbbbbbbbbobbbbo.",

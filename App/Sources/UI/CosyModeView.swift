@@ -118,7 +118,8 @@ struct CosyModeView: View {
                   accessibilityText: Text("\(game.catName) in the \(game.mochiRoom.displayName.lowercased())"),
                   cornerRadius: 0,
                   thoughts: game.thoughts,
-                  roomChangeHours: game.roomChangeHours)
+                  roomChangeHours: game.roomChangeHours,
+                  night: game.isNight)
     }
 
     /// Seated on a desk: the room on the top half, the time, steps and a pet button on the bottom half.

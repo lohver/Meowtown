@@ -131,7 +131,8 @@ struct HomeView: View {
                       accessibilityText: sceneDescription(current: room, mochiRoom: mochiRoom),
                       cornerRadius: joined ? 0 : 18,
                       thoughts: room == mochiRoom ? game.thoughts : [],
-                      roomChangeHours: game.roomChangeHours)
+                      roomChangeHours: game.roomChangeHours,
+                      night: game.isNight)
                 .accessibilityIdentifier("roomScene")
                 .onTapGesture { if room == mochiRoom { openActions() } }
                 // Hold to pet, and keep stroking: the same as in Cosy mode.

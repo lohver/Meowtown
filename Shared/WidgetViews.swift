@@ -28,7 +28,6 @@ struct MochiWidgetView: View {
                 Text("\(s.catName)'s walk").font(.headline)
                 Text("\(s.steps.formatted()) of \(s.goal.formatted())")
                 ProgressView(value: s.progress).tint(.primary)
-                updatedLine
             }
         case .accessoryInline:
             Text("\(s.catName): \(s.steps.formatted()) steps")
@@ -44,7 +43,6 @@ struct MochiWidgetView: View {
             Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
             Text(nextLine).font(.caption2).foregroundStyle(Theme.ink2).lineLimit(2)
             ProgressView(value: s.progress).tint(Theme.walk)
-            updatedLine.foregroundStyle(Theme.ink2)
         }
     }
 
@@ -53,7 +51,8 @@ struct MochiWidgetView: View {
             RoomScene(room: RoomKind(rawValue: s.roomRaw) ?? .livingRoom, evening: evening, shelf: s.shelf,
                       coat: coat, pose: .sitting, outfits: s.outfits,
                       furniture: s.furniture, wall: s.wall,
-                      accessibilityText: Text("\(s.catName)'s room"), frozenAt: date.timeIntervalSinceReferenceDate)
+                      accessibilityText: Text("\(s.catName)'s room"), frozenAt: date.timeIntervalSinceReferenceDate,
+                      night: night)
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.steps.formatted()).font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
                 Text("of \(s.goal.formatted()) steps").font(.caption).foregroundStyle(Theme.ink2)
@@ -62,7 +61,6 @@ struct MochiWidgetView: View {
                 if let visitor = s.visitorName {
                     Text("\(visitor) is visiting").font(.caption2).foregroundStyle(Theme.ink2)
                 }
-                updatedLine.foregroundStyle(Theme.ink2)
             }
         }
     }
@@ -76,12 +74,6 @@ struct MochiWidgetView: View {
         case .nap: return (SpriteGrids.sleep, .lie, state.facingLeft)
         case .sit, .lookAround, .eat, .drink: return (SpriteGrids.sit, .sit, state.facingLeft)
         }
-    }
-
-    /// When the step count was last read, the same as on the Lock Screen, so a quiet number never looks stuck.
-    private var updatedLine: some View {
-        Text("Updated \(s.updated.formatted(date: .omitted, time: .shortened))")
-            .font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
     }
 
     private var shortSteps: String {
@@ -110,10 +102,6 @@ struct LockScreenWalkView: View {
                     Text("\(state.steps.formatted()) of \(state.goal.formatted())").font(.subheadline).foregroundStyle(.secondary)
                 }
                 ProgressView(value: Double(state.steps), total: Double(max(1, state.goal))).tint(Theme.walk)
-                if let updated = state.updatedAt {
-                    Text("Updated \(updated.formatted(date: .omitted, time: .shortened))")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
             }
         }
         .padding(16)

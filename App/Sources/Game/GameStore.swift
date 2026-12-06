@@ -278,6 +278,9 @@ final class GameStore {
         mochiRoom == .bedroom ? .sleeping : .sitting
     }
 
+    /// Bedtime, 11pm to 6am: the rooms go to moonlight.
+    var isNight: Bool { hour >= 23 || hour < 6 }
+
     /// The hours your cat moves to another room, so it walks out and in at the door.
     var roomChangeHours: [Int] {
         (1..<24).filter { DailyRhythm.room(atHour: $0, available: rooms) != DailyRhythm.room(atHour: $0 - 1, available: rooms) }
