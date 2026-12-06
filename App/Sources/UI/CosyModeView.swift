@@ -66,8 +66,9 @@ struct CosyModeView: View {
                     withAnimation { showingControls.toggle() }
                     if showingControls { hideSoon() }
                 }
-                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touched() })
                 .pettable()
+                // Petting counts as a touch too. (A drag recogniser here stole the hold from petting.)
+                .onChange(of: game.reaction) { touched() }
             }
         }
         .background(Color.black.ignoresSafeArea())

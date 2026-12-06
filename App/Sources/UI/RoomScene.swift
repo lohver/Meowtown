@@ -199,14 +199,18 @@ struct RoomScene: View {
                     outfits: outfits, outfitPose: look.outfitPose)
             .offset(x: look.at.x * s, y: look.at.y * s)
         if look.sleeping {
-            // The z's rise from just above the head.
+            // The z's rise from above the middle of the head (Alvin: above the head, not beside it).
+            // The lying cat's head is its last 8 columns, or its first 8 when it faces left.
             let rise = CGFloat(tick % 4) * 3
             let width = CGFloat(look.grid.first?.count ?? 0)
-            let headX = look.flipped ? 2.0 : width - 6
+            let headCentre = (look.flipped ? 4.0 : width - 4) * 4
             Text("z")
                 .font(.pixel(14 * s * 2, relativeTo: .caption))
                 .foregroundStyle(Theme.ink2.opacity(tick % 4 == 3 ? 0.3 : 0.8))
-                .offset(x: (look.at.x + headX * 4) * s, y: (look.at.y - 16 - rise) * s)
+                .fixedSize()
+                .frame(width: 20 * s, alignment: .center)
+                .offset(x: (look.at.x + headCentre - 10 + (look.flipped ? -1 : 1) * rise * 0.5) * s,
+                        y: (look.at.y - 22 - rise) * s)
                 .accessibilityHidden(true)
         }
     }

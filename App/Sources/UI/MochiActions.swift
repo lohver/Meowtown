@@ -32,7 +32,7 @@ struct ActionBar: View {
 
     private var buttons: some View {
             HStack(spacing: 8) {
-                action(String(localized: "Pet"), "hand.raised") {
+                PetButton {
                     // One pet at a time: the purr and hearts play out in the room before the next.
                     guard !busy else { return }
                     busy = true
@@ -41,7 +41,7 @@ struct ActionBar: View {
                     message = usedHold ? line : line + "\n" + String(localized: "You can also hold the room and stroke.")
                     pets += 1
                     if game.player?.purrHaptics ?? true { Haptics.purr(); CatSounds.purr() }
-                    Task { try? await Task.sleep(for: .seconds(1.2)); busy = false }
+                    Task { try? await Task.sleep(for: .seconds(CatReaction.duration)); busy = false }
                 }
                 action(String(localized: "Play"), "wand.and.stars") {
                     // Too sleepy: say how far to the next play instead of opening a play that can't happen (Alvin).
@@ -99,73 +99,105 @@ struct BondCard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Bond with \(game.catName)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 Spacer()
-                Text(bond.levelName).font(.footnote).foregroundStyle(Theme.ink2)
+                Text("Level \(bond.level), \(bond.levelName.lowercased())").font(.footnote).foregroundStyle(Theme.ink2)
             }
             BondBar(bond: bond)
-            HStack {
-                Text("Level \(bond.level)")
-                Spacer()
-                Text(nextLine(bond))
-            }
-            .font(.footnote).foregroundStyle(Theme.ink2)
-            TodaysHearts()
         }
         .card()
     }
-
-    private func nextLine(_ bond: Bond) -> String {
-        guard let left = bond.pointsToNextLevel else { return String(localized: "As close as can be") }
-        let next = Bond.levelNames[bond.level].lowercased()
-        return String(AttributedString(localized: "^[\(left) heart](inflect: true) to \(next)").characters)
-    }
 }
 
-/// The bond as a meter: a heart and a bar that fills towards the next level.
+/// The bond as a heart meter towards the next level (Alvin: a meter, not a count). Today's three hearts sit at the
+/// end of the fill as their own slots, each marked with what earns it (a hand for a pet, a feather for a play, a fish
+/// for a treat): filled once earned today, outlined until then, so you can see each one push the meter along.
 struct BondBar: View {
+    @Environment(GameStore.self) private var game
     let bond: Bond
-    var height: CGFloat = 12
+    var height: CGFloat = 18
+
+    private static let red = Color(hex: 0xE24B4A)
+    private static let pale = Color(hex: 0xF6DADA)
 
     var body: some View {
+        let today: [(CareDay.Heart, String, String)] = [
+            (.pet, "hand.raised.fill", String(localized: "Pet")),
+            (.play, "wand.and.stars", String(localized: "Play")),
+            (.treat, "fish.fill", String(localized: "Treat")),
+        ]
+        let earnedToday = today.filter { game.hasHeart($0.0) }.count
         HStack(spacing: 8) {
-            Image(systemName: "heart.fill").foregroundStyle(Color(hex: 0xE24B4A)).accessibilityHidden(true)
+            Image(systemName: "heart.fill").foregroundStyle(Self.red).accessibilityHidden(true)
             GeometryReader { geo in
+                let span = Double(bond.pointsToNextLevel.map { $0 + (bond.points - lowerBound) } ?? 1)
+                let unit = geo.size.width / CGFloat(max(1, span))
+                // Hearts from before today, then today's three slots, each at least wide enough to see.
+                let before = CGFloat(max(0, bond.points - lowerBound - earnedToday)) * unit
+                let slot = max(unit, height + 4)
+                let start = min(before, max(0, geo.size.width - slot * 3))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color(hex: 0xF6DADA))
-                    Capsule().fill(Color(hex: 0xE24B4A))
-                        .frame(width: max(height, geo.size.width * bond.progress))
+                    Capsule().fill(Self.pale)
+                    Capsule().fill(Self.red).frame(width: max(0, start))
+                    HStack(spacing: 2) {
+                        ForEach(today, id: \.0) { item in
+                            let has = game.hasHeart(item.0)
+                            let symbol = item.1
+                            RoundedRectangle(cornerRadius: height / 2)
+                                .fill(has ? Self.red : Color.white)
+                                .overlay(RoundedRectangle(cornerRadius: height / 2)
+                                    .strokeBorder(Self.red.opacity(has ? 0 : 0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])))
+                                .overlay(Image(systemName: symbol).font(.system(size: height * 0.5, weight: .bold))
+                                    .foregroundStyle(has ? Color.white : Self.red.opacity(0.7)))
+                                .frame(width: slot - 2)
+                        }
+                    }
+                    .offset(x: start)
                 }
             }
             .frame(height: height)
         }
         .accessibilityElement()
-        .accessibilityLabel(Text("Bond level \(bond.level)"))
+        .accessibilityLabel(Text(label(today)))
         .accessibilityValue(Text("\(Int(bond.progress * 100)) percent of the way to the next level"))
+    }
+
+    private var lowerBound: Int { Bond.levelThresholds[bond.level - 1] }
+
+    private func label(_ today: [(CareDay.Heart, String, String)]) -> String {
+        let parts = today.map { game.hasHeart($0.0) ? String(localized: "\($0.2), done today") : String(localized: "\($0.2), not yet today") }
+        return String(localized: "Bond level \(bond.level), \(bond.levelName.lowercased()). Today's hearts: \(ListFormatter.localizedString(byJoining: parts))")
     }
 }
 
-/// Today's three hearts, one for each way to care for your cat: a pet, a play and a treat.
-struct TodaysHearts: View {
+/// The Pet button. While your cat purrs, its border fills as a ring, so you can see the petting going on (Alvin).
+struct PetButton: View {
     @Environment(GameStore.self) private var game
-    var compact = false
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: compact ? 10 : 14) {
-            if !compact { Text("Today").font(.footnote).foregroundStyle(Theme.ink2) }
-            heart(.pet, String(localized: "Pet"))
-            heart(.play, String(localized: "Play"))
-            heart(.treat, String(localized: "Treat"))
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: "hand.raised").font(.system(size: 20, weight: .medium))
+                Text("Pet").font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.cardBorder, lineWidth: 1.5))
+            .overlay {
+                if let reaction = game.reaction, reaction.kind == .purr {
+                    TimelineView(.animation) { context in
+                        let progress = min(1, context.date.timeIntervalSince(reaction.at) / CatReaction.duration)
+                        RoundedRectangle(cornerRadius: 16)
+                            .inset(by: 1)
+                            .trim(from: 0, to: progress)
+                            .stroke(Color(hex: 0xE24B4A), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .opacity(progress >= 1 ? 0 : 1)
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func heart(_ kind: CareDay.Heart, _ title: String) -> some View {
-        let has = game.hasHeart(kind)
-        return HStack(spacing: 4) {
-            Image(systemName: has ? "heart.fill" : "heart")
-                .foregroundStyle(has ? Color(hex: 0xE24B4A) : Theme.ink2)
-            Text(title).font(compact ? .caption : .footnote).foregroundStyle(Theme.ink)
-        }
-        .accessibilityLabel(Text(has ? "\(title), done today" : "\(title), not yet today"))
+        .accessibilityValue(game.reaction?.kind == .purr ? Text("Purring") : Text(""))
     }
 }
 
@@ -658,8 +690,7 @@ struct BondMeter: View {
         let bond = game.player?.bond ?? Bond()
         VStack(alignment: .leading, spacing: 6) {
             Text("Bond level \(bond.level), \(bond.levelName.lowercased())").font(.footnote.weight(.semibold))
-            BondBar(bond: bond, height: 10).frame(width: 200)
-            TodaysHearts(compact: true)
+            BondBar(bond: bond, height: 16).frame(width: 220)
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 8)

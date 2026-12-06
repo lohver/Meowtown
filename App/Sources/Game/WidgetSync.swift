@@ -48,17 +48,18 @@ enum WidgetSync {
         }
         let state = activityState(from: game)
         let content = ActivityContent(state: state, staleDate: Calendar.current.date(byAdding: .hour, value: 2, to: Date()))
-        let reachedGoal = game.goalReached
+        // The walk card stays all day, goal reached or not (Alvin: it vanished once the goal was met, Dynamic
+        // Island too), and goes at bedtime with your cat. iOS still ends any Live Activity after 8 hours; the next
+        // time the app runs in the foreground it starts again.
+        let hour = Calendar.current.component(.hour, from: Date())
+        let bedtime = hour >= 23 || hour < 5
+        let live = Activity<WalkActivityAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
 
-        if let current = Activity<WalkActivityAttributes>.activities.first {
-            Task {
-                if reachedGoal {
-                    await current.end(content, dismissalPolicy: .after(Date().addingTimeInterval(30 * 60)))
-                } else {
-                    await current.update(content)
-                }
-            }
-        } else if !reachedGoal && game.today.total > 0 {
+        if bedtime {
+            endAll()
+        } else if let current = live.first {
+            Task { await current.update(content) }
+        } else if game.today.total > 0 {
             do {
                 _ = try Activity.request(attributes: WalkActivityAttributes(catName: player.catName, coatRaw: player.coatRaw),
                                          content: content, pushType: nil)

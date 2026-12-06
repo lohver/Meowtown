@@ -8,7 +8,6 @@ struct HomeView: View {
     @State private var showingHouse = DemoOptions.screen == "house" || DemoOptions.screen == "buildRoom"
     @State private var actionsOpen = DemoOptions.screen == "tapMochi"
     @State private var showingPlay = false
-    @State private var lastGreeting = -1
     @State private var showingDressUp = DemoOptions.screen == "dressUp"
     @State private var showingPhoto = false
     @State private var showingMe = DemoOptions.screen == "me"
@@ -328,9 +327,9 @@ struct HomeView: View {
             lines.append(String(localized: "\(name) wanders over, all bright eyes."))
         }
         if game.isRunningNow { lines = [String(localized: "\(name) is out on the zoomies with you!")] }
-        let pick = lines.indices.filter { $0 != lastGreeting }.randomElement() ?? 0
-        lastGreeting = pick
-        return lines[pick]
+        // The same hello for the hour, so tapping again doesn't change it (Alvin); a new one next hour.
+        let hours = Int(Date().timeIntervalSinceReferenceDate / 3_600)
+        return lines[(hours &* 7 &+ 3) % lines.count]
     }
 
     private var stepsLine: String {
