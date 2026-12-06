@@ -482,13 +482,13 @@ struct DeleteAccountView: View {
                 Button(role: .destructive) {
                     Task { await deleteAccount() }
                 } label: {
-                    HStack(spacing: 8) {
-                        if isDeleting { ProgressView() }
-                        Text(isDeleting ? "Deleting" : "Delete my account")
-                    }
-                    .frame(maxWidth: .infinity)
+                    Text("Delete my account").frame(maxWidth: .infinity)
                 }
                 .disabled(confirmation.lowercased() != String(localized: "delete") || isDeleting)
+                if isDeleting {
+                    HStack(spacing: 8) { ProgressView(); Text("Deleting from iCloud") }
+                        .font(.footnote).foregroundStyle(Theme.ink2)
+                }
                 if let failure {
                     Text(failure).font(.footnote).foregroundStyle(Theme.ink)
                 }

@@ -540,7 +540,8 @@ final class UATTests: XCTestCase {
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("delete")
-        XCTAssertTrue(confirm.isEnabled)
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: confirm)
+        wait(for: [enabled], timeout: 5)
         confirm.tap()
         wait(button("Adopt"))
     }
