@@ -76,6 +76,15 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
+      # Keep compiled work between runs so each build only recompiles what changed.
+      - name: Reuse earlier build work
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: testflight-derived-${{ hashFiles('project.yml') }}-${{ github.sha }}
+          restore-keys: |
+            testflight-derived-${{ hashFiles('project.yml') }}-
+            testflight-derived-
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

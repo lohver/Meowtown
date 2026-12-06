@@ -976,13 +976,3 @@ struct EventKeepsake: Identifiable, Equatable {
     var goalDays: Int
     var id: String { item.id }
 }
-
-/// A short reaction in the room after a pet or a treat.
-struct CatReaction: Equatable {
-    enum Kind { case purr, munch }
-    var kind: Kind
-    var at: Date
-    /// How long the reaction shows in the room.
-    static let duration: TimeInterval = 2.4
-    func isShowing(at date: Date) -> Bool { date.timeIntervalSince(at) < Self.duration }
-}
