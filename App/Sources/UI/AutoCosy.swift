@@ -18,38 +18,66 @@ struct AutoCosy: View {
     }
 }
 
-/// Turn the phone on its side and Cosy mode fills the screen; turn it back upright and it goes again, if it came up
-/// this way (Alvin). On the Duo only while it's closed: open, it's already wide and has layouts of its own.
+/// Turn the phone on its side and Cosy mode fills the screen, in landscape; turn it back upright and it goes again,
+/// if it came up this way (Alvin). Everything else stays upright on a phone: the app itself never turns to landscape
+/// behind Cosy mode. On the Duo this is only while it's closed; open, it's already wide and turns as it likes.
 private struct RotateToCosy: View {
     @Binding var showingCosy: Bool
     @Environment(\.fold) private var fold
     @State private var openedByTurning = false
-    @State private var check: Task<Void, Never>?
 
-    var body: some View {
-        GeometryReader { geo in
-            Color.clear
-                .onChange(of: geo.size, initial: true) { _, size in decide(size) }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    private var phoneLike: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone && fold.division == nil && fold.crease == nil
     }
 
-    private func decide(_ size: CGSize) {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        check?.cancel()
-        // Wait for the turn (or a Duo opening) to settle, then look again at the fold as it is now.
-        check = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            let wide = size.width > size.height
-            let phoneLike = fold.division == nil && fold.crease == nil
-            if wide && phoneLike && !showingCosy {
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .onAppear {
+                UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+                lock(showingCosy ? .allButUpsideDown : .portrait)
+            }
+            .onChange(of: fold) { lock(showingCosy ? .allButUpsideDown : .portrait) }
+            .onChange(of: showingCosy) { _, showing in
+                if !showing {
+                    openedByTurning = false
+                    lock(.portrait, turnTo: .portrait)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                turned(UIDevice.current.orientation)
+            }
+    }
+
+    private func turned(_ orientation: UIDeviceOrientation) {
+        guard phoneLike else { return }
+        if orientation.isLandscape {
+            // The device's landscape left is the interface's landscape right, and the other way round.
+            let side: UIInterfaceOrientationMask = orientation == .landscapeLeft ? .landscapeRight : .landscapeLeft
+            if !showingCosy {
                 openedByTurning = true
                 showingCosy = true
-            } else if (!wide || !phoneLike) && openedByTurning {
+            }
+            lock(.allButUpsideDown, turnTo: side)
+        } else if orientation == .portrait {
+            if openedByTurning {
                 openedByTurning = false
                 showingCosy = false
+            }
+            lock(.portrait, turnTo: .portrait)
+        }
+    }
+
+    /// Sets which ways the app may turn, and turns it now if asked.
+    private func lock(_ mask: UIInterfaceOrientationMask, turnTo: UIInterfaceOrientationMask? = nil) {
+        AppDelegate.orientations = phoneLike ? mask : .all
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+            if let turnTo, phoneLike {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: turnTo)) { error in
+                    Log.app.notice("Couldn't turn the screen: \(error.localizedDescription, privacy: .public)")
+                }
             }
         }
     }

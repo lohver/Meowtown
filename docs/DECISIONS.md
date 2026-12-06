@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-12-07: On a phone (and a closed Duo) the app stays upright; only Cosy mode turns to landscape (Alvin: the app showed in landscape behind it). Turning the phone is read from the device's own orientation, Cosy mode opens and the screen turns with it; upright again closes it and turns back. An open Duo and an iPad can turn any way as before.
+
 - 2026-12-07: Bonus finds after the goal (Alvin asked whether big goals should bring more). Not in proportion to the goal, which would rush rooms and the town past their habit-forming pace and nudge people towards goals they can't keep. Instead, after reaching your goal, one bonus find for each extra 3,000 steps, two a day at most, and only lighter finds (leaf, flower, twig, shell, turning day to day). The walk bar up to the goal is unchanged; after the goal, the next find line shows the next bonus.
 
 - 2026-12-07: While you hold to pet, the room shows a small note at its foot about the head rub ("Mochi loves this", and whether it brought today's pet heart) instead of the full bond meter, which was cramped among the room's buttons and not about the head rub (Alvin). The bond meter stays on the bond card.

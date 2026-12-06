@@ -9,6 +9,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Set by the app once its stores are ready: refreshes friends and reports whether anything came in.
     @MainActor static var refreshFriends: (() async -> Bool)?
 
+    /// Which ways the app may turn. On a phone (or a closed Duo) the app stays upright and only Cosy mode turns on
+    /// its side (Alvin: the app shouldn't go landscape behind it); an open Duo, or an iPad, can turn any way.
+    @MainActor static var orientations: UIInterfaceOrientationMask = .all
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        MainActor.assumeIsolated { AppDelegate.orientations }
+    }
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Silent pushes need no permission prompt; they only wake the app to fetch friends.
