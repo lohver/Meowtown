@@ -387,11 +387,11 @@ final class UATTests: XCTestCase {
     }
 
     func testUAT63_holdToPet() {
-        // Holding the room gives a head rub straight away: the cat purrs ("prrr") without opening the actions.
+        // Holding the room gives a head rub straight away: the cat purrs without opening the actions.
         launch("-demoPlayer", "-demoHour", "14")
         wait(scene)
         scene.press(forDuration: 0.8)
-        wait(text("prrr"), 5)
+        wait(app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'Purring'")).firstMatch, 5)
     }
 
     func testUAT64_playWithAFeatherOnAStick() {

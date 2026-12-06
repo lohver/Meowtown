@@ -128,6 +128,8 @@ struct RoomScene: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
+        // VoiceOver hears the purr or the munch too.
+        .accessibilityValue(reaction.map { $0.kind == .purr ? Text("Purring") : Text("Munching a treat") } ?? Text(""))
         .accessibilityActions {
             if room == .livingRoom, corkboardNotes > 0, let onCorkboard {
                 Button("Open the guest book", action: onCorkboard)
