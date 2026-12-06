@@ -375,6 +375,17 @@ final class UATTests: XCTestCase {
         XCTAssertTrue(card.label.contains("is yours to keep"), card.label)
     }
 
+    func testUAT62_meetToastOnAMorningWalk() {
+        // 1,500 steps before 9am meets Toast's condition; -luckyEncounters makes the first try succeed.
+        launch("-demoPlayer", "-morningSteps", "1500", "-luckyEncounters")
+        wait(app.staticTexts["Toast joined your walk"], 20)
+        XCTAssertTrue(app.staticTexts["Your morning walk"].exists)
+        XCTAssertTrue(app.staticTexts["Sun hat"].exists)
+        button("Done").tap()
+        app.tabBars.buttons["Collection"].tap()
+        wait(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Toast'")).firstMatch)
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

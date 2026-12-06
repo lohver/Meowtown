@@ -54,6 +54,12 @@ struct HomeView: View {
             .presentationDetents([.medium])
                     .presentationBackground(Theme.cream)
         }
+        // A cat met on today's walk, after finds and any keepsake.
+        .sheet(item: Binding(get: { game.pendingFinds.isEmpty && game.pendingKeepsake == nil ? game.pendingMetCat : nil },
+                             set: { if $0 == nil { game.pendingMetCat = nil } })) { entry in
+            MetCatCelebration(entry: entry) { game.pendingMetCat = nil }
+                .presentationBackground(Theme.cream)
+        }
         // An event keepsake gets its own moment, after any finds have been celebrated.
         .sheet(item: Binding(get: { game.pendingFinds.isEmpty ? game.pendingKeepsake : nil },
                              set: { if $0 == nil { game.pendingKeepsake = nil } })) { keepsake in

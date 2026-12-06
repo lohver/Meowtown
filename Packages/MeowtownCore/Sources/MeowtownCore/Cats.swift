@@ -245,3 +245,45 @@ public enum EncounterRules {
         return CatCatalogue.rare.filter { if case .landmark(let id) = $0.encounter { return found.contains(id) }; return false }
     }
 }
+
+/// Who might turn up on today's walk, and the record of walks that didn't bring them yet.
+/// Each cat gets at most one try a day; a miss makes the next try likelier, so a cat is certain by its limit.
+public struct EncounterProgress: Codable, Equatable, Sendable {
+    /// Qualifying walks so far that didn't bring each cat.
+    public private(set) var misses: [String: Int] = [:]
+    /// The last day each cat was tried, so one day never counts twice.
+    public private(set) var lastTried: [String: String] = [:]
+
+    public init() {}
+
+    /// Tries each candidate whose condition today's walk meets, in order, and stops at the first who turns up:
+    /// one new cat a day at most, so meetings stay special. Candidates not reached keep their try for later today.
+    public mutating func meet(from candidates: [CatEntry], on day: DayKey, walk: WalkDay, roll: () -> Double) -> CatEntry? {
+        for entry in candidates where EncounterRules.qualifies(entry.encounter, day: walk) {
+            guard lastTried[entry.id] != day.description else { continue }
+            lastTried[entry.id] = day.description
+            let missed = misses[entry.id] ?? 0
+            if EncounterRules.turnsUp(missesSoFar: missed, certainBy: EncounterRules.certainBy(entry.encounter), roll: roll()) {
+                misses[entry.id] = nil
+                return entry
+            }
+            misses[entry.id] = missed + 1
+        }
+        return nil
+    }
+}
+
+extension EncounterRules {
+    /// Cats a walk can bring today: the walk-based rare cats and your region's cat you haven't met, then the first
+    /// everyday cat in reach. Biscuit (first goal), landmark and party cats are met in their own moments.
+    public static func walkCandidates(met: Set<String>, town: TownMap, region: String?) -> [CatEntry] {
+        let rare = CatCatalogue.collectible(region: region).filter { entry in
+            guard !met.contains(entry.id) else { return false }
+            switch entry.encounter {
+            case .morningWalk, .bigDay, .weekendGoal, .regional: return true
+            default: return false
+            }
+        }
+        return rare + residentsInReach(of: town, met: met).prefix(1)
+    }
+}

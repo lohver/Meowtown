@@ -66,9 +66,16 @@ enum AppLaunch {
         let useDemo = args.contains("-demoSteps") || isSimulator
         do {
             let container = try Persistence.makeContainer(inMemory: args.contains("-inMemory"))
-            let source: StepSource = useDemo
-                ? DemoStepSource(today: DemoOptions.demoToday(args))
-                : HealthKitStepSource()
+            let source: StepSource
+            if useDemo {
+                let demo = DemoStepSource(today: DemoOptions.demoToday(args))
+                if let i = args.firstIndex(of: "-morningSteps"), args.indices.contains(i + 1), let n = Int(args[i + 1]) {
+                    demo.morningSteps = n
+                }
+                source = demo
+            } else {
+                source = HealthKitStepSource()
+            }
             let game = GameStore(steps: source, context: container.mainContext, now: DemoOptions.clock(),
                                  notifier: LocalNotifier())
             // HealthKit can wake the app in the background; finds then arrive as notifications.
@@ -82,6 +89,9 @@ enum AppLaunch {
             if let i = args.firstIndex(of: "-eventGoalDays"), args.indices.contains(i + 1), let n = Int(args[i + 1]) {
                 game.pretendEventGoalDays(n)
             }
+            // In demos and UI tests, cats never turn up by chance (a surprise sheet would get in the way);
+            // -luckyEncounters makes a cat whose condition is met turn up at once.
+            if useDemo { game.encounterRoll = args.contains("-luckyEncounters") ? { 0 } : { 0.999 } }
             #endif
             // Pretend friends only for an established demo player; a brand-new player has none yet.
             let friendsService: FriendsService = useDemo

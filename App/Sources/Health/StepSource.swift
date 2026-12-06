@@ -36,6 +36,12 @@ protocol StepSource: AnyObject {
     func dailyTotals(lastDays days: Int) async throws -> [Int]
     /// Calls `onChange` when new steps arrive, including in the background where the system allows.
     func startObserving(onChange: @escaping @MainActor () -> Void)
+    /// Steps between two times today, for walks like a morning walk before 9am.
+    func stepCount(from start: Date, to end: Date) async throws -> Int
+}
+
+extension StepSource {
+    func stepCount(from start: Date, to end: Date) async throws -> Int { 0 }
 }
 
 /// Reads steps from Apple Health. Read only; nothing is written back.
@@ -113,6 +119,11 @@ final class HealthKitStepSource: StepSource {
 
     // MARK: - Queries
 
+    func stepCount(from start: Date, to end: Date) async throws -> Int {
+        guard Self.isAvailable, end > start else { return 0 }
+        return try await sum(from: start, to: end)
+    }
+
     private func sum(from start: Date, to end: Date) async throws -> Int {
         try await sum(stepType, unit: .count(), from: start, to: end)
     }
@@ -165,6 +176,8 @@ final class HealthKitStepSource: StepSource {
 final class DemoStepSource: StepSource {
     var today: DaySteps
     var history: [Int]
+    /// Steps before 9am today, for the morning-walk cat. `-morningSteps N` sets it in demos.
+    var morningSteps = 0
     private(set) var hasRequestedAccess = false
     private var onChange: (@MainActor () -> Void)?
 
@@ -175,6 +188,7 @@ final class DemoStepSource: StepSource {
     }
 
     func requestAccess() async throws { hasRequestedAccess = true }
+    func stepCount(from start: Date, to end: Date) async throws -> Int { morningSteps }
     func steps(on day: Date) async throws -> DaySteps {
         Calendar.current.isDateInToday(day) ? today : DaySteps(walking: history.last ?? 0, running: 0)
     }

@@ -28,6 +28,10 @@ final class GameStore {
     private(set) var todaysEventItems: [EventItem] = []
     /// An event keepsake just earned, celebrated once on Home.
     var pendingKeepsake: EventKeepsake?
+    /// A rare or everyday cat just met on a walk, celebrated once on Home.
+    var pendingMetCat: CatEntry?
+    /// The chance roll for walk encounters, 0 up to 1. Tests and demos can fix it.
+    @ObservationIgnored var encounterRoll: () -> Double = { Double.random(in: 0..<1) }
     /// Bumped when event progress changes, so the event card redraws.
     private(set) var eventVersion = 0
     /// The events the app knows about (EventStore). Set at launch; built-in events until then.
@@ -405,6 +409,56 @@ final class GameStore {
         player = demo
     }
 
+    // MARK: - Walk encounters
+
+    /// Gives today's walk its chance to bring a cat: early-morning, big-day and weekend cats, your region's cat,
+    /// and everyday cats in the neighbourhoods you've reached. At most one new cat a day, each certain within a few
+    /// qualifying walks (MeowtownCore EncounterRules). Safe to call after every step read.
+    func tryWalkEncounters() async {
+        guard let player else { return }
+        let candidates = EncounterRules.walkCandidates(met: catsMet, town: town, region: region)
+        guard !candidates.isEmpty else { return }
+        let start = calendar.startOfDay(for: now())
+        let cutoff = calendar.date(bySettingHour: CatCatalogue.morningBefore, minute: 0, second: 0, of: start) ?? start
+        let morning = (try? await steps.stepCount(from: start, to: min(cutoff, now()))) ?? 0
+        let reached = goalReached
+        let walk = WalkDay(steps: today.total, stepsBeforeMorningCutoff: morning,
+                           // A distance or pushes goal still counts as reaching your goal.
+                           goal: player.goal.measure == .steps ? player.goalTarget : (reached ? min(player.goalTarget, today.total) : max(player.goalTarget, today.total + 1)),
+                           isWeekend: calendar.isDateInWeekend(now()), isFirstGoalDay: false,
+                           goalDaysSoFar: goalDaysSoFar())
+        var progress = player.encounterProgress
+        let met = progress.meet(from: candidates, on: DayKey(now(), calendar: calendar), walk: walk, roll: encounterRoll)
+        player.encounterProgress = progress
+        save()
+        guard let met else { return }
+        meetCat(met.id)
+        pendingMetCat = met
+        Log.game.info("Met \(met.id, privacy: .public) on a walk")
+        notifyMetCat(met)
+    }
+
+    /// Days with your goal reached, from the day records.
+    private func goalDaysSoFar() -> Int {
+        let records = (try? context.fetch(FetchDescriptor<DayRecord>())) ?? []
+        return records.filter { $0.goalTarget > 0 && $0.steps >= $0.goalTarget }.count
+    }
+
+    /// One notification when a cat is met with the app closed, counted like a find notice.
+    private func notifyMetCat(_ entry: CatEntry) {
+        guard !isInForeground, let player, player.wants(.find) else { return }
+        let record = todayRecord(goalTarget: player.goalTarget)
+        var budget = NoticeBudget(cap: player.notificationsPerDay, sent: record.noticesSent, nudgeSent: record.nudgeSent)
+        guard budget.allows(.find, hour: calendar.component(.hour, from: now())) else { return }
+        budget.record(.find)
+        record.noticesSent = budget.sent
+        save()
+        let notifier = notifier
+        let title = String(localized: "\(entry.name) joined your walk")
+        let body = String(localized: "A new cat for your collection. Open Meowtown to say hello.")
+        noticeTask = Task { await notifier.post(id: "cat-\(entry.id)", title: title, body: body) }
+    }
+
     // MARK: - Seasonal events
 
     /// Today's calendar day for events. `-eventDay YYYY-MM-DD` pretends it's another day (debug builds and UI tests).
@@ -503,6 +557,7 @@ final class GameStore {
             apply(latest, for: player)
             recordEventGoalDayIfReached()
             announceEventIfNeeded()
+            await tryWalkEncounters()
             WidgetSync.update(from: self)
         } catch {
             loadError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Something went wrong reading your steps.")

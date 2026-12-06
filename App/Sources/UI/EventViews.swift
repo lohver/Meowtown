@@ -198,3 +198,68 @@ struct KeepsakeCelebration: View {
         .accessibilityHidden(true)
     }
 }
+
+/// The moment a cat joins your walk (board C5): the cat, how it was met, and the keepsake it left.
+struct MetCatCelebration: View {
+    let entry: CatEntry
+    let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hop = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                CatPortrait(look: entry.look, scale: 9)
+                    .offset(y: hop ? -10 : 0)
+                    .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.45).repeatCount(2, autoreverses: true), value: hop)
+                    .frame(height: 200)
+                    .onAppear { hop = true }
+                    .accessibilityLabel(Text(entry.name))
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(kicker).font(.subheadline).foregroundStyle(Theme.ink2)
+                    Text(title).font(.pixel(30, relativeTo: .title)).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(line).font(.body).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let keepsake = entry.keepsake {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Left you").font(.footnote).foregroundStyle(Theme.ink2)
+                            Text(keepsake.name).font(.headline).foregroundStyle(Theme.ink)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card()
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                Button("Done", action: done).buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(20)
+        }
+    }
+
+    private var kicker: String {
+        switch entry.encounter {
+        case .morningWalk: return String(localized: "Your morning walk")
+        case .bigDay: return String(localized: "A big walking day")
+        case .weekendGoal: return String(localized: "Your weekend walk")
+        case .regional: return String(localized: "Someone came looking for you")
+        default: return String(localized: "On your walk")
+        }
+    }
+
+    private var title: String {
+        if case .regional = entry.encounter { return String(localized: "\(entry.name) came to say hello") }
+        return String(localized: "\(entry.name) joined your walk")
+    }
+
+    private var line: String {
+        switch entry.encounter {
+        case .morningWalk: return String(localized: "Only comes out for early walkers. Now in your collection.")
+        case .bigDay: return String(localized: "Only stretches out for a really big walk. Now in your collection.")
+        case .weekendGoal: return String(localized: "Loves a slow weekend. Now in your collection.")
+        case .regional: return String(localized: "Lives in your part of the world. Now in your collection.")
+        default: return String(localized: "Lives nearby and liked the look of your walk. Now in your collection.")
+        }
+    }
+}

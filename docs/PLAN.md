@@ -41,12 +41,12 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Friend's town, help a friend explore (UAT-47, 48)
 
 ### Stage 4b: Rare cats and keepsakes (agreed 2026-12-05)
-- [ ] Encounter rules in Core: conditions, a chance per qualifying walk, certain within three; tests for each
+- [x] Encounter rules in Core: conditions, a chance per qualifying walk, certain within three, one try a day, one new cat a day at most; EncounterTests
 - [ ] Biscuit, Toast, Noodle, Sunday, the four landmark cats, Duchess at cat parties, the regional cat
-- [ ] Keepsakes: collar bell, sun hat, striped scarf, picnic blanket, fish cushion, bamboo plant, smooth stone, flower crown, party crown; rain hat moves to a 7-day streak
+- [ ] Keepsakes: shown in the Collection and on the met moment. Still to do: drawing them so outfits can be worn and decorations placed (collar bell, sun hat, striped scarf, picnic blanket, fish cushion, bamboo plant, smooth stone, flower crown, party crown); rain hat moves to a 7-day streak
 - [x] Catalogue designed in Core with consistency tests (docs/CATS.md), Collection count from it, landmark cats met on uncovering
-- [ ] Walk-based encounters (Toast, Noodle, Sunday, residents): morning steps from Health, chance with a guarantee, per-cat miss counts
-- [ ] Collection hints match the rules; a "met" moment card and notification within the notice budget
+- [x] Walk-based encounters (Toast, Noodle, Sunday, residents, the regional cat): morning steps from Health, chance with a guarantee, per-cat miss counts
+- [x] Collection hints match the rules; a "met" moment card (board C5) and notification within the notice budget (UAT-62)
 - [ ] UAT cases for each encounter and keepsake
 
 ### Stage 4c: Seasonal events (agreed 2026-12-06)

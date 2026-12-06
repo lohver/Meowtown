@@ -54,6 +54,8 @@ enum MeowtownSchemaV1: VersionedSchema {
         var surpriseCount: Int = 0
         /// Seasonal event finds you own and goal days counted per event (MeowtownCore EventProgress).
         var eventProgressData: Data = Data()
+        /// Walks that didn't bring each rare cat yet (MeowtownCore EncounterProgress).
+        var encounterProgressData: Data = Data()
 
         init(catName: String, sex: CatSex, coat: Coat, goal: DailyGoal) {
             self.createdAt = Date()
@@ -264,6 +266,10 @@ extension Player {
     var playEnergy: PlayEnergy {
         get { (try? JSONDecoder().decode(PlayEnergy.self, from: playEnergyData)) ?? PlayEnergy() }
         set { playEnergyData = (try? JSONEncoder().encode(newValue)) ?? playEnergyData }
+    }
+    var encounterProgress: EncounterProgress {
+        get { (try? JSONDecoder().decode(EncounterProgress.self, from: encounterProgressData)) ?? EncounterProgress() }
+        set { encounterProgressData = (try? JSONEncoder().encode(newValue)) ?? encounterProgressData }
     }
     var eventProgress: EventProgress {
         get { (try? JSONDecoder().decode(EventProgress.self, from: eventProgressData)) ?? EventProgress() }

@@ -295,4 +295,32 @@ final class GameStoreTests: XCTestCase {
         struct Offline: EventContentService { func fetchEvents() async throws -> [GameEvent] { throw URLError(.notConnectedToInternet) } }
         XCTAssertEqual(EventStore(service: Offline(), cacheURL: url).events.first { $0.id == "lunarNewYear" }?.version, 2)
     }
+
+    // MARK: - Walk encounters
+
+    func testAMorningWalkCanBringToast() async throws {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let source = DemoStepSource(today: DaySteps(walking: 1_800, running: 0))
+        source.morningSteps = 1_500
+        let store = GameStore(steps: source, context: ModelContext(container))
+        store.encounterRoll = { 0 }
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        source.today = DaySteps(walking: 1_900, running: 0)
+        await store.refresh()
+        XCTAssertEqual(store.pendingMetCat?.id, "toast")
+        XCTAssertTrue(store.catsMet.contains("toast"))
+    }
+
+    func testNoCatOnAnUnluckyFirstTry() async throws {
+        let container = try Persistence.makeContainer(inMemory: true)
+        let source = DemoStepSource(today: DaySteps(walking: 1_800, running: 0))
+        source.morningSteps = 1_500
+        let store = GameStore(steps: source, context: ModelContext(container))
+        store.encounterRoll = { 0.999 }
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        source.today = DaySteps(walking: 1_900, running: 0)
+        await store.refresh()
+        XCTAssertNil(store.pendingMetCat)
+        XCTAssertFalse(store.catsMet.contains("toast"))
+    }
 }
