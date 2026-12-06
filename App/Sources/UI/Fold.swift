@@ -16,6 +16,13 @@ struct FoldInfo: Equatable {
     var isOpen: Bool { division != nil }
     var foldWidth: CGFloat { division?.width ?? 0 }
 
+    /// The fold from the system's division regions. The open layouts split left and right,
+    /// so only a fold running top to bottom counts; held the other way, the phone layout is used.
+    static func fold(from frames: [CGRect]) -> FoldInfo {
+        guard let frame = frames.first(where: { $0.height > $0.width }) else { return .none }
+        return FoldInfo(division: frame)
+    }
+
     /// A vertical fold down the middle of a wide space.
     static func simulated(in size: CGSize) -> FoldInfo {
         guard size.width > size.height else { return .none }
@@ -36,10 +43,11 @@ extension EnvironmentValues {
 
 /// Reads the fold once at the root and hands it down.
 ///
-/// With the iPhone Duo SDK (Xcode 27.1, iOS 27.1) this reads `GeometryProxy.reservedRegions(kind: .division)`.
-/// The app is built with Xcode 26 until the CI runners have 27.1, so for now the real fold is not read and
-/// the Duo shows the phone layout. In debug builds, `-duoOpen` frames the app at the open Duo's size with a
-/// fold down the middle, so the open layouts can be tested and screenshotted on an iPad simulator.
+/// Built with the iPhone Duo SDK (Xcode 27.1 or later, the `DUO_SDK` flag), this reads the real fold with
+/// `GeometryProxy.reservedRegions(kind: .division)`. The fold only counts as active while the Duo is partly open,
+/// so inactive regions are included: fully open, the fold is still there and nothing tappable should sit on it.
+/// Builds made with older Xcode show the phone layout. In debug builds, `-duoOpen` frames the app at the open
+/// Duo's size with a fold down the middle, so the open layouts can be tested on an iPad simulator.
 struct FoldReader<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -57,7 +65,17 @@ struct FoldReader<Content: View>: View {
                     .background(Color.black)
             }
         } else {
+            #if DUO_SDK
+            if #available(iOS 27.1, *) {
+                GeometryReader { proxy in
+                    content.environment(\.fold, FoldInfo.fold(from: proxy.reservedRegions(kind: .division, options: .includeInactive).map(\.frame)))
+                }
+            } else {
+                content
+            }
+            #else
             content
+            #endif
         }
     }
 }

@@ -37,15 +37,18 @@ jobs:
           PY
   upload:
     needs: key
-    runs-on: macos-latest
+    # Xcode 27.1 or later has the iPhone Duo SDK, so the real fold is read (DUO_SDK below).
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Xcode 26
+      - name: Xcode 27
         run: |
-          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_27.[1-9]*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          ls -d /Applications/Xcode*.app
           xcodebuild -version
+          xcodebuild -version | grep -qE "Xcode 27\.([1-9]|[1-9][0-9])" || { echo "::error::Needs Xcode 27.1 or later for the iPhone Duo SDK"; exit 1; }
       - name: Check the API key is set up
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -76,6 +79,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION=$((100 + GITHUB_RUN_NUMBER)) \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DUO_SDK' \
             archive > archive.log 2>&1 || { grep -E "error:" archive.log | tail -n 50; exit 1; }
           grep -E "\*\* ARCHIVE|Signing Identity|Provisioning Profile|[Ee]ntitlement|xcent" archive.log | sort -u | head -n 60
           echo "== Entitlements files Xcode used"
