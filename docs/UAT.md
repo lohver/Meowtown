@@ -47,6 +47,11 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-59 Seasonal event: on a goal day during Lunar New Year (pretend date 6 Feb 2027), Home shows the Lunar New Year card with days left, the first festive find (Mandarin orange) in colour and the rest as silhouettes, how many more goal days earn the golden goat, and Ang Ang the visiting cat. Outside the event dates there is no card. [testUAT59_seasonalEvent]
 - UAT-60 Festival finds: on the same pretend day, Collection > Souvenirs shows Festival finds under the souvenirs, with Lunar New Year's mandarin orange by name and the rest as silhouettes named "???" (read as "Not found yet"). [testUAT60_festivalFinds]
 - UAT-61 Event keepsake: on the 7th goal day of Lunar New Year (pretend date 7 Feb 2027 with six goal days before it), the keepsake moment opens: the golden goat bobbing with twinkles, "The golden goat is yours", how many goal days it took, and what's left to find. After Done, the event card says the goat is yours to keep. [testUAT61_eventKeepsake]
+- UAT-63 Hold the room to pet: your cat purrs ("prrr") with hearts, without opening the actions. [testUAT63_holdToPet]
+- UAT-64 Play: a feather on a stick; drag it and the cat stalks, wiggles and pounces. [testUAT64_playWithAFeatherOnAStick]
+- UAT-65 Cosy mode at night: the controls say it dims from 7pm to 6am. [testUAT65_cosyModeDimsAtNight]
+- UAT-66 No spares: a souvenir's page shows how many you have and never mentions spares. [testUAT66_everyFindCanBeUsed]
+- UAT-67 Add a friend sits under the friends list, its outline whole. [testUAT67_addAFriendBelowTheList]
 - UAT-62 Meet a cat on a walk: with 1,500 steps before 9am, Toast joins the walk. The moment shows the cat with a little hop, "Your morning walk", "Toast joined your walk", why ("Only comes out for early walkers") and the keepsake left (Sun hat). After Done, Toast is in the Collection. [testUAT62_meetToastOnAMorningWalk]
 - UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
 - UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
@@ -103,6 +108,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.
 - Two help texts gave different paths to the Health settings. Fixed: both say the same now.
 - First device test (Alvin): petting gave little feedback and the bond rose almost instantly; in play the cat stuck to the finger and the phone buzzed nonstop. Fixed: each pet shows a purr with hearts in the room and only 5 pets a day grow the bond; the cat chases at its own pace and pounces once at a time.
+- Second device round (Alvin, 18 points): see DECISIONS 2026-12-06. Spares removed; idle behaviours; pet by holding the room; treat and play animations; feather on a stick; Duo columns follow the real fold; seated and book postures; Cosy mode fills the screen and dims at night; walk bar dots; Add a friend below the list; iCloud error codes shown; Lock Screen shows when it last updated.
 - Opening the app runs two refreshes at once, so a morning walk could bring Toast and then a resident straight after, breaking the one-new-cat-a-day rule. Fixed: the day a cat is met is saved and checked (UAT-62).
 
 ## iPhone Duo, open (simulated)

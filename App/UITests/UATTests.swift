@@ -386,6 +386,59 @@ final class UATTests: XCTestCase {
         wait(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Toast'")).firstMatch)
     }
 
+    func testUAT63_holdToPet() {
+        // Holding the room gives a head rub straight away: the cat purrs ("prrr") without opening the actions.
+        launch("-demoPlayer", "-demoHour", "14")
+        wait(scene)
+        scene.press(forDuration: 0.8)
+        wait(text("prrr"), 5)
+    }
+
+    func testUAT64_playWithAFeatherOnAStick() {
+        launch("-demoPlayer", "-demoHour", "14")
+        wait(scene)
+        scene.tap()
+        wait(app.buttons["Play"])
+        app.buttons["Play"].tap()
+        let area = app.descendants(matching: .any)["Play area"]
+        wait(area)
+        area.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3))
+            .press(forDuration: 0.1, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)))
+        wait(app.buttons["Done playing"])
+        app.buttons["Done playing"].tap()
+    }
+
+    func testUAT65_cosyModeDimsAtNight() {
+        launch("-demoPlayer", "-demoHour", "21")
+        wait(app.buttons["Cosy mode, full screen"])
+        app.buttons["Cosy mode, full screen"].tap()
+        app.windows.firstMatch.tap()
+        wait(text("Dims from 7pm to 6am."))
+        app.buttons["Done"].tap()
+    }
+
+    func testUAT66_everyFindCanBeUsed() {
+        // No spares: a find's page shows how many you have, with nothing kept back.
+        launch("-demoPlayer")
+        app.tabBars.buttons["Collection"].tap()
+        let tab = button("Souvenirs")
+        wait(tab)
+        tab.tap()
+        let fish = button("Fish")
+        wait(fish)
+        fish.tap()
+        wait(text("On your shelf"))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'spare'")).firstMatch.exists)
+    }
+
+    func testUAT67_addAFriendBelowTheList() {
+        launch("-demoPlayer")
+        openFriends()
+        let add = app.buttons["Add a friend"]
+        wait(add)
+        XCTAssertTrue(add.isHittable, "Add a friend stays in view under the list")
+    }
+
     func testUAT53_friendPage() {
         launch("-demoPlayer")
         openFriends()

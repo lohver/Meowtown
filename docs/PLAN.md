@@ -58,10 +58,10 @@ Alvin tests on device on Tuesday 8 December 2026. Until then everything is built
 - [x] Festival finds in the Collection (UAT-60); the visiting cat in the room on goal days; one notification when an event starts
 
 ### Stage 5: Duo and polish
-- [ ] Open Duo layouts (two rooms, list and detail, side panels). Done: home with two rooms, tap Mochi, town, friends, collection and activity as list and detail Me, and sheets on Home as side panels: house, dress up, kitchen, decorate, play, photo, postcard (DUO-01 to 12). Next: visiting side by side, project chip-in panel, diary as a book, Cosy mode, onboarding
+- [ ] Open Duo layouts (two rooms, list and detail, side panels). Done: home with two rooms, tap Mochi, town, friends, collection and activity as list and detail Me, and sheets on Home as side panels: house, dress up, kitchen, decorate, play, photo, postcard (DUO-01 to 12). Next: visiting side by side, project chip-in panel, onboarding. Done since: diary as a book, Cosy mode seated split, columns that follow the real fold
 - Apple's iPhone Duo APIs (iOS 27.1, Xcode 27.1): `GeometryProxy.reservedRegions(kind: .division)` gives the fold, `onHingeChange` gives closed, partly open or fully open plus the angle, and `ArrangementView` splits primary and secondary views around the fold. Layouts use these, with a fallback for older Xcode so the build never depends on them.
 - [ ] Duo screenshots: the CI runner (Xcode 26.6) has no iPhone Duo simulator, so render each Duo layout at the open-screen size with the fold marked (ImageRenderer in tests) and push them with the screenshots
-- [ ] Postures: seated, book, standing, split view, Mochi in the fold, stepping out
+- [ ] Postures: seated (room above the crease, Cosy mode split) and book (diary spread) done; standing, split view, Mochi in the fold, stepping out to do
 - [ ] Dynamic Type, VoiceOver, empty and error states, offline
 - [ ] App Store page text and screenshots
 - [x] Signing with team H543HM5M5K, universal invite links on meowtown.app/join, TestFlight workflow (docs/TESTFLIGHT.md)
