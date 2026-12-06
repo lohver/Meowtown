@@ -772,7 +772,8 @@ final class UATTests: XCTestCase {
     // MARK: - Accessibility
 
     func testUAT32_accessibilityAudit() throws {
-        launch("-demoPlayer", "-demoHour", "20")
+        // The room holds still so the audit can finish; the wandering cat is checked in its own tests.
+        launch("-demoPlayer", "-demoHour", "20", "-stillRoom")
         wait(scene)
         try audit("Home")
         app.tabBars.buttons["Collection"].tap()
@@ -784,7 +785,7 @@ final class UATTests: XCTestCase {
 
     func testUAT33_largestText() throws {
         app = XCUIApplication()
-        app.launchArguments = ["-inMemory", "-demoSteps", "-demoPlayer", "-demoHour", "20",
+        app.launchArguments = ["-inMemory", "-demoSteps", "-demoPlayer", "-demoHour", "20", "-stillRoom",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         wait(scene)

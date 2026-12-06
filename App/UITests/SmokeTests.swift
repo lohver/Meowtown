@@ -69,7 +69,7 @@ final class SmokeTests: XCTestCase {
 
     /// Apple's accessibility audit on the main screens. Issues are listed in the log for review.
     func testAccessibilityAudit() throws {
-        let app = launch(["-demoPlayer", "-demoHour", "20"])
+        let app = launch(["-demoPlayer", "-demoHour", "20", "-stillRoom"])
         XCTAssertTrue(app.descendants(matching: .any)["roomScene"].waitForExistence(timeout: 10))
         try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in
             print("ACCESSIBILITY: \(issue.auditType) \(issue.compactDescription) on \(issue.element?.label ?? "?")")

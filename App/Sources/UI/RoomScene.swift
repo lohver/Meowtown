@@ -51,6 +51,31 @@ struct CatReaction: Equatable {
     func isShowing(at date: Date) -> Bool { date.timeIntervalSince(at) < Self.duration }
 }
 
+/// Frames for the room: four a second while the cat sits or sleeps, eight while it trots across the floor,
+/// fifteen while hearts float up. Keeps the scene cheap when little is moving.
+struct IdleSchedule: TimelineSchedule {
+    var fast: Bool
+    var wanders: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var next = startDate
+        let fast = fast, wanders = wanders
+        return AnyIterator {
+            let current = next
+            let step: TimeInterval
+            if fast {
+                step = 1.0 / 15
+            } else if wanders, IdleBehaviour.state(at: current.timeIntervalSinceReferenceDate).kind == .walk {
+                step = 1.0 / 8
+            } else {
+                step = 0.25
+            }
+            next = current.addingTimeInterval(mode == .lowFrequency ? max(step, 1) : step)
+            return current
+        }
+    }
+}
+
 /// How Mochi is shown in a room.
 enum CatPose { case sitting, walking, sleeping }
 
@@ -95,7 +120,7 @@ struct RoomScene: View {
                     .frame(width: 92 * s, height: 48 * s)
                     .offset(x: 204 * s, y: 84 * s)
                 }
-                if reduceMotion {
+                if reduceMotion || Self.stillForTests {
                     guestCats(at: s, t: nil)
                     if showsCat {
                         cat(at: s, blink: false, tick: 0)
@@ -107,7 +132,7 @@ struct RoomScene: View {
                 } else {
                     // A few small idle moments at four frames a second: blinking, visitors blinking in their own
                     // time, and sleepy z's. A pet or a treat runs smoother while the hearts float up.
-                    TimelineView(.periodic(from: .now, by: Self.frameTime(reaction: reaction, pose: pose))) { context in
+                    TimelineView(IdleSchedule(fast: reaction != nil, wanders: pose == .sitting)) { context in
                         let t = context.date.timeIntervalSinceReferenceDate
                         guestCats(at: s, t: t)
                         if showsCat {
@@ -228,6 +253,9 @@ struct RoomScene: View {
         }
     }
 
+    /// UI tests that audit the screen pass `-stillRoom`, so a wandering cat doesn't keep the audit from finishing.
+    static let stillForTests = ProcessInfo.processInfo.arguments.contains("-stillRoom")
+
     /// Little pixel hearts floating up from the cat, one after another.
     @ViewBuilder
     private func hearts(at s: CGFloat, elapsed: TimeInterval?, spot: CGPoint? = nil) -> some View {
@@ -263,11 +291,7 @@ struct RoomScene: View {
         }
     }
 
-    /// Faster frames while something is moving: a walk, or hearts floating up.
-    static func frameTime(reaction: CatReaction?, pose: CatPose) -> TimeInterval {
-        if reaction != nil { return 1.0 / 15 }
-        return pose == .sitting ? 1.0 / 8 : 0.25
-    }
+
 
     var rects: [PixelRect] {
         switch room {
