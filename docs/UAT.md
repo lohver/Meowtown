@@ -102,6 +102,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - Goal settings offered Distance and Wheelchair pushes, but the app only read steps from Health. Fixed: distance and wheelchair pushes are read too; pushes count like steps for finds, and a distance goal shows in km.
 - The picture button on every screen showed the letter A for everyone. Fixed: your initial once you've given your name, otherwise your cat's face.
 - Two help texts gave different paths to the Health settings. Fixed: both say the same now.
+- Opening the app runs two refreshes at once, so a morning walk could bring Toast and then a resident straight after, breaking the one-new-cat-a-day rule. Fixed: the day a cat is met is saved and checked (UAT-62).
 
 ## iPhone Duo, open (simulated)
 Run by `DuoTests` on an iPad simulator in landscape with `-duoOpen`: the app is framed at the open Duo's size (890 by 626 points) with the fold down the middle. Every case also checks that nothing tappable touches the middle 48 points. Screens without an open layout yet are added as their layouts land. The real fold is read once the CI runners have Xcode 27.1.
