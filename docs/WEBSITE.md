@@ -1,6 +1,6 @@
 # meowtown.app
 
-The website lives in `site/` and is built from `tools/build_site.py` (edit the script, then run `python3 tools/build_site.py`). GitHub Pages publishes it on every push to main that touches `site/` (`.github/workflows/site.yml`).
+The website lives in `site/` and is built from `tools/build_site.py` (edit the script, then run `python3 tools/build_site.py`). Cloudflare Pages publishes `site/` on every push to main, straight from the repo (public or private). `site/_headers` sets security headers, including no referrer, so nothing about an invite leaks to other sites.
 
 ## Pages
 
@@ -11,14 +11,12 @@ The website lives in `site/` and is built from `tools/build_site.py` (edit the s
 
 ## One-time setup (Alvin)
 
-1. Buy `meowtown.app` (for example at Cloudflare or Namecheap). `.app` addresses only work over HTTPS, which GitHub Pages provides.
-2. GitHub: the Meowtown repo > Settings > Pages > Build and deployment > Source: GitHub Actions.
-3. Same page: Custom domain `meowtown.app`, Save. Tick Enforce HTTPS once it's offered (it can take up to a day).
-4. At the registrar, add DNS records for `meowtown.app`:
-   - A records: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153
-   - AAAA records: 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153
-   - CNAME `www` to `lohver.github.io`
-5. Set up the support address (`hello@meowtown.app`), for example with your registrar's email forwarding. To use a different address, change `SUPPORT` in `tools/build_site.py`.
+The domain is registered at Cloudflare, so DNS is handled there automatically.
+
+1. In the Cloudflare dashboard: Workers & Pages > Create > Pages > Connect to Git. Allow Cloudflare to see the lohver/Meowtown repo.
+2. Production branch: `main`. Framework preset: None. Build command: leave empty. Build output directory: `site`. Save and Deploy.
+3. In the new project: Custom domains > Set up a custom domain > `meowtown.app`. Add `www.meowtown.app` too. Cloudflare adds the DNS records and HTTPS itself.
+4. Set up the support address (`hello@meowtown.app`) with Cloudflare Email Routing (Email > Email Routing), forwarding to your own inbox. To use a different address, change `SUPPORT` in `tools/build_site.py`.
 
 ## Later (paid developer account)
 
