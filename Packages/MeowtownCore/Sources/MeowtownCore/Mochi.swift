@@ -43,7 +43,7 @@ public enum DailyRhythm {
     }
 }
 
-/// Bond grows with walks and cuddles and never goes down.
+/// Bond grows with daily care (petting, play and treats) and never goes down.
 public struct Bond: Codable, Equatable, Sendable {
     public private(set) var points: Int = 0
     public init(points: Int = 0) { self.points = max(0, points) }
@@ -65,6 +65,21 @@ public struct Bond: Codable, Equatable, Sendable {
         (Bond.levelThresholds.lastIndex { points >= $0 } ?? 0) + 1
     }
     public var levelName: String { Bond.levelNames[level - 1] }
+
+    /// Before December 2026 the bond counted points (walking and pets), with levels at these totals.
+    public static let legacyThresholds = [0, 100, 300, 600, 1_000, 1_600, 2_400]
+
+    /// The same level and the same share of the way to the next, counted in hearts, so nobody's bond goes back
+    /// when the app updates (Alvin: his bond reset to zero after the update to hearts).
+    public static func fromLegacyPoints(_ points: Int) -> Bond {
+        guard points > 0 else { return Bond() }
+        let old = legacyThresholds
+        let i = old.lastIndex { points >= $0 } ?? 0
+        guard i + 1 < old.count else { return Bond(points: levelThresholds[i]) }
+        let share = Double(points - old[i]) / Double(old[i + 1] - old[i])
+        let hearts = Double(levelThresholds[i]) + share * Double(levelThresholds[i + 1] - levelThresholds[i])
+        return Bond(points: Int(hearts.rounded(.down)))
+    }
 
     /// Progress through the current level, 0 to 1.
     public var progress: Double {
@@ -95,6 +110,11 @@ public struct PlayEnergy: Codable, Equatable, Sendable {
         if plays == PlayEnergy.maximum { stepsTowardsNext = 0 }
     }
 
+    /// Steps still to walk before the next play is ready, or nil when one is ready now.
+    public var stepsToNextPlay: Int? {
+        plays > 0 ? nil : PlayEnergy.stepsPerPlay - stepsTowardsNext
+    }
+
     @discardableResult
     public mutating func play() -> Bool {
         guard plays > 0 else { return false }
@@ -121,11 +141,12 @@ public enum Streak {
     }
 }
 
-/// Bond is built from hearts, and a day has three to earn (Alvin: simpler, and not too easy): one for walking to
-/// your goal, one for a cuddle, and one for a treat or a play. Doing more of something is still fun but adds
-/// nothing, so a day of care is what counts. Hearts never go away.
+/// Bond is built from hearts, and a day has three to earn, one for each way you care for your cat: a pet, a play
+/// and a treat (Alvin: simpler, and the bond is about care; walking already brings finds, land and play energy).
+/// Doing more of something is still fun but adds nothing, so a day of care is what counts. Hearts never go away.
 public struct CareDay: Codable, Equatable, Sendable {
-    public enum Heart: String, CaseIterable, Sendable { case walk, cuddle, treatOrPlay }
+    /// `pet` keeps the stored name "cuddle" from the first version, so a pet given today before updating still counts.
+    public enum Heart: String, CaseIterable, Sendable { case pet = "cuddle", play, treat }
 
     public private(set) var day: String = ""
     public private(set) var earned: Set<String> = []

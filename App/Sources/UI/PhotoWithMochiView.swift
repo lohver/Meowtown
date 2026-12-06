@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import CoreImage
 import Photos
 import MeowtownCore
 
@@ -14,12 +15,16 @@ struct PhotoWithMochiView: View {
     @State private var mochiScale: CGFloat = 6
     @State private var scaleStart: CGFloat = 6
     @State private var countdown: Int?
-    @State private var useTimer = true
+    /// Off by default: the shutter takes the picture at once. The 3-second timer is there for selfies (Alvin: the
+    /// photo felt laggy, and the timer being on was most of it).
+    @State private var useTimer = false
     @State private var savedMessage: String?
     /// After the shutter: the finished picture to look at, keep, share or retake (Alvin: review it straight away).
     @State private var review: UIImage?
     @State private var developing = false
     @State private var flash = false
+    /// Counts shutter presses, so a full-quality photo that arrives after Retake doesn't replace the next one.
+    @State private var shot = 0
 
     var body: some View {
         ZStack {
@@ -104,7 +109,7 @@ struct PhotoWithMochiView: View {
                             .background(Circle().fill(.white.opacity(0.35)))
                     }
                     .accessibilityLabel(Text("Take photo"))
-                    .disabled(countdown != nil || developing)
+                    .disabled(countdown != nil || developing || review != nil)
                     Spacer()
                     Button { camera.flip() } label: {
                         Image(systemName: "arrow.triangle.2.circlepath.camera").foregroundStyle(.white)
@@ -137,27 +142,41 @@ struct PhotoWithMochiView: View {
             }
             countdown = nil
         }
-        // A quick flash so you know it's taken, then the picture develops in the background.
+        // The moment you press: a flash, and the picture you saw freezes straight into the review. The full-quality
+        // photo is taken at the same time and quietly replaces it a moment later.
         withAnimation(.easeOut(duration: 0.05)) { flash = true }
         Haptics.tap()
-        developing = true
+        shot += 1
+        let thisShot = shot
+        let screen = UIScreen.main.bounds.size
+        let sprite = spriteImage(scale: 3)
+        let offset = mochiOffset
+        let still = camera.currentFrame()
+        let full = Task { await camera.capture() }
         Task {
             try? await Task.sleep(for: .milliseconds(120))
             withAnimation(.easeOut(duration: 0.25)) { flash = false }
         }
-        guard let photo = await camera.capture() else {
-            developing = false
-            savedMessage = String(localized: "The photo didn't work. Please try again.")
+        if let still {
+            let quick = await Task.detached(priority: .userInitiated) {
+                Self.compose(still, sprite: sprite, screen: screen, mochiOffset: offset)
+            }.value
+            withAnimation(.easeOut(duration: 0.15)) { review = quick }
+        } else {
+            developing = true
+        }
+        let photo = await full.value
+        developing = false
+        guard let photo else {
+            if still == nil { savedMessage = String(localized: "The photo didn't work. Please try again.") }
             return
         }
-        let screen = UIScreen.main.bounds.size
-        let sprite = spriteImage(scale: 3)
-        let offset = mochiOffset
         let composed = await Task.detached(priority: .userInitiated) {
             Self.compose(photo, sprite: sprite, screen: screen, mochiOffset: offset)
         }.value
-        developing = false
-        withAnimation(.easeOut(duration: 0.2)) { review = composed }
+        // Only if you're still looking at this shot (not after Retake).
+        guard shot == thisShot, review != nil || still == nil else { return }
+        review = composed
     }
 
     /// The finished photo, full screen, with Retake, Share and Save.
@@ -168,7 +187,7 @@ struct PhotoWithMochiView: View {
             VStack {
                 Spacer()
                 HStack(spacing: 12) {
-                    Button { withAnimation { review = nil } } label: {
+                    Button { shot += 1; withAnimation { review = nil } } label: {
                         Label("Retake", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity, minHeight: Theme.touch)
                     }
                     .foregroundStyle(.white)
@@ -256,6 +275,10 @@ final class CameraController: NSObject {
     private(set) var state: State = .starting
     @ObservationIgnored let session = AVCaptureSession()
     @ObservationIgnored private let output = AVCapturePhotoOutput()
+    /// The live picture, kept one frame at a time so the shutter can freeze what you see instantly.
+    @ObservationIgnored private let videoOutput = AVCaptureVideoDataOutput()
+    @ObservationIgnored private let frames = LatestFrame()
+    @ObservationIgnored private let frameQueue = DispatchQueue(label: "meowtown.camera.frames")
     @ObservationIgnored private var position: AVCaptureDevice.Position = .back
     @ObservationIgnored private var continuation: CheckedContinuation<UIImage?, Never>?
 
@@ -293,7 +316,21 @@ final class CameraController: NSObject {
         if session.canAddInput(input) { session.addInput(input) }
         if !session.outputs.contains(output), session.canAddOutput(output) {
             session.addOutput(output)
-            output.maxPhotoQualityPrioritization = .speed
+            output.maxPhotoQualityPrioritization = .balanced
+            if output.isResponsiveCaptureSupported { output.isResponsiveCaptureEnabled = true }
+        }
+        if !session.outputs.contains(videoOutput), session.canAddOutput(videoOutput) {
+            videoOutput.alwaysDiscardsLateVideoFrames = true
+            videoOutput.setSampleBufferDelegate(frames, queue: frameQueue)
+            session.addOutput(videoOutput)
+        }
+        // Upright, and mirrored for the front camera, the same as the preview shows.
+        for connection in [output.connection(with: .video), videoOutput.connection(with: .video)].compactMap({ $0 }) {
+            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            if connection.isVideoMirroringSupported {
+                connection.automaticallyAdjustsVideoMirroring = false
+                connection.isVideoMirrored = position == .front
+            }
         }
         session.commitConfiguration()
         return true
@@ -302,12 +339,14 @@ final class CameraController: NSObject {
     func capture() async -> UIImage? {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
-            // Speed over the last bit of quality: no long wait after the shutter.
             let settings = AVCapturePhotoSettings()
-            settings.photoQualityPrioritization = .speed
+            settings.photoQualityPrioritization = .balanced
             output.capturePhoto(with: settings, delegate: self)
         }
     }
+
+    /// The frame on screen right now, as a picture. Instant, so the review can open the moment you press.
+    func currentFrame() -> UIImage? { frames.image() }
 }
 
 extension CameraController: AVCapturePhotoCaptureDelegate {
@@ -338,5 +377,25 @@ struct CameraPreview: UIViewRepresentable {
             // The layer class is set above, so this cast always succeeds.
             layer as? AVCaptureVideoPreviewLayer ?? AVCaptureVideoPreviewLayer()
         }
+    }
+}
+
+/// Holds the newest camera frame. Frames arrive on the camera's own queue; the shutter reads the last one.
+final class LatestFrame: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var buffer: CVPixelBuffer?
+    private let context = CIContext()
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        lock.lock(); buffer = pixels; lock.unlock()
+    }
+
+    func image() -> UIImage? {
+        lock.lock(); let pixels = buffer; lock.unlock()
+        guard let pixels else { return nil }
+        let image = CIImage(cvPixelBuffer: pixels)
+        guard let cg = context.createCGImage(image, from: image.extent) else { return nil }
+        return UIImage(cgImage: cg)
     }
 }

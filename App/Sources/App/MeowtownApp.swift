@@ -103,6 +103,11 @@ enum AppLaunch {
                 ? EventStore(service: BuiltInOnlyEventService(), cacheURL: nil)
                 : EventStore(service: CloudKitEventService())
             game.eventsProvider = { [weak events] in events?.events ?? BuiltInEvents.all }
+            game.upgradeSavedData()
+            // Listen for new steps from launch, not from when a screen appears: when HealthKit wakes the app in the
+            // background no screen appears, so the widgets and Lock Screen never heard about the walk (Alvin: the
+            // widget only updated after opening the app).
+            game.startObserving()
             return .ready(container, game, friends, events)
         } catch {
             Log.data.fault("Store failed to open: \(error.localizedDescription, privacy: .public)")

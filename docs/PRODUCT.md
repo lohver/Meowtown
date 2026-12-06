@@ -23,7 +23,8 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi moves between rooms in a gentle daily rhythm (kitchen in the morning, bedroom after lunch, living room in the evening). Home opens on whichever room she is in.
 - Actions when you tap her: Pet (hold for a head rub, stroke to brush), Play (feather wand), Treat, Dress up, Photo.
 - Play energy: up to 3 plays stored; every 1,000 steps refills one (tune).
-- Bond is simple: up to three hearts a day, one each for reaching your walk goal, a cuddle, and a treat or a play. Hearts never go away. Levels with friendly names at 7, 21, 45, 90, 150 and 240 hearts (level 4, best buddies, after about two weeks of full days; the top level after about three months). Hold the room and stroke to pet: a hand rubs the head, the cat purrs, and the first cuddle of the day says it earned a heart. When the cat is too sleepy to play, the play screen shows them napping instead of a game.
+- Bond is about care: up to three hearts a day, one each for a pet, a play and a treat. Walking isn't one of them (it already brings finds, land and play energy). Hearts never go away. Levels with friendly names at 7, 21, 45, 90, 150 and 240 hearts (level 4, best buddies, after about two weeks of full days; the top level after about three months). The bond card shows a heart meter towards the next level and today's three hearts. Pet with the Pet button or by holding the room and stroking: a hand rubs the head, the cat closes their eyes, purrs ("prrr") and lots of hearts float up; the first pet of the day earns a heart. The Pet button mentions holding until you've tried it. When the cat is too sleepy to play, Play says how many steps until the next play instead of opening.
+- Bond from before the hearts (points) carries over at the same level when the app updates.
 - Play: one play is a 40-second session with a feather on a stick; the cat runs after it at a cat's pace and pounces when close: one hop, one tap of vibration, then a short rest. It only pounces again once the feather moves.
 - Mochi is always home when you open the app, even if she was visiting a friend.
 
@@ -71,7 +72,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Cosy mode
 
-- Full-screen ambient view of the house. Protects the screen (slow pixel shift, lower frame rate), dims at night, keeps the screen on only while charging (tune).
+- Full-screen ambient view of the house. Protects the screen (slow pixel shift, lower frame rate) and keeps the screen on only while charging. Dimming is only for power and the screen's life: on the charger, after 5 minutes untouched it rests dark, and a touch wakes it. No dimming by the clock. A tap shows just Done, which hides again after 4 seconds.
 
 ## Seasonal events
 

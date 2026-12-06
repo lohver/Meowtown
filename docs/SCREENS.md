@@ -39,7 +39,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 
 ## 4. Caring, collecting and dressing up
 
-- 1. Your own cat. Tap Mochi and the action bar slides up in place of the tip card: pet, play, treat, dress up or take a photo with Mochi. While it's open, gestures on the room act on Mochi (hold for a head rub, stroke along her back to brush) and swiping between rooms pauses. Bond is up to three hearts a day (walk goal, cuddle, treat or play) and never drops. The eye button on the room opens Mochi's view: the room as she sees it.
+- 1. Your own cat. Tap Mochi and the action bar slides up in place of the tip card: pet, play, treat, dress up or take a photo with Mochi. While it's open, gestures on the room act on Mochi (hold for a head rub, stroke along her back to brush) and swiping between rooms pauses. Bond is up to three hearts a day (pet, play, treat) and never drops. The eye button on the room opens Mochi's view: the room as she sees it.
 - 2. Photo with Mochi, from the action bar. The camera opens with Mochi standing in the picture. Drag her to move her, pinch to resize, then take the shot or use the timer.
 - 3. Play. Drag the feather wand and Mochi pounces. Play energy refills with steps, so play rewards walking rather than replacing it.
 - 4. Dress up, reached by tapping Mochi. Head, neck and body slots. Locked items show how to earn them. Get more outfits opens the Shop tab on Outfits.

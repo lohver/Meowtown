@@ -62,3 +62,10 @@ Two iPhones signed in to two different iCloud accounts.
 - Me > Daily goal > Distance: Home shows km, and the bar fills with distance walked.
 - With wheelchair pushes in Health (an Apple Watch set to wheelchair use), pushes add to the day and bring finds like steps.
 - The Health permission sheet lists steps, wheelchair pushes, walking and running distance, wheelchair distance and running speed.
+
+## Round 5 checks (build after 124)
+- Bond: after updating, your bond level is what it was before build 122, plus any hearts since.
+- Cosy mode on the charger: untouched for 5 minutes it goes dark; a touch wakes it. Off the charger it never dims; the phone locks as usual.
+- Widget: walk without opening the app, unlock the phone after an hour or so; the widget's steps and "Updated" time move on.
+- Photo: the review appears the moment you press the shutter; front camera photos match the preview (mirrored).
+- Town: pinch in and out over a house; it stays under your fingers.

@@ -3,8 +3,10 @@ import UIKit
 import MeowtownCore
 
 /// Full-screen ambient view of your cat's room. The room fills the whole screen (its wall and floor carry on past
-/// the picture), the time and steps sit inside it, the screen stays on only while charging, the picture shifts a
-/// little every few minutes to protect the screen, and it dims from 7pm to 6am.
+/// the picture), the time and steps sit inside it, and the screen stays on only while charging. Dimming is only
+/// there to save power and protect the screen (Alvin): while it's kept awake on the charger and nobody has touched
+/// it for a few minutes, it rests in a dark low-light look; any touch brings it back. Off the charger iOS turns
+/// the screen off as usual, so there's nothing to dim. The picture also shifts a little every few minutes.
 /// Seated on a desk (Duo), the room sits on the top half with the time, steps and a pet button below the crease.
 struct CosyModeView: View {
     @Environment(GameStore.self) private var game
@@ -13,13 +15,20 @@ struct CosyModeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingControls = false
     @State private var shift = CGSize.zero
+    /// The screen is being kept awake (on the charger).
+    @State private var keptAwake = false
+    @State private var lastTouch = Date()
+    @State private var hideControls: Task<Void, Never>?
+    /// How long untouched before resting.
+    static let restAfter: TimeInterval = 5 * 60
 
     private let shiftTimer = Timer.publish(every: 180, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        // Re-read the time every minute so evening light, dimming and the clock keep up.
+        // Re-read the time every minute so evening light, resting and the clock keep up.
         TimelineView(.everyMinute) { context in
             let night = Self.isNight(context.date)
+            let resting = keptAwake && context.date.timeIntervalSince(lastTouch) >= Self.restAfter
             GeometryReader { geo in
                 let size = CGSize(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                                   height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
@@ -34,10 +43,11 @@ struct CosyModeView: View {
                             .frame(width: size.width, height: size.height, alignment: .bottomTrailing)
                             .offset(shift)
                     }
-                    // Dims by itself from 7pm to 6am. No switch: it just follows the clock (Alvin).
-                    if night {
-                        Color(hex: 0x0A0F28).opacity(0.5).allowsHitTesting(false)
+                    // Resting: most of the screen goes dark to save power and spare the screen, the room still faintly there.
+                    if resting {
+                        Color.black.opacity(0.75).allowsHitTesting(false)
                             .frame(width: size.width, height: size.height)
+                            .transition(.opacity)
                     }
                     if showingControls {
                         controls
@@ -49,7 +59,14 @@ struct CosyModeView: View {
                 .frame(width: size.width, height: size.height)
                 .offset(x: -geo.safeAreaInsets.leading, y: -geo.safeAreaInsets.top)
                 .contentShape(Rectangle())
-                .onTapGesture { withAnimation { showingControls.toggle() } }
+                .onTapGesture {
+                    // A tap while resting only wakes the screen.
+                    if resting { touched(); return }
+                    touched()
+                    withAnimation { showingControls.toggle() }
+                    if showingControls { hideSoon() }
+                }
+                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touched() })
                 .pettable()
             }
         }
@@ -137,22 +154,31 @@ struct CosyModeView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Just a way out, and it tucks itself away again after a few seconds (Alvin: no instructions on screen).
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent).tint(Theme.ink)
-                Spacer()
-            }
-            Text("Tap to hide these. Hold to give \(game.catName) a head rub.")
-                .font(.footnote).foregroundStyle(.white)
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+        HStack {
+            Button("Done") { dismiss() }
+                .buttonStyle(.borderedProminent).tint(Theme.ink)
+            Spacer()
         }
         .padding(.vertical, 16)
+        .transition(.opacity)
     }
 
-    /// From 7pm to 6am, the same hours the room turns to evening.
+    private func touched() {
+        if Date().timeIntervalSince(lastTouch) > 1 { withAnimation(.easeOut(duration: 0.4)) { lastTouch = Date() } }
+    }
+
+    private func hideSoon() {
+        hideControls?.cancel()
+        hideControls = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            withAnimation { showingControls = false }
+        }
+    }
+
+    /// From 7pm to 6am, the hours the room shows its evening light.
     static func isNight(_ date: Date, calendar: Calendar = .current) -> Bool {
         let hour = calendar.component(.hour, from: date)
         return hour >= 19 || hour < 6
@@ -162,6 +188,8 @@ struct CosyModeView: View {
     private func updateIdleTimer() {
         UIDevice.current.isBatteryMonitoringEnabled = true
         let state = UIDevice.current.batteryState
-        UIApplication.shared.isIdleTimerDisabled = (state == .charging || state == .full)
+        keptAwake = (state == .charging || state == .full)
+        UIApplication.shared.isIdleTimerDisabled = keptAwake
+        lastTouch = Date()
     }
 }

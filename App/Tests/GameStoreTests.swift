@@ -65,15 +65,31 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(store.play())
         XCTAssertTrue(store.play())
         XCTAssertFalse(store.play())
-        // Playing earned today's treat-or-play heart; the first cuddle earns the cuddle heart, and more add nothing.
+        // Playing earned today's play heart; the first pet earns the pet heart, and more add nothing.
         let before = store.player?.bondHearts ?? 0
         XCTAssertTrue(store.cuddle())
         XCTAssertEqual(store.player?.bondHearts, before + 1)
         XCTAssertEqual(store.reaction?.kind, .purr)
         for _ in 0..<10 { XCTAssertFalse(store.cuddle()) }
         XCTAssertEqual(store.player?.bondHearts, before + 1)
-        XCTAssertTrue(store.hasHeart(.cuddle))
-        XCTAssertTrue(store.hasHeart(.treatOrPlay))
+        XCTAssertTrue(store.hasHeart(.pet))
+        XCTAssertTrue(store.hasHeart(.play))
+        XCTAssertFalse(store.hasHeart(.treat))
+        XCTAssertEqual(store.stepsToNextPlay, 1_000)
+    }
+
+    func testUpdatingKeepsTheBond() async throws {
+        // Build 122 moved the bond to hearts without carrying the old points over (Alvin's bond went to level 1).
+        let (store, _) = try makeStore()
+        await store.adopt(catName: "Mochi", sex: .girl, coat: .calico)
+        store.player?.bondPoints = 650   // level 4 under the old points
+        store.player?.bondHearts = 2     // earned since the update
+        store.upgradeSavedData()
+        XCTAssertEqual(store.player?.bond.level, 4)
+        XCTAssertEqual(store.player?.bondPoints, 0)
+        let hearts = store.player?.bondHearts
+        store.upgradeSavedData()
+        XCTAssertEqual(store.player?.bondHearts, hearts, "Only once")
     }
 
     func testDeleteEverything() async throws {

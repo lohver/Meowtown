@@ -574,8 +574,6 @@ final class GameStore {
             let latest = try await steps.steps(on: now())
             loadError = nil
             apply(latest, for: player)
-            // Walking to your goal earns today's walk heart.
-            if goalReached { earn(.walk) }
             recordEventGoalDayIfReached()
             announceEventIfNeeded()
             await tryWalkEncounters()
@@ -780,6 +778,19 @@ final class GameStore {
 
     // MARK: - Mochi
 
+    /// Brings saved data written by an older version up to date. Runs at every launch and does nothing once done.
+    /// The bond moved from points to hearts in build 122, and that update forgot to carry the old points over, so
+    /// bonds went back to level 1 (Alvin). Old points now become hearts at the same level and the same share of the
+    /// way to the next, added to any hearts earned since.
+    func upgradeSavedData() {
+        guard let player, player.bondPoints > 0 else { return }
+        let carried = Bond.fromLegacyPoints(player.bondPoints).points
+        Log.game.info("Carrying over the old bond: \(player.bondPoints) points as \(carried) hearts")
+        player.bondHearts += carried
+        player.bondPoints = 0
+        save()
+    }
+
     /// Earns one of today's three hearts (CareDay) if it isn't earned yet. Returns whether it was new.
     @discardableResult
     private func earn(_ heart: CareDay.Heart) -> Bool {
@@ -818,7 +829,7 @@ final class GameStore {
         if shelfKinds.contains(.yarn) { list.append(String(localized: "That yarn is mine.")) }
         if shelfKinds.contains(.fish) { list.append(String(localized: "Is that fish for me?")) }
         if rooms.contains(.kitchen) { list.append(String(localized: "Something smells nice.")) }
-        if !hasHeart(.cuddle) { list.append(String(localized: "Head rub?")) }
+        if !hasHeart(.pet) { list.append(String(localized: "Head rub?")) }
         if isRunningNow { list.append(String(localized: "Zoomies!")) }
         list.append(String(localized: "Where shall we walk?"))
         list.append(String(localized: "Is that a bird?"))
@@ -835,14 +846,17 @@ final class GameStore {
         }
     }
 
-    /// A pet: always a purr; the first one each day earns today's cuddle heart. Returns whether it did.
+    /// A pet: always a purr; the first one each day earns today's pet heart. Returns whether it did.
     @discardableResult
     func cuddle() -> Bool {
         guard player != nil else { return false }
-        let new = earn(.cuddle)
+        let new = earn(.pet)
         react(.purr, gain: new ? 1 : 0)
         return new
     }
+
+    /// Steps to walk before the next play is ready, or nil when your cat can play now.
+    var stepsToNextPlay: Int? { player?.playEnergy.stepsToNextPlay }
 
     /// Uses one play. Returns false when Mochi is out of play energy.
     func play() -> Bool {
@@ -850,7 +864,7 @@ final class GameStore {
         var energy = player.playEnergy
         guard energy.play() else { return false }
         player.playEnergy = energy
-        earn(.treatOrPlay)
+        earn(.play)
         save()
         return true
     }
@@ -901,7 +915,7 @@ final class GameStore {
         var jar = player.treats
         if let first = jar.first, jar.take(first) {
             player.treats = jar
-            let new = earn(.treatOrPlay)
+            let new = earn(.treat)
             save()
             react(.munch, gain: new ? 1 : 0)
             return .treat(first)
@@ -918,7 +932,7 @@ final class GameStore {
         let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
         guard let stock = try? context.fetch(descriptor).first, stock.count > 0 else { return false }
         stock.count -= 1
-        lastTreatHeart = earn(.treatOrPlay)
+        lastTreatHeart = earn(.treat)
         save()
         return true
     }

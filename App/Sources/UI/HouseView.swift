@@ -188,31 +188,28 @@ struct BuildRoomView: View {
                 Text(built ? "The \(kind.localizedName.lowercased()) is built" : "The \(kind.localizedName.lowercased())")
                     .font(.pixel(26)).foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
-                VStack(spacing: 12) {
+                VStack(spacing: 14) {
                     ForEach(needs, id: \.key) { find, total in
                         let given = total - build.stillNeeded(find)
                         let limit = min(build.stillNeeded(find), shelf.available(of: find))
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 12) {
-                                FindIcon(kind: find).frame(width: 32, height: 32).accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(find.localizedName).font(.subheadline.weight(.semibold))
-                                        Spacer()
-                                        Text("\(given) of \(total)").font(.subheadline).foregroundStyle(Theme.ink2)
-                                    }
-                                    ProgressView(value: Double(given), total: Double(total)).tint(Theme.walk)
+                        let chosen = min(amounts[find] ?? 0, limit)
+                        HStack(spacing: 12) {
+                            FindIcon(kind: find).frame(width: 32, height: 32).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(find.localizedName).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Text("\(given + chosen) of \(total)").font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(chosen > 0 ? Theme.ink : Theme.ink2)
                                 }
-                                .foregroundStyle(Theme.ink)
+                                // What's in already, and lighter, what you're about to add.
+                                BuildBar(given: given, adding: chosen, total: total)
                             }
+                            .foregroundStyle(Theme.ink)
                             .accessibilityElement(children: .combine)
                             if !built && build.stillNeeded(find) > 0 {
-                                Stepper(value: Binding(get: { min(amounts[find] ?? 0, limit) }, set: { amounts[find] = $0 }),
-                                        in: 0...max(0, limit)) {
-                                    Text("Put in \(min(amounts[find] ?? 0, limit)). You have \(shelf.available(of: find)).")
-                                        .font(.footnote).foregroundStyle(Theme.ink2)
-                                }
-                                .disabled(limit == 0)
+                                CountButtons(value: Binding(get: { chosen }, set: { amounts[find] = $0 }), limit: limit,
+                                             name: find.localizedName)
                             }
                         }
                     }
@@ -231,24 +228,15 @@ struct BuildRoomView: View {
                     Text(message).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 }
 
-                if !built {
-                    Text("Your own project. No rush, it waits for you.")
-                        .font(.footnote).foregroundStyle(Theme.ink2)
+                // Only when there's something on your shelf it can use.
+                if !built && canGive {
                     let chosen = needs.reduce(0) { $0 + min(amounts[$1.key] ?? 0, build.stillNeeded($1.key), shelf.available(of: $1.key)) }
-                    Button(chosen == 1 ? String(localized: "Put in 1 find") : String(localized: "Put in \(chosen) finds")) {
-                        chipIn(amounts)
+                    if chosen > 0 {
+                        Button(String(localized: "Add to the \(kind.localizedName.lowercased())")) { chipIn(amounts) }
+                            .buttonStyle(PrimaryButtonStyle())
                     }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(chosen == 0)
-                    .opacity(chosen == 0 ? 0.5 : 1)
-                    Button("Put in everything it still needs") { chipIn(nil) }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .disabled(!canGive)
-                        .opacity(canGive ? 1 : 0.5)
-                    if !canGive {
-                        Text("Nothing to chip in yet.")
-                            .font(.footnote).foregroundStyle(Theme.ink2)
-                    }
+                    Button("Add all I can") { chipIn(nil) }
+                        .buttonStyle(chosen > 0 ? AnyButtonStyle(SecondaryButtonStyle()) : AnyButtonStyle(PrimaryButtonStyle()))
                 }
             }
             .padding(16)
@@ -264,14 +252,71 @@ struct BuildRoomView: View {
         if game.rooms.contains(kind) {
             message = String(localized: "Done! The \(kind.localizedName.lowercased()) is ready for visitors.")
             Haptics.tap()
-        } else if used.isEmpty {
-            message = String(localized: "Nothing to chip in right now.")
-        } else {
-            let list = used.sorted { $0.key.rawValue < $1.key.rawValue }
-                .map { "\($0.value) \($0.key.localizedName.lowercased())" }
-            message = String(localized: "You chipped in \(ListFormatter.localizedString(byJoining: list)).")
+        } else if !used.isEmpty {
+            // The bars fill up to show it; no message needed.
+            message = nil
+            Haptics.tap()
         }
     }
+}
+
+/// A progress bar for one find: solid for what's in, lighter for what you're about to add.
+struct BuildBar: View {
+    let given: Int
+    let adding: Int
+    let total: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let unit = geo.size.width / CGFloat(max(1, total))
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.walk.opacity(0.15))
+                Capsule().fill(Theme.walk.opacity(0.45)).frame(width: unit * CGFloat(given + adding))
+                Capsule().fill(Theme.walk).frame(width: unit * CGFloat(given))
+            }
+        }
+        .frame(height: 8)
+        .animation(.easeOut(duration: 0.2), value: given + adding)
+    }
+}
+
+/// Minus and plus around how many you're adding. Plus stops at what you have and what's still needed.
+struct CountButtons: View {
+    @Binding var value: Int
+    let limit: Int
+    let name: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button("minus", enabled: value > 0) { value -= 1 }
+                .accessibilityLabel(Text("One less \(name.lowercased())"))
+            Text("\(value)").font(.subheadline.weight(.semibold).monospacedDigit())
+                .frame(minWidth: 18).foregroundStyle(Theme.ink)
+                .accessibilityHidden(true)
+            button("plus", enabled: value < limit) { value += 1 }
+                .accessibilityLabel(Text("One more \(name.lowercased())"))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(Text("\(value)"))
+    }
+
+    private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.footnote.weight(.bold))
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(Circle().fill(Theme.card).padding(8))
+                .overlay(Circle().strokeBorder(Theme.cardBorder, lineWidth: 1.5).padding(8))
+        }
+        .foregroundStyle(enabled ? Theme.ink : Theme.ink2.opacity(0.4))
+        .disabled(!enabled)
+    }
+}
+
+/// Lets two button styles share one conditional.
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
 
 extension RoomKind {

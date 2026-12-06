@@ -361,17 +361,35 @@ struct RoomScene: View {
                 .opacity(elapsed > 1.6 ? (2.0 - elapsed) / 0.4 : 1)
                 .accessibilityHidden(true)
         }
-        let count = purr ? 5 : 2
+        // Plenty of hearts for a pet, big and rising high around the head, so it's plain the cat loves it
+        // (Alvin: make the hearts obvious). Treats get a couple.
+        let count = purr ? 9 : 2
         let delay = purr ? 0.0 : 0.7
+        let headX = at.x + (flipped ? 4.5 : 12) * 4
         ForEach(0..<count, id: \.self) { i in
-            let local = (elapsed ?? 0.6) - delay - Double(i) * 0.3
-            if local >= 0, local < 1.4 {
-                PixelSprite(grid: IdleAnimation.heart, coat: coat, scale: (i % 2 == 0 ? 2 : 1.5) * s)
-                    .opacity(elapsed == nil ? 1 : 1 - local / 1.4)
-                    .offset(x: (at.x + 30 + CGFloat((i * 13) % 34) + CGFloat(sin(local * 6)) * 3) * s,
-                            y: (y - 6 - CGFloat(local) * 34) * s)
+            let local = (elapsed ?? 0.6) - delay - Double(i) * 0.2
+            if local >= 0, local < 1.6 {
+                // Spread either side of the head and drift as they rise.
+                let side: CGFloat = purr ? CGFloat((i * 17) % 60) - 30 : CGFloat((i * 13) % 34) + 30 - (headX - at.x)
+                PixelSprite(grid: IdleAnimation.heart, coat: coat, scale: (purr ? (i % 3 == 0 ? 3.5 : 2.5) : (i % 2 == 0 ? 2 : 1.5)) * s)
+                    .scaleEffect(local < 0.2 ? 0.4 + local * 3 : 1)
+                    .opacity(elapsed == nil ? 1 : min(1, (1.6 - local) / 0.5))
+                    .offset(x: (headX - 8 + side + CGFloat(sin(local * 5 + Double(i))) * 5) * s,
+                            y: (catPosition.y - 16 - CGFloat(local) * 48) * s)
                     .accessibilityHidden(true)
             }
+        }
+        // A purr you can see, beside the head.
+        if purr, let elapsed, elapsed < 2.2 {
+            Text("prrr")
+                .font(.pixel(9 * s * 2, relativeTo: .caption))
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 3 * s)
+                .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 3 * s))
+                .offset(x: (flipped ? at.x - 34 : at.x + 72) * s + CGFloat(sin(elapsed * 20)) * s,
+                        y: (catPosition.y + 6) * s)
+                .opacity(elapsed > 1.8 ? (2.2 - elapsed) / 0.4 : 1)
+                .accessibilityHidden(true)
         }
     }
 

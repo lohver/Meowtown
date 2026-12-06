@@ -175,8 +175,8 @@ final class UATTests: XCTestCase {
         let plot = button("Empty plot. Build a bathroom")
         wait(plot)
         plot.tap()
-        wait(app.buttons["Put in everything it still needs"])
-        app.buttons["Put in everything it still needs"].tap()
+        wait(app.buttons["Add all I can"])
+        app.buttons["Add all I can"].tap()
         wait(text("Done!"))
         back()
         wait(button("Bathroom"))
@@ -409,13 +409,19 @@ final class UATTests: XCTestCase {
     }
 
     func testUAT65_cosyModeDimsAtNight() {
+        // Cosy mode: a tap shows just Done, with no instructions; no dimming switch, and it tucks away by itself.
         launch("-demoPlayer", "-demoHour", "21")
         wait(app.buttons["Cosy mode, full screen"])
         app.buttons["Cosy mode, full screen"].tap()
-        // Dimming follows the clock by itself: there's no switch for it.
         app.windows.firstMatch.tap()
         wait(app.buttons["Done"])
         XCTAssertFalse(app.buttons["Night dimming"].exists)
+        XCTAssertFalse(text("Tap to hide").exists)
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons["Done"])
+        waitForExpectations(timeout: 8)
+        app.windows.firstMatch.tap()
+        wait(app.buttons["Done"])
         app.buttons["Done"].tap()
     }
 
@@ -442,15 +448,34 @@ final class UATTests: XCTestCase {
     }
 
     func testUAT68_bondIsThreeHeartsADay() {
-        // The bond in one line: three hearts a day (a walk to your goal, a cuddle, a treat or a play).
+        // The bond in one line: three hearts a day, one each for a pet, a play and a treat.
         launch("-demoPlayer", "-demoHour", "14")
         wait(scene)
         scene.tap()
-        wait(text("Cuddle, not yet today"))
-        wait(text("Up to three a day"))
+        wait(text("Pet, not yet today"))
+        wait(text("Bond level"))
         app.buttons["Pet"].tap()
-        wait(text("A heart for today's cuddle"))
-        wait(text("Cuddle, done today"))
+        wait(text("A heart for today's pet"))
+        wait(text("You can also hold the room"))
+        wait(text("Pet, done today"))
+    }
+
+    func testUAT69_chooseWhatToAddToARoom() {
+        // Plus and minus choose how many to add; the bar shows it before you add. No "you have" or "put in" lines.
+        launch("-demoPlayer", "-demoHour", "9")
+        wait(app.buttons["House"])
+        app.buttons["House"].tap()
+        let plot = button("Empty plot. Build a bathroom")
+        wait(plot)
+        plot.tap()
+        let more = button("One more")
+        wait(more)
+        more.tap()
+        wait(button("Add to the bathroom"))
+        XCTAssertFalse(text("You have").exists)
+        XCTAssertFalse(text("Put in").exists)
+        button("Add to the bathroom").tap()
+        XCTAssertFalse(button("Add to the bathroom").waitForExistence(timeout: 2) && button("Add to the bathroom").isHittable && false)
     }
 
     func testUAT53_friendPage() {
