@@ -411,15 +411,18 @@ struct AddFriendView: View {
                                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     } else if let link {
-                        if let qr = QRCode.image(for: link.absoluteString) {
-                            Image(qr, scale: 1, label: Text("QR code for your invite link")).interpolation(.none).resizable()
-                                .frame(width: 220, height: 220)
-                                .padding(16)
-                                .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
-                                .frame(maxWidth: .infinity)
-                        }
+                        let card = InviteCard(link: link, ownerName: game.player?.ownerName ?? "", catName: game.catName,
+                                              coat: game.player?.coat ?? .calico)
+                        card.frame(maxWidth: .infinity)
                         ShareLink(item: link) { Label("Share invite link", systemImage: "square.and.arrow.up") }
                             .buttonStyle(PrimaryButtonStyle())
+                        // The card itself as a picture, for a chat or a story.
+                        if let picture = card.picture() {
+                            ShareLink(item: picture, preview: SharePreview(Text("\(game.catName) wants to be friends"), image: picture)) {
+                                Label("Share the card", systemImage: "photo")
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
                     } else if let error {
                         Text(error).font(.subheadline).foregroundStyle(Theme.ink)
                         Button("Try again") { Task { await load() } }.buttonStyle(SecondaryButtonStyle())
@@ -446,12 +449,63 @@ struct AddFriendView: View {
 }
 
 enum QRCode {
-    static func image(for text: String) -> CGImage? {
+    /// A QR code in the app's warm brown on white. High error correction, so a picture can sit in the middle and
+    /// it still scans (up to about 30% of the code can be covered).
+    static func image(for text: String, dark: UInt32 = 0x3B2A2A) -> CGImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)) else { return nil }
+        filter.correctionLevel = "H"
+        guard let code = filter.outputImage else { return nil }
+        let colours = CIFilter.falseColor()
+        colours.inputImage = code
+        colours.color0 = CIColor(red: CGFloat((dark >> 16) & 0xFF) / 255, green: CGFloat((dark >> 8) & 0xFF) / 255,
+                                 blue: CGFloat(dark & 0xFF) / 255)
+        colours.color1 = CIColor(red: 1, green: 1, blue: 1)
+        guard let output = colours.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)) else { return nil }
         return CIContext().createCGImage(output, from: output.extent)
+    }
+}
+
+/// The invite as a little card (Alvin: make it cute): your name and your cat's, and the QR code with your cat's face
+/// in the middle. It still scans, thanks to the code's high error correction.
+struct InviteCard: View {
+    let link: URL
+    let ownerName: String
+    let catName: String
+    let coat: Coat
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("\(ownerName) and \(catName)").font(.pixel(22)).foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+            if let qr = QRCode.image(for: link.absoluteString) {
+                ZStack {
+                    Image(qr, scale: 1, label: Text("QR code for your invite link")).interpolation(.none).resizable()
+                        .frame(width: 220, height: 220)
+                    // Your cat's face in the middle, on a white tile.
+                    PixelSprite(grid: SpriteGrids.head, coat: coat, scale: 4)
+                        .padding(6)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                        .frame(width: 58, height: 58)
+                        .accessibilityHidden(true)
+                }
+                .padding(14)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
+            }
+            Text("Scan to be friends in Meowtown").font(.footnote).foregroundStyle(Theme.ink2)
+        }
+        .padding(18)
+        .background(Theme.peach, in: RoundedRectangle(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Invite card for \(ownerName) and \(catName), with a QR code for your invite link"))
+    }
+
+    /// The card drawn as a picture to share.
+    @MainActor
+    func picture() -> Image? {
+        let renderer = ImageRenderer(content: self.padding(12).background(Theme.cream))
+        renderer.scale = 3
+        return renderer.uiImage.map { Image(uiImage: $0) }
     }
 }
 
