@@ -471,9 +471,6 @@ struct SouvenirDetailView: View {
                     row(String(localized: "Where \(game.catName) says"), kind.whereFound)
                     row(String(localized: "Rarity"), kind.isRare ? String(localized: "Rare") : String(localized: "Common"))
                     row(String(localized: "On your shelf"), shelf.count(of: kind).formatted())
-                    if shelf.spares(of: kind) > 0 {
-                        row(String(localized: "Spare to give or build with"), shelf.spares(of: kind).formatted())
-                    }
                 }
                 .card()
             }

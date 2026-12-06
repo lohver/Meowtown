@@ -206,27 +206,25 @@ struct ChipInView: View {
             Form {
                 Section {
                     ForEach(kinds, id: \.self) { kind in
-                        let limit = min(shelf.spares(of: kind), project.stillNeeded(kind))
+                        let limit = min(shelf.available(of: kind), project.stillNeeded(kind))
                         Stepper(value: Binding(get: { amounts[kind] ?? 0 }, set: { amounts[kind] = $0 }), in: 0...max(0, limit)) {
                             HStack(spacing: 10) {
                                 FindIcon(kind: kind).frame(width: 26, height: 26).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("\(kind.localizedName): \(amounts[kind] ?? 0)")
-                                    Text("\(shelf.spares(of: kind)) spare").font(.footnote).foregroundStyle(Theme.ink2)
+                                    Text("\(shelf.available(of: kind)) on your shelf").font(.footnote).foregroundStyle(Theme.ink2)
                                 }
                             }
                         }
                         .disabled(limit == 0)
                     }
-                } footer: {
-                    Text("Only spares can go to a project. Your shelf keeps one of each.")
                 }
                 if let message { Section { Text(message) } }
                 Section {
                     Button(total == 1 ? String(localized: "Give 1 find") : String(localized: "Give \(total) finds")) {
                         Task {
                             let given = await friends.chipIn(amounts.filter { $0.value > 0 }, to: project.id)
-                            if given > 0 { dismiss() } else { message = String(localized: "Nothing spare to give yet.") }
+                            if given > 0 { dismiss() } else { message = String(localized: "Nothing to give yet.") }
                         }
                     }
                     .disabled(total == 0)

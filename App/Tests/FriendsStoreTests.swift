@@ -68,11 +68,11 @@ final class FriendsStoreTests: XCTestCase {
         XCTAssertFalse(store.guestBook.contains { $0.fromFriendID == "sam" })
     }
 
-    func testGiftsNeedASpare() async throws {
+    func testGiftsNeedTheFind() async throws {
         let (store, game, service) = try await make()
         await store.refresh()
-        let error = await store.leave(find: .flower, note: "Hi", for: "jamie")
-        XCTAssertNotNil(error, "Only one flower, so it stays on the shelf")
+        let error = await store.leave(find: .lantern, note: "Hi", for: "jamie")
+        XCTAssertNotNil(error, "No lantern to give")
         game.addFindsForTesting([.fish: 2])
         let before = game.shelf.count(of: .fish)
         let ok = await store.leave(find: .fish, note: "For Pepper", for: "jamie")
@@ -119,10 +119,11 @@ final class FriendsStoreTests: XCTestCase {
         XCTAssertEqual(store.projects.count, 1)
         XCTAssertEqual(service.sent.last?.0.kind, .projectInvite)
         game.addFindsForTesting([.fish: 5])
+        let before = game.shelf.count(of: .fish)
         let id = store.projects[0].id
         let given = await store.chipIn([.fish: 10], to: id)
         XCTAssertGreaterThan(given, 0)
-        XCTAssertEqual(game.shelf.count(of: .fish), 1, "Only spares go, the shelf keeps one")
+        XCTAssertEqual(game.shelf.count(of: .fish), before - given, "Every find can go, only what's needed is taken")
         XCTAssertEqual(service.sent.last?.0.kind, .chipIn)
     }
 

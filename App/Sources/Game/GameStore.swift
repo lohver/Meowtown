@@ -161,7 +161,7 @@ final class GameStore {
         player?.roomBuilds.first { $0.kind == kind } ?? RoomBuild(kind: kind)
     }
 
-    /// Chips in every spare find the room still needs. Builds the room when it's complete.
+    /// Chips in every find the room still needs. Builds the room when it's complete.
     /// Returns what was used, so the screen can say so.
     @discardableResult
     func chipIn(to kind: RoomKind) -> [FindKind: Int] {
@@ -227,7 +227,7 @@ final class GameStore {
         save()
     }
 
-    /// Gives a spare away. Returns false if there isn't a spare; the shelf always keeps one of each.
+    /// Gives a find away. Returns false if there is none.
     func giveAway(_ kind: FindKind) -> Bool {
         guard FriendRules.canGift(kind, from: shelf) else { return false }
         removeFinds(kind, 1)
@@ -246,7 +246,7 @@ final class GameStore {
         let raw = kind.rawValue
         let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
         if let stock = try? context.fetch(descriptor).first {
-            stock.count = max(1, stock.count - amount)
+            stock.count = max(0, stock.count - amount)
         }
     }
 
@@ -287,9 +287,10 @@ final class GameStore {
     /// The day you first met a cat, when it was recorded.
     func firstMet(_ id: String) -> Date? { player?.catMeetings[id] }
 
+    /// What sits on the room shelf: every kind your cat has ever found, even once it's all been used to build or give.
     var shelfKinds: Set<FindKind> {
-        let s = shelf
-        return Set(FindKind.allCases.filter { s.count(of: $0) > 0 })
+        let found = ((try? context.fetch(FetchDescriptor<FindStock>())) ?? []).compactMap { FindKind(rawValue: $0.kindRaw) }
+        return Set(found)
     }
 
     var shelf: Shelf {
@@ -813,7 +814,7 @@ final class GameStore {
     var treats: TreatJar { player?.treats ?? TreatJar() }
     var hasKitchen: Bool { rooms.contains(.kitchen) }
 
-    /// Cooks one treat from spare finds. Needs the kitchen.
+    /// Cooks one treat from finds. Needs the kitchen.
     @discardableResult
     func cook(_ treat: Treat) -> Bool {
         guard let player, hasKitchen else { return false }
@@ -848,7 +849,7 @@ final class GameStore {
     /// What your cat got from the Treat button, if anything.
     enum TreatGiven: Equatable { case treat(Treat), fish }
 
-    /// Gives your cat a treat from the jar, or a spare fish if the jar is empty.
+    /// Gives your cat a treat from the jar, or a fish if the jar is empty.
     func giveTreat() -> TreatGiven? {
         guard let player else { return nil }
         var jar = player.treats
@@ -866,12 +867,12 @@ final class GameStore {
         return .fish
     }
 
-    /// Gives Mochi a treat: one spare fish. Returns false when there's no spare fish.
+    /// Gives Mochi a treat: one fish. Returns false when there is no fish.
     func treat() -> Bool {
         guard let player else { return false }
         let raw = FindKind.fish.rawValue
         let descriptor = FetchDescriptor<FindStock>(predicate: #Predicate { $0.kindRaw == raw })
-        guard let stock = try? context.fetch(descriptor).first, stock.count > 1 else { return false }
+        guard let stock = try? context.fetch(descriptor).first, stock.count > 0 else { return false }
         stock.count -= 1
         var bond = player.bond
         bond.add(3)

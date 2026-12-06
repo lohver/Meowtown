@@ -63,8 +63,8 @@ public struct RoomBuild: Codable, Equatable, Sendable {
         guard let recipe else { return [:] }
         var used: [FindKind: Int] = [:]
         for find in recipe.needs.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-            let amount = min(stillNeeded(find), shelf.spares(of: find))
-            guard amount > 0, shelf.giveSpares(find, count: amount) else { continue }
+            let amount = min(stillNeeded(find), shelf.available(of: find))
+            guard amount > 0, shelf.use(find, count: amount) else { continue }
             given[find, default: 0] += amount
             used[find] = amount
         }

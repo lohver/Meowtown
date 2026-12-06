@@ -50,7 +50,7 @@ struct ActionBar: View {
                         message = String(localized: "Crunch crunch. \(game.catName) loved that fish.")
                         Haptics.tap()
                     case nil:
-                        message = String(localized: "No spare fish yet. Walk a little and \(game.catName) will find one.")
+                        message = String(localized: "No fish yet. Walk a little and \(game.catName) will find one.")
                     }
                 }
                 action(String(localized: "Dress up"), "tshirt") { onDressUp() }

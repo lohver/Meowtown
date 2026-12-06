@@ -7,7 +7,7 @@ import XCTest
 final class ProgressionTests: XCTestCase {
 
     /// Days on which each room is finished, for a walker who reaches a 7,000 step goal on `goalDays` of the week
-    /// (7,500 steps) and walks 4,000 steps on the others, putting every spare find into the next room.
+    /// (7,500 steps) and walks 4,000 steps on the others, putting every find into the next room.
     private func roomDays(goalDays: Set<Int>, offset: Int, days: Int = 400) -> [RoomKind: Int] {
         let goal = 7_000
         let schedule = FindSchedule.make(goal: goal, spreadAcrossGoal: true)

@@ -179,7 +179,7 @@ struct BuildRoomView: View {
         let built = game.rooms.contains(kind)
         let needs = (build.recipe?.needs ?? [:]).sorted { $0.key.rawValue < $1.key.rawValue }
         let shelf = game.shelf
-        let canGive = needs.contains { build.stillNeeded($0.key) > 0 && shelf.spares(of: $0.key) > 0 }
+        let canGive = needs.contains { build.stillNeeded($0.key) > 0 && shelf.available(of: $0.key) > 0 }
 
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -226,7 +226,7 @@ struct BuildRoomView: View {
                         .disabled(!canGive)
                         .opacity(canGive ? 1 : 0.5)
                     if !canGive {
-                        Text("Nothing spare to chip in yet.")
+                        Text("Nothing to chip in yet.")
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 }

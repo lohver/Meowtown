@@ -48,7 +48,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 7. Each cat has a little story, how to meet them and the keepsake they left. Pebble lives on the hills and turns up when you first uncover them.
 - Rare cats at launch (notes beside the collection row): Biscuit, Toast, Noodle, Sunday, Koi, Bamboo, Pebble, Jasmine, Duchess and a regional cat. All from safe, everyday walks.
 - A cat you haven't met: tap her in the Collection to see her outline, her hint and exactly how to meet her. Her name and keepsake stay a surprise.
-- 8. Souvenirs. Everything Mochi has found, with spare counts. The shelf always keeps one of each.
+- 8. Souvenirs. Everything Mochi has found, with how many you have. Every find can be used to build, cook or give.
 - 9. Each find has a little story: when, where and how rare.
 
 ## 5. Your house
@@ -101,7 +101,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 - 1. The Projects button on the map lists what you're building and what's built, and starts a new project.
 - 2. Start a project. Pick a building and the friends to build it with. You can run projects with different groups at the same time. Large projects, like the hawker centre, are further down the list.
 - 3. A medium project. It needs finds, not steps, and shows who is building it together.
-- 4. Chipping in. Only spare finds can be given, and your project friends see who helped, never how much.
+- 4. Chipping in. Any find can be given, and your project friends see who helped, never how much.
 - 5. Opening day. Each builder places the park in their own town, marked with who built it.
 - 6. A large project. 4-8 friends over a few weeks, using materials from far-off explored land. Projects never fail or expire. The hawker centre is Singapore's signature building. Other regions get their own, such as a dim sum teahouse in Hong Kong or a pub in the UK. Friends abroad can help build yours, and once it's finished it appears in their town too, so people collect buildings from other regions by building with friends there.
 
@@ -127,7 +127,7 @@ Exported from the design board (https://claude.ai/artifact/UKWJN8YMdhJ631HDSp2W5
 
 ## 13. Community cats
 
-- 1. Spare finds from everyone count towards a monthly goal that funds sterilisations. No step counts leave the phone, and there's no ranking. Figures are examples.
+- 1. Finds from everyone count towards a monthly goal that funds sterilisations. No step counts leave the phone, and there's no ranking. Figures are examples.
 - 2. Ear-tipped community cats visit, with a short, friendly explanation of why the ear is tipped.
 - 3. Real cats from an adoption partner appear as special visitors, with a link to their page.
 

@@ -33,16 +33,16 @@ final class StepsTests: XCTestCase {
 }
 
 final class ShelfAndProjectTests: XCTestCase {
-    func testShelfKeepsOneOfEach() {
+    func testEveryFindCanBeUsed() {
         var shelf = Shelf()
         shelf.add(.fish, count: 4)
-        XCTAssertEqual(shelf.spares(of: .fish), 3)
-        XCTAssertFalse(shelf.giveSpares(.fish, count: 4))
-        XCTAssertTrue(shelf.giveSpares(.fish, count: 3))
-        XCTAssertEqual(shelf.count(of: .fish), 1)
+        XCTAssertEqual(shelf.available(of: .fish), 4)
+        XCTAssertFalse(shelf.use(.fish, count: 5))
+        XCTAssertTrue(shelf.use(.fish, count: 4))
+        XCTAssertEqual(shelf.count(of: .fish), 0)
     }
 
-    func testChipInTakesOnlySparesAndWhatIsNeeded() {
+    func testChipInTakesOnlyWhatIsNeeded() {
         var shelf = Shelf()
         shelf.add(.fish, count: 5)
         var park = Project(id: "park", building: "Park", builders: ["alvin", "jamie"], needs: [.fish: 3])
@@ -242,17 +242,17 @@ final class RoomTests: XCTestCase {
         XCTAssertNil(RoomRecipes.recipe(for: .livingRoom))
     }
 
-    func testChipInUsesOnlySpares() {
+    func testChipInUsesEveryFind() {
         var shelf = Shelf()
-        shelf.add(.fish, count: 3)   // 2 spares
-        shelf.add(.yarn, count: 1)   // no spares
+        shelf.add(.fish, count: 3)
+        shelf.add(.yarn, count: 1)
         var build = RoomBuild(kind: .kitchen)
         let used = build.chipIn(from: &shelf)
-        XCTAssertEqual(used[.fish], 2)
-        XCTAssertNil(used[.yarn])
-        XCTAssertEqual(shelf.count(of: .fish), 1, "The shelf keeps one of each")
+        XCTAssertEqual(used[.fish], 3)
+        XCTAssertEqual(used[.yarn], 1)
+        XCTAssertEqual(shelf.count(of: .fish), 0)
         XCTAssertFalse(build.isComplete)
-        XCTAssertEqual(build.stillNeeded(.fish), 2)
+        XCTAssertEqual(build.stillNeeded(.fish), 1)
     }
 
     func testChipInNeverOverfills() {
@@ -309,9 +309,8 @@ final class FriendTests: XCTestCase {
         XCTAssertNil(Mail(kind: .gift, fromFriendID: "x", find: .fish, note: "   ").note)
     }
 
-    func testGiftsAreSparesOnly() {
+    func testAnyFindCanBeAGift() {
         var shelf = Shelf()
-        shelf.add(.fish)
         XCTAssertFalse(FriendRules.canGift(.fish, from: shelf))
         shelf.add(.fish)
         XCTAssertTrue(FriendRules.canGift(.fish, from: shelf))
@@ -492,23 +491,23 @@ final class ProjectTests: XCTestCase {
 }
 
 final class TreatTests: XCTestCase {
-    func testCookingUsesSparesOnly() {
+    func testCookingUsesFinds() {
         var shelf = Shelf()
-        shelf.add(.fish, count: 2)
-        XCTAssertFalse(Treat.fishBiscuit.cook(from: &shelf), "Only one spare fish")
-        XCTAssertEqual(shelf.count(of: .fish), 2)
+        shelf.add(.fish, count: 1)
+        XCTAssertFalse(Treat.fishBiscuit.cook(from: &shelf), "Needs two fish")
+        XCTAssertEqual(shelf.count(of: .fish), 1)
         shelf.add(.fish)
         XCTAssertTrue(Treat.fishBiscuit.cook(from: &shelf))
-        XCTAssertEqual(shelf.count(of: .fish), 1, "The last fish stays on the shelf")
+        XCTAssertEqual(shelf.count(of: .fish), 0)
     }
 
     func testMixedRecipe() {
         var shelf = Shelf()
-        shelf.add(.fish, count: 2); shelf.add(.leaf, count: 1)
+        shelf.add(.fish, count: 2)
         XCTAssertFalse(Treat.seaweedRoll.canCook(from: shelf))
         shelf.add(.leaf)
         XCTAssertTrue(Treat.seaweedRoll.cook(from: &shelf))
-        XCTAssertEqual(shelf.count(of: .fish), 1); XCTAssertEqual(shelf.count(of: .leaf), 1)
+        XCTAssertEqual(shelf.count(of: .fish), 1); XCTAssertEqual(shelf.count(of: .leaf), 0)
     }
 
     func testJar() {

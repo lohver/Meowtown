@@ -19,7 +19,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-05 Move between rooms with the arrows; the title follows. [testUAT05_moveBetweenRooms]
 - UAT-06 Tap the cat: Pet, Play, Treat, Dress up and Photo appear; Pet shows a purr. [testUAT06_petTheCat]
 - UAT-07 Play: open the play screen and finish with Done playing. [testUAT07_play]
-- UAT-08 Treat gives a treat from the jar first, then a spare fish, and says which. [testUAT08_treat]
+- UAT-08 Treat gives a treat from the jar first, then a fish, and says which. [testUAT08_treat]
 - UAT-09 Dress up: put on an earned outfit, then take it off. [testUAT09_dressUp]
 - UAT-10 House: open it and go into the kitchen. [testUAT10_houseToKitchen]
 - UAT-11 Build the bathroom by chipping in finds; it becomes a room you can enter. [testUAT11_buildARoom]
@@ -36,7 +36,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-43 A walk uncovers new land: "New land found!" with the place and its finds; Explore it closes it. [testUAT43_newLand]
 - UAT-44 Town on day one: just your house, and a welcome with Add a friend. [testUAT44_townDayOne]
 
-- UAT-45 Projects: see what's being built with whom; open the park and chip in spare finds. [testUAT45_projects]
+- UAT-45 Projects: see what's being built with whom; open the park and chip in finds. [testUAT45_projects]
 - UAT-46 Start a project: pick the fountain, choose a friend, start it; it appears under Building now. [testUAT46_startAProject]
 - UAT-53 Friend page, as on the board (Q12): Jamie and Pepper, friends since when, built together, then Visit, Leave a gift (opens the gift sheet) and See Jamie's town. [testUAT53_friendPage]
 - UAT-54 Friends, as on the board (V1): "N friends" above the title, the latest visit or gift at the top, Visit beside a cat at home (Join at a cat party), and Add a friend as an outlined button. Visit Jamie opens Jamie's room. [testUAT54_friendsListAsOnTheBoard]
@@ -51,7 +51,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-47 Friend's town: from a friend's page, see their town and how much is explored. No help offer while your own town has new land. [testUAT47_friendsTown]
 - UAT-48 Help a friend explore: with your town fully explored, choose to help Jamie; the page says your cat is helping and offers Stop helping. [testUAT48_helpAFriendExplore]
 - UAT-49 Town postcard: from Town, Share your town shows the explored land with a cloud edge and a caption; no friend is named; Share postcard is there. [testUAT49_townPostcard]
-- UAT-50 Kitchen treats: in the kitchen, cook a seaweed roll from spare finds; it goes in the jar. Treats can be given to your cat with Treat or left for a friend. [testUAT50_kitchenTreats]
+- UAT-50 Kitchen treats: in the kitchen, cook a seaweed roll from finds; it goes in the jar. Treats can be given to your cat with Treat or left for a friend. [testUAT50_kitchenTreats]
 
 ## Collection
 - UAT-16 Cats: open a cat you've met and read their story. [testUAT16_catDetail]
@@ -72,7 +72,7 @@ When a case fails, the fix goes in the app (or the test, if the test was wrong),
 - UAT-24 Friends list shows Jamie, Sam, Priya and Wei Ling. [testUAT24_friendsList]
 - UAT-25 Visit Jamie: a shy cat wants a slow blink first. [testUAT25_visitAShyCat]
 - UAT-40 Group photo at Jamie's: both cats in a polaroid, saved to Photos; Jamie hears you took one. [testUAT40_groupPhoto]
-- UAT-26 Leave a spare fish and a note for Pepper. [testUAT26_leaveAGift]
+- UAT-26 Leave a fish and a note for Pepper. [testUAT26_leaveAGift]
 - UAT-27 Leave just a note. [testUAT27_justANote]
 - UAT-28 Guest book from Me lists the notes; swipe to delete one. [testUAT28_guestBook]
 - UAT-29 The bell opens Activity with gifts and notes. [testUAT29_activity]

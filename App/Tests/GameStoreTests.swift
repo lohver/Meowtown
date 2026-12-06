@@ -187,16 +187,17 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(store.catsMet.contains("biscuit"))
     }
 
-    func testCookingNeedsTheKitchenAndSpares() async throws {
+    func testCookingNeedsTheKitchenAndFinds() async throws {
         let (game, _) = try makeStore()
         await game.adopt(catName: "Mochi", sex: .girl, coat: .calico)
         game.addFindsForTesting([.fish: 3])
+        let fish = game.shelf.count(of: .fish)
         XCTAssertFalse(game.cook(.fishBiscuit), "No kitchen yet")
         game.player?.builtRooms = [.livingRoom, .kitchen]
         XCTAssertTrue(game.cook(.fishBiscuit))
         XCTAssertEqual(game.treats.count(of: .fishBiscuit), 1)
-        XCTAssertEqual(game.shelf.count(of: .fish), 1, "The last fish stays")
-        XCTAssertFalse(game.cook(.fishBiscuit))
+        XCTAssertEqual(game.shelf.count(of: .fish), fish - 2)
+        XCTAssertTrue(game.shelfKinds.contains(.fish), "The shelf still shows fish once they're used")
     }
 
     func testTreatButtonUsesTheJarFirst() async throws {
@@ -206,7 +207,9 @@ final class GameStoreTests: XCTestCase {
         game.receiveTreat(.seaweedRoll)
         XCTAssertEqual(game.giveTreat(), .treat(.seaweedRoll))
         XCTAssertEqual(game.giveTreat(), .fish)
-        XCTAssertNil(game.giveTreat(), "Only the last fish is left")
+        XCTAssertEqual(game.giveTreat(), .fish, "Every fish can be a treat")
+        while game.shelf.count(of: .fish) > 0 { _ = game.giveTreat() }
+        XCTAssertNil(game.giveTreat(), "No fish left")
     }
 
     func testCollectionCountsOnlyCatsYouCanMeet() async throws {

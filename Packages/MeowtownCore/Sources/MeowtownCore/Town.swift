@@ -107,8 +107,8 @@ public struct Project: Codable, Equatable, Identifiable, Sendable {
     @discardableResult
     public mutating func chipIn(by player: String, kind: FindKind, count: Int, from shelf: inout Shelf) -> Int {
         guard builders.contains(player) else { return 0 }
-        let amount = min(count, stillNeeded(kind), shelf.spares(of: kind))
-        guard amount > 0, shelf.giveSpares(kind, count: amount) else { return 0 }
+        let amount = min(count, stillNeeded(kind), shelf.available(of: kind))
+        guard amount > 0, shelf.use(kind, count: amount) else { return 0 }
         given[kind, default: 0] += amount
         contributors.insert(player)
         return amount

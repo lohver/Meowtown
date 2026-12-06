@@ -26,13 +26,13 @@ public enum Treat: String, Codable, CaseIterable, Sendable {
 
     /// True when the shelf has enough spares for the recipe.
     public func canCook(from shelf: Shelf) -> Bool {
-        recipe.allSatisfy { shelf.spares(of: $0.key) >= $0.value }
+        recipe.allSatisfy { shelf.available(of: $0.key) >= $0.value }
     }
 
     /// Takes the spares for one treat off the shelf. Changes nothing if there aren't enough.
     public func cook(from shelf: inout Shelf) -> Bool {
         guard canCook(from: shelf) else { return false }
-        for (kind, amount) in recipe { shelf.giveSpares(kind, count: amount) }
+        for (kind, amount) in recipe { shelf.use(kind, count: amount) }
         return true
     }
 }

@@ -19,7 +19,7 @@ public enum ItemSource: String, Codable, Sendable {
     case earned, gift, purchase, club
 }
 
-/// Mochi's shelf keeps one of each kind. Extra copies are spares.
+/// Everything your cat has found. Every find can be used to build, cook or give (Alvin: no spares).
 public struct Shelf: Codable, Equatable, Sendable {
     public private(set) var counts: [FindKind: Int] = [:]
 
@@ -36,8 +36,8 @@ public struct Shelf: Codable, Equatable, Sendable {
 
     /// Only spares can leave the shelf. Returns false and changes nothing if there aren't enough.
     @discardableResult
-    public mutating func giveSpares(_ kind: FindKind, count: Int) -> Bool {
-        guard count > 0, spares(of: kind) >= count else { return false }
+    public mutating func use(_ kind: FindKind, count: Int) -> Bool {
+        guard count > 0, available(of: kind) >= count else { return false }
         counts[kind] = self.count(of: kind) - count
         return true
     }

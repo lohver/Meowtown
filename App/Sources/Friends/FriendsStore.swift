@@ -100,7 +100,7 @@ final class FriendsStore {
             case .note: game.notifyVisit(title: String(localized: "A note from \(friend.name)"),
                                          body: String(localized: "It's on your corkboard."))
             case .projectInvite: game.notifyVisit(title: String(localized: "\(friend.name) started a project with you"),
-                                                  body: String(localized: "Chip in some spare finds when you can."))
+                                                  body: String(localized: "Chip in some finds when you can."))
             case .chipIn: break
             case .helpExplore: game.notifyVisit(title: String(localized: "\(friend.catName) is helping you explore"),
                                                 body: String(localized: "\(friend.name)'s walks are clearing your clouds."))
@@ -181,7 +181,7 @@ final class FriendsStore {
         return nil
     }
 
-    /// Gives spare finds to a project. Only spares leave the shelf; builders see that you chipped in, never how much.
+    /// Gives finds to a project. Builders see that you chipped in, never how much.
     @discardableResult
     func chipIn(_ gifts: [FindKind: Int], to projectID: String) async -> Int {
         guard let player = game.player, var project = player.projects.first(where: { $0.id == projectID }) else { return 0 }
@@ -241,14 +241,14 @@ final class FriendsStore {
 
     // MARK: - Things you do
 
-    /// Leaves a gift (a spare find) and a note, or just a note. Saved now, sent when online.
+    /// Leaves a gift (a find) and a note, or just a note. Saved now, sent when online.
     /// Returns a message for the screen if it couldn't be left.
     @discardableResult
     func leave(find: FindKind?, treat: Treat? = nil, note: String, for friendID: String) async -> String? {
         let cleaned = FriendRules.cleanNote(note)
         guard find != nil || treat != nil || !cleaned.isEmpty else { return String(localized: "Write a note or pick a gift first.") }
         if let find, !game.giveAway(find) {
-            return String(localized: "You need a spare \(find.localizedName.lowercased()) to give. Your shelf keeps one of each.")
+            return String(localized: "You need a \(find.localizedName.lowercased()) to give.")
         }
         if let treat, !game.giveAway(treat) {
             return String(localized: "There's no \(treat.localizedName.lowercased()) in the jar.")

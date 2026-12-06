@@ -680,15 +680,15 @@ struct LeaveGiftView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Pick a spare find, add a short note, or both.").font(.subheadline).foregroundStyle(Theme.ink2)
+                    Text("Pick a find, add a short note, or both.").font(.subheadline).foregroundStyle(Theme.ink2)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                         ForEach(choices, id: \.self) { kind in
-                            let spare = shelf.spares(of: kind)
+                            let spare = shelf.available(of: kind)
                             Button { gift = gift == kind ? nil : kind; treat = nil } label: {
                                 VStack(spacing: 4) {
                                     FindIcon(kind: kind).frame(width: 28, height: 28)
                                     Text(kind.localizedName).font(.caption.weight(.semibold))
-                                    Text(spare > 0 ? "\(spare) spare" : "Keep 1").font(.caption2).foregroundStyle(Theme.ink2)
+                                    Text("\(spare) on your shelf").font(.caption2).foregroundStyle(Theme.ink2)
                                 }
                                 .foregroundStyle(Theme.ink)
                                 .frame(maxWidth: .infinity, minHeight: 84)

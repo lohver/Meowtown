@@ -15,7 +15,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Mochi heads out exploring at the first threshold and brings back finds at thresholds across the goal: by default 2,000 (fish), 5,000 (yarn) and the goal (a surprise). With "Spread finds across my goal" on, thresholds sit at 30%, 70% and 100% of the goal.
 - Running steps (cadence above a running threshold, from HealthKit) count double towards finds, shown as "Zoomies". Not double for the goal.
 - Find kinds: fish, yarn, leaf, flower, wood, stone, shell, twig, paper lantern, plus rare ones (golden bell). The surprise at the goal can be a rare find, an outfit, or a stray cat who follows Mochi home.
-- Mochi's shelf keeps one of each kind. Extra copies are spares. Only spares can be given to projects or friends.
+- Every find can be used: to build rooms, chip in to projects, cook treats or give to friends. The room shelf shows every kind your cat has ever found, even after they're used (Alvin, 2026-12-06: spares were unclear).
 
 ## Mochi
 
@@ -29,7 +29,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 
 ## Home
 
-- The house starts with the living room. The kitchen, bedroom, bathroom and attic are built with spare finds, never bought. Costs follow habit formation: a first room in the first week and the whole house around day 66 for a regular walker (DECISIONS.md).
+- The house starts with the living room. The kitchen, bedroom, bathroom and attic are built with finds, never bought. Costs follow habit formation: a first room in the first week and the whole house around day 66 for a regular walker (DECISIONS.md).
 - Each room has seats for visiting cats. Cat furniture adds seats; decorations never take a seat. Starting living room: Mochi plus 3 guests.
 - Decorate: furniture earned by walking goes in the living room or is put away. Room themes come with the Shop (Phase 2).
 
@@ -38,7 +38,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Friends are added by invite link (App Clip), code or QR. Only added friends can visit. Never strangers.
 - Friends' cats visit when there is a free seat. Mochi wanders to friends while you're away (setting). Quiet hours: no visits 10 pm to 8 am (setting).
 - Three or more guests make a cat party. A party can bring a rare visitor (Duchess) within the hour; everyone present gets her in their collection.
-- You can visit a friend's room, interact with their cat (slow blink, head rub, play together, treat), leave a gift (a spare find plus a note) or just a note, and take a group photo. Notes pin to a corkboard on the living room wall and are kept in the guest book.
+- You can visit a friend's room, interact with their cat (slow blink, head rub, play together, treat), leave a gift (a find plus a note) or just a note, and take a group photo. Notes pin to a corkboard on the living room wall and are kept in the guest book.
 - Blocking a friend removes their house from your town quietly. Things built together stay for both.
 
 ## Town
@@ -47,7 +47,7 @@ These are the rules the code follows. Figures marked (tune) are starting values 
 - Clouds cover unexplored land. Walking clears it: each area needs a step amount (about 2,000-2,500) (tune).
 - The town grows in neighbourhoods. The first is Home meadow. Progress counts per neighbourhood. When one is fully explored, a road opens to the next (Riverside market). Nothing resets.
 - When there is no new land for you, Mochi can help a friend explore: your steps clear their clouds and they keep what she uncovers.
-- Projects: buildings built with chosen friends using spare finds. Small projects take a few days; large ones (the hawker centre) take weeks with 4-8 friends. Projects never fail or expire. Friends see "Alvin chipped in", never how much. A finished building appears in every builder's town, including friends abroad.
+- Projects: buildings built with chosen friends using finds. Small projects take a few days; large ones (the hawker centre) take weeks with 4-8 friends. Projects never fail or expire. Friends see "Alvin chipped in", never how much. A finished building appears in every builder's town, including friends abroad.
 - Regional signature buildings: Singapore gets the hawker centre at launch.
 
 ## Collection

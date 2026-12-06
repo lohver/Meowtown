@@ -600,7 +600,7 @@ struct NextRoomCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Room for one more").font(.headline).foregroundStyle(Theme.ink)
-            Text("Build the next room with spare finds and it will sit here.").font(.subheadline).foregroundStyle(Theme.ink2)
+            Text("Build the next room with your finds and it will sit here.").font(.subheadline).foregroundStyle(Theme.ink2)
             Button("Open the house", action: onHouse).buttonStyle(SecondaryButtonStyle())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

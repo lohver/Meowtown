@@ -27,7 +27,7 @@ extension Treat {
     }
 }
 
-/// The kitchen: cook treats from spare finds, for your cat or to give to friends.
+/// The kitchen: cook treats from your finds, for your cat or to give to friends.
 struct KitchenView: View {
     @Environment(GameStore.self) private var game
     @Dismiss private var dismiss
@@ -39,7 +39,7 @@ struct KitchenView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Cook with spare finds, for \(game.catName) or a friend.")
+                    Text("Cook with your finds, for \(game.catName) or a friend.")
                         .font(.subheadline).foregroundStyle(Theme.ink2)
                     ForEach(Treat.allCases, id: \.self) { treat in
                         VStack(alignment: .leading, spacing: 8) {
@@ -60,7 +60,7 @@ struct KitchenView: View {
                             .buttonStyle(SecondaryButtonStyle())
                             .disabled(!treat.canCook(from: shelf))
                             if !treat.canCook(from: shelf) {
-                                Text("Needs more spares.").font(.footnote).foregroundStyle(Theme.ink2)
+                                Text("Needs more finds.").font(.footnote).foregroundStyle(Theme.ink2)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -146,7 +146,7 @@ public enum FriendRules {
     public static func roundedSteps(_ steps: Int) -> Int { (max(0, steps) + 50) / 100 * 100 }
 
     /// A gift must be a spare: the shelf always keeps one of each.
-    public static func canGift(_ find: FindKind, from shelf: Shelf) -> Bool { shelf.spares(of: find) > 0 }
+    public static func canGift(_ find: FindKind, from shelf: Shelf) -> Bool { shelf.available(of: find) > 0 }
 
     /// Can I visit this friend now? Not overnight, and their room needs a free seat.
     public static func canVisit(_ friend: Friend, hour: Int) -> Bool {
