@@ -290,6 +290,7 @@ final class CameraController: NSObject {
     @ObservationIgnored private let videoOutput = AVCaptureVideoDataOutput()
     @ObservationIgnored private let frames = LatestFrame()
     @ObservationIgnored private let frameQueue = DispatchQueue(label: "meowtown.camera.frames")
+    @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var position: AVCaptureDevice.Position = .back
     @ObservationIgnored private var continuation: CheckedContinuation<UIImage?, Never>?
 
@@ -337,8 +338,12 @@ final class CameraController: NSObject {
         }
         // Upright. Mirroring for the front camera is done when the picture is put together, not by the camera,
         // so the photo always matches the preview (Alvin: selfies came out reversed).
+        // The angle comes from the system's rotation coordinator for this camera, rather than a fixed 90 degrees,
+        // which is right for the back camera but not always for the front one (Alvin: selfies came out rotated).
+        rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        let angle = rotation?.videoRotationAngleForHorizonLevelCapture ?? 90
         for connection in [output.connection(with: .video), videoOutput.connection(with: .video)].compactMap({ $0 }) {
-            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+            if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = false
@@ -351,6 +356,10 @@ final class CameraController: NSObject {
     func capture() async -> UIImage? {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
+            if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
+               let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+                connection.videoRotationAngle = angle
+            }
             let settings = AVCapturePhotoSettings()
             settings.photoQualityPrioritization = .balanced
             output.capturePhoto(with: settings, delegate: self)
