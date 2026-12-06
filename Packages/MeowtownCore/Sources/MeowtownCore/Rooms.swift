@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a room costs to build and what it adds. Rooms are built from spare finds; the shelf always keeps one of each.
+/// What a room costs to build and what it adds. Rooms are built from finds.
 public struct RoomRecipe: Equatable, Sendable {
     public var kind: RoomKind
     public var needs: [FindKind: Int]
@@ -57,7 +57,7 @@ public struct RoomBuild: Codable, Equatable, Sendable {
         return Double(done) / Double(recipe.totalNeeded)
     }
 
-    /// Chips in every spare that's still needed. Returns what was used.
+    /// Chips in every find that is still needed. Returns what was used.
     @discardableResult
     public mutating func chipIn(from shelf: inout Shelf) -> [FindKind: Int] {
         guard let recipe else { return [:] }

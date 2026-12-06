@@ -1,6 +1,6 @@
 import Foundation
 
-/// Treats cooked in the kitchen from spare finds. Your cat loves them more than a plain fish,
+/// Treats cooked in the kitchen from finds. Your cat loves them more than a plain fish,
 /// and they make nice gifts. Cooking never uses your last one of anything.
 public enum Treat: String, Codable, CaseIterable, Sendable {
     case fishBiscuit, seaweedRoll, flowerCookie
@@ -24,12 +24,12 @@ public enum Treat: String, Codable, CaseIterable, Sendable {
     /// Bond from feeding it to your own cat. A plain fish gives 3.
     public static let bond = 5
 
-    /// True when the shelf has enough spares for the recipe.
+    /// True when the shelf has enough finds for the recipe.
     public func canCook(from shelf: Shelf) -> Bool {
         recipe.allSatisfy { shelf.available(of: $0.key) >= $0.value }
     }
 
-    /// Takes the spares for one treat off the shelf. Changes nothing if there aren't enough.
+    /// Takes the finds for one treat off the shelf. Changes nothing if there aren't enough.
     public func cook(from shelf: inout Shelf) -> Bool {
         guard canCook(from: shelf) else { return false }
         for (kind, amount) in recipe { shelf.use(kind, count: amount) }

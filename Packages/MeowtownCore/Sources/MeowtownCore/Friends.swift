@@ -145,7 +145,7 @@ public enum FriendRules {
     /// Shared steps are rounded to the nearest hundred, so friends see a sense of the day, not a reading.
     public static func roundedSteps(_ steps: Int) -> Int { (max(0, steps) + 50) / 100 * 100 }
 
-    /// A gift must be a spare: the shelf always keeps one of each.
+    /// Any find you have can be a gift.
     public static func canGift(_ find: FindKind, from shelf: Shelf) -> Bool { shelf.available(of: find) > 0 }
 
     /// Can I visit this friend now? Not overnight, and their room needs a free seat.

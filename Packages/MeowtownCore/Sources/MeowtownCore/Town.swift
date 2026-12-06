@@ -102,7 +102,7 @@ public struct Project: Codable, Equatable, Identifiable, Sendable {
         return amount
     }
 
-    /// A builder chips in spares from their shelf. Only what's still needed is taken.
+    /// A builder chips in finds from their shelf. Only what's still needed is taken.
     /// Returns how many were actually given.
     @discardableResult
     public mutating func chipIn(by player: String, kind: FindKind, count: Int, from shelf: inout Shelf) -> Int {
@@ -130,7 +130,7 @@ public enum BuildingKind: String, Codable, CaseIterable, Sendable {
     }
 
     /// Sized from how often each find turns up (FindRates), like the rooms: a small building takes about two weeks
-    /// with one friend, the hawker centre about four weeks with four friends, each giving about half their spares.
+    /// with one friend, the hawker centre about four weeks with four friends, each giving about half their finds.
     public var needs: [FindKind: Int] {
         switch self {
         case .park: return [.fish: 8, .leaf: 2, .flower: 2]

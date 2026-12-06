@@ -31,10 +31,10 @@ public struct Shelf: Codable, Equatable, Sendable {
 
     public func count(of kind: FindKind) -> Int { counts[kind] ?? 0 }
 
-    /// Copies beyond the one the shelf keeps.
-    public func spares(of kind: FindKind) -> Int { max(0, count(of: kind) - 1) }
+    /// How many can be used. All of them: nothing is kept back (Alvin: no spares).
+    public func available(of kind: FindKind) -> Int { count(of: kind) }
 
-    /// Only spares can leave the shelf. Returns false and changes nothing if there aren't enough.
+    /// Uses finds to build, cook or give. Returns false and changes nothing if there aren't enough.
     @discardableResult
     public mutating func use(_ kind: FindKind, count: Int) -> Bool {
         guard count > 0, available(of: kind) >= count else { return false }
